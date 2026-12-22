@@ -1,0 +1,161 @@
+LICENSE
+  s_845c454684a10e::t_b3b3689a30108f 1-661
+README.md
+  s_845c454684a10e::t_bd727e97be748f 1-76
+apps/desktop/Cargo.toml
+  s_845c454684a10e::t_d730d9b0ff3d91 1-43
+apps/desktop/src/audio/frames.rs
+  s_18cb27b8f50ec6::t_894c41c91142a4 1-156
+apps/desktop/src/inference/response.rs
+  s_18cb27b8f50ec6::t_8ff56c87d689b6 1-82
+apps/desktop/src/storage/migrations/001_notes.sql
+  s_18cb27b8f50ec6::t_2b9f910246eef7 1-38
+apps/desktop/src/storage/migrations/002_verbatim_preuves.sql
+  s_18cb27b8f50ec6::t_f5d5784793ae42 1-46
+apps/desktop/src/storage/migrations/011_reunions.sql
+  s_54f2a2e977743a::t_965a6c9ae8194c 1-8
+codegraph.json
+  s_18cb27b8f50ec6::t_db4a260e49be83 1-11
+crates/carnet-application/Cargo.toml
+  s_845c454684a10e::t_b982457b523d78 1-10
+crates/carnet-core/Cargo.toml
+  s_845c454684a10e::t_5512e83448aef9 1-14
+crates/carnet-core/examples/xml_review.rs
+  s_18cb27b8f50ec6::t_a1850a381e070f 1-221
+crates/carnet-core/src/draft.rs
+  s_18cb27b8f50ec6::t_9595a355157181 1-91
+crates/carnet-core/src/review.rs
+  s_18cb27b8f50ec6::t_5c162cce80dcce 1-88
+crates/carnet-core/src/transcript.rs
+  s_18cb27b8f50ec6::t_d4a792e8ab271c 1-89
+crates/carnet-core/tests/brouillon.rs
+  s_18cb27b8f50ec6::t_ae5ba93f01b8e0 1-68
+crates/carnet-core/tests/common/mod.rs
+  s_18cb27b8f50ec6::t_3de0f5ef102ef5 1-138
+crates/carnet-core/tests/note_manuelle.rs
+  s_28c3cb42b4234d::t_f7c812e1d57c9e 1-24
+crates/carnet-core/tests/revisions.rs
+  s_18cb27b8f50ec6::t_afba691b4c786a 1-292
+crates/carnet-core/tests/synthese.rs
+  s_18cb27b8f50ec6::t_71ab92e507c090 1-312
+docs/decisions/001-bureau.md
+  s_18cb27b8f50ec6::t_88165825b53404 1-11
+docs/decisions/002-audio.md
+  s_4d992c41afd9a7::t_86afb7abc1a82e 1-13
+docs/epics/01-carnet.md
+  s_28c3cb42b4234d::t_ef546d341bc682 1-41
+docs/epics/02-audio.md
+  s_28c3cb42b4234d::t_ffc0dc80e28a81 1-49
+docs/epics/05-synthese.md
+  s_28c3cb42b4234d::t_aaad84aed1c964 1-47
+docs/epics/06-donnees.md
+  s_28c3cb42b4234d::t_3c3d34cfeda8dd 1-39
+docs/epics/07-livraison.md
+  s_28c3cb42b4234d::t_83b66be170410c 1-47
+docs/journal/C18.md
+  s_845c454684a10e::t_cf27af6dc2ad6c 1-17
+docs/journal/D01.md
+  s_18cb27b8f50ec6::t_c427474d60fd54 1-36
+docs/journal/D04.md
+  s_18cb27b8f50ec6::t_5657281445ba25 1-31
+docs/journal/L03.md
+  s_845c454684a10e::t_3a1cb9e792fc9f 1-20
+docs/journal/N01.md
+  s_18cb27b8f50ec6::t_f83ddcc11758a6 1-28
+docs/journal/N02.md
+  s_18cb27b8f50ec6::t_0f98cab5a421d9 1-43
+docs/journal/P01.md
+  s_28c3cb42b4234d::t_b258307913b2ce 1-30
+docs/journal/P02.md
+  s_18cb27b8f50ec6::t_f5a9820a9c7ca6 1-35
+docs/journal/P03.md
+  s_c5c14c805314dc::t_fb089f10f61916 1-98
+docs/journal/P05.md
+  s_18cb27b8f50ec6::t_5f46435c1f9514 1-24
+docs/journal/P07.md
+  s_4d992c41afd9a7::t_7a57fcb4be671e 1-75
+docs/journal/R01.md
+  s_18cb27b8f50ec6::t_df01fb8a43c1b4 1-31
+docs/journal/README.md
+  s_28c3cb42b4234d::t_aa03e42778d519 1-14
+docs/journal/S03.md
+  s_18cb27b8f50ec6::t_b600ee40fc7ade 1-35
+docs/journal/S05.md
+  s_845c454684a10e::t_3f69dd03415a4a 1-68
+docs/journal/V01.md
+  s_845c454684a10e::t_b127780d7d5ca6 1-19
+docs/journal/modele.md
+  s_28c3cb42b4234d::t_0c859ebd8d922f 1-20
+docs/suivi.py
+  s_28c3cb42b4234d::t_6f2e59c3ea47ac 1-162
+probes/editor/Cargo.lock
+  s_18cb27b8f50ec6::t_f0a544c1fd2133 1-3043
+probes/editor/Cargo.toml
+  s_845c454684a10e::t_b78aa3a8a9a84a 1-14
+probes/editor/src/auto.rs
+  s_c5c14c805314dc::t_36e0f820164bf1 1-142
+probes/editor/src/workload.rs
+  s_c5c14c805314dc::t_542aba4ca8c554 1-73
+tools/check_dependencies.py
+  s_28c3cb42b4234d::t_f5e6c4e04c60fe 1-34
+tools/paquet_deb.sh
+  s_845c454684a10e::t_52f8fb7e8a9369 1-83
+tools/sources.json
+  s_18cb27b8f50ec6::t_f97030c32628f9 1-99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6649c92b75b10667a2bdb4f492691079d9ac4cde",
+  "prompts": {},
+  "sessions": {
+    "s_18cb27b8f50ec6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ded4f4fc-d52d-4a91-b1af-b4b23e8e5eb9",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    },
+    "s_28c3cb42b4234d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c393b723-a006-4ea1-9c93-18c02d295bc9",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    },
+    "s_4d992c41afd9a7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3ab0ee86-be94-46c1-a19c-852d541823b6",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    },
+    "s_54f2a2e977743a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa29c9d6-59f2-430f-8f02-c69048147d9f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    },
+    "s_845c454684a10e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ba979e8-bfc5-4a87-bd14-8fad13d67510",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    },
+    "s_c5c14c805314dc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de566df0-5ca0-4d82-838b-41261421857b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    }
+  }
+}
