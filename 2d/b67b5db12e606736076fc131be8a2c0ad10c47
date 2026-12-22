@@ -1,0 +1,99 @@
+apps/desktop/src/storage/migrations/001_notes.sql
+  s_18cb27b8f50ec6::t_2b9f910246eef7 1-38
+crates/carnet-core/Cargo.toml
+  s_845c454684a10e::t_5512e83448aef9 1-14
+probes/editor/src/workload.rs
+  s_c5c14c805314dc::t_542aba4ca8c554 1-73
+tools/check_dependencies.py
+  s_28c3cb42b4234d::t_f5e6c4e04c60fe 1-34
+probes/editor/Cargo.toml
+  s_845c454684a10e::t_b78aa3a8a9a84a 1-14
+crates/carnet-core/tests/common/mod.rs
+  s_18cb27b8f50ec6::t_3de0f5ef102ef5 1-138
+crates/carnet-application/Cargo.toml
+  s_845c454684a10e::t_b982457b523d78 1-10
+apps/desktop/src/inference/response.rs
+  s_18cb27b8f50ec6::t_8ff56c87d689b6 1-82
+probes/editor/src/auto.rs
+  s_c5c14c805314dc::t_36e0f820164bf1 1-142
+crates/carnet-core/tests/note_manuelle.rs
+  s_28c3cb42b4234d::t_f7c812e1d57c9e 1-24
+apps/desktop/src/storage/migrations/002_verbatim_preuves.sql
+  s_18cb27b8f50ec6::t_f5d5784793ae42 1-46
+crates/carnet-core/tests/synthese.rs
+  s_18cb27b8f50ec6::t_71ab92e507c090 1-312
+tools/paquet_deb.sh
+  s_845c454684a10e::t_52f8fb7e8a9369 1-83
+README.md
+  s_845c454684a10e::t_bd727e97be748f 1-76
+crates/carnet-core/tests/brouillon.rs
+  s_18cb27b8f50ec6::t_ae5ba93f01b8e0 1-68
+apps/desktop/src/storage/migrations/011_reunions.sql
+  s_54f2a2e977743a::t_965a6c9ae8194c 1-8
+probes/editor/Cargo.lock
+  s_18cb27b8f50ec6::t_f0a544c1fd2133 1-3043
+crates/carnet-core/src/transcript.rs
+  s_18cb27b8f50ec6::t_d4a792e8ab271c 1-89
+LICENSE
+  s_845c454684a10e::t_b3b3689a30108f 1-661
+crates/carnet-core/examples/xml_review.rs
+  s_18cb27b8f50ec6::t_a1850a381e070f 1-221
+crates/carnet-core/src/draft.rs
+  s_18cb27b8f50ec6::t_9595a355157181 1-91
+crates/carnet-core/tests/revisions.rs
+  s_18cb27b8f50ec6::t_afba691b4c786a 1-292
+apps/desktop/Cargo.toml
+  s_845c454684a10e::t_d730d9b0ff3d91 1-43
+crates/carnet-core/src/review.rs
+  s_18cb27b8f50ec6::t_5c162cce80dcce 1-88
+apps/desktop/src/audio/frames.rs
+  s_18cb27b8f50ec6::t_894c41c91142a4 1-156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2db67b5db12e606736076fc131be8a2c0ad10c47",
+  "prompts": {},
+  "sessions": {
+    "s_18cb27b8f50ec6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ded4f4fc-d52d-4a91-b1af-b4b23e8e5eb9",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    },
+    "s_28c3cb42b4234d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c393b723-a006-4ea1-9c93-18c02d295bc9",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    },
+    "s_54f2a2e977743a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa29c9d6-59f2-430f-8f02-c69048147d9f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    },
+    "s_845c454684a10e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ba979e8-bfc5-4a87-bd14-8fad13d67510",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    },
+    "s_c5c14c805314dc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de566df0-5ca0-4d82-838b-41261421857b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    }
+  }
+}
