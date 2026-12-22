@@ -1,0 +1,28 @@
+# Références d'étude, document de discovery et index locaux
+/.references/
+/.codegraph/
+
+# Compilations
+target/
+__pycache__/
+*.pyc
+
+# Données personnelles : jamais dans le dépôt
+*.sqlite3
+*.sqlite3-*
+*.ics
+*.ical.zip
+*.log
+diagnostic-zveno-*.zip
+*.gguf
+*.wav
+.env*
+
+# Réglages propres à un poste
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Consignes et index pour le développement avec l'IA, gardés seulement sur le poste
+/AGENTS.md
+/.claude/
+/codegraph.json

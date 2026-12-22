@@ -1,0 +1,23 @@
+# Outils de développement, d'essai et de mesure, gardés seulement sur le poste.
+# Pour en publier un, retirer sa ligne.
+
+# Références de code et index pour l'IA
+/sources.json
+/sources.py
+
+# Mesures de la parole et de la synthèse
+/ami_*.py
+/faster_whisper_bench.py
+/speech_*.py
+/synthesis_*.py
+/voice_pcm.py
+
+# Essais sur ce poste et contrôle visuel
+/bip_reperes.sh
+/essai_a05*
+/verification_a05.py
+/ui_capture.sh
+/vues.py
+
+# Tests de ces outils
+/test_*.py

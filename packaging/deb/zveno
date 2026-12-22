@@ -1,0 +1,5 @@
+#!/bin/sh
+# Lanceur de Zveno. Les moteurs sont livrés à côté de l'exécutable, dans
+# /usr/lib/zveno ; Zveno les y trouve seul. Les modèles se téléchargent sur un
+# clic depuis les réglages, dans le dossier de données de l'utilisateur.
+exec /usr/lib/zveno/zveno "$@"

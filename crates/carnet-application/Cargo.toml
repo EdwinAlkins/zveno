@@ -1,0 +1,10 @@
+[package]
+name = "carnet-application"
+version = "0.1.0"
+authors = ["William Nauroy"]
+license = "AGPL-3.0-only"
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+carnet-core = { path = "../carnet-core" }

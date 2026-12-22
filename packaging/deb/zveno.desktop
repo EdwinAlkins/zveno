@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Zveno
+GenericName=Meeting notebook
+GenericName[fr]=Carnet de réunion
+Comment=Meeting notes, local transcript and summary
+Comment[fr]=Notes de réunion, verbatim local et synthèse
+Exec=zveno
+Icon=zveno
+Terminal=false
+Categories=Office;
+StartupWMClass=zveno
+Keywords=meeting;notes;transcription;summary;
+Keywords[fr]=réunion;notes;transcription;compte rendu;

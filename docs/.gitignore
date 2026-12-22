@@ -1,0 +1,21 @@
+# Documents de travail pour le développement, gardés seulement sur le poste.
+# Pour en publier un, retirer sa ligne.
+/README.md
+/architecture.md
+/developpement.md
+/produit.md
+/recette.md
+/roadmap.md
+/sauvegardes.md
+/sources.md
+/suivi.md
+/suivi.py
+/audits/
+/decisions/
+/epics/
+/images/
+/journal/
+
+# pdf.json reste suivi : les tests en ont besoin pour compiler.
+/cas/*
+!/cas/pdf.json

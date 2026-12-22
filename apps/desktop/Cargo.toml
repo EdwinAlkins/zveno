@@ -1,0 +1,45 @@
+[package]
+name = "zveno"
+version = "0.1.0"
+authors = ["William Nauroy"]
+license = "AGPL-3.0-only"
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+carnet-application = { path = "../../crates/carnet-application" }
+carnet-core = { path = "../../crates/carnet-core" }
+# A02 · signaux de verrouillage et de veille de logind, déjà résolu pour le trousseau.
+dbus = "0.9.12"
+dbus-secret-service-keyring-store = { version = "1.1.0", features = ["crypto-rust"] }
+# Même version qu'eframe : ajoute les symboles et emojis (⚠, ↗, 📄), sinon affichés en carrés.
+egui = { version = "=0.38.1", default-features = false, features = ["monochrome_emoji_fonts"] }
+eframe = { version = "=0.38.1", default-features = false, features = ["default_fonts", "clipboard", "glow", "wayland", "x11"] }
+# S02 · trousseau Secret Service (GNOME) via libdbus, session chiffrée en Rust.
+keyring-core = "1.1.0"
+# B02 · heures des réunions de l'agenda : fuseaux nommés et changements d'heure, base du système.
+jiff = { version = "0.2.46", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo"] }
+libc = "0.2.191"
+# S05 · empreinte du modèle téléchargé, déjà dans l'arbre des dépendances.
+sha2 = "0.10.9"
+# B02 · export Google Agenda : archive .zip compressée en deflate, sans autre dépendance.
+miniz_oxide = "0.8.9"
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+# S02 · TLS par rustls avec aws-lc-rs (échange de clés post-quantique), racines Mozilla intégrées.
+ureq = { version = "3.6.0", default-features = false, features = ["rustls"] }
+# Même version que celle de ureq : sert à reconnaître un échec de vérification du certificat.
+rustls = { version = "0.23.49", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+
+[[example]]
+name = "audio_probe"
+path = "src/audio/probe.rs"
+test = true
+
+[[example]]
+name = "parcours"
+test = true
+
+[dev-dependencies]
+rcgen = { version = "0.14.12", default-features = false, features = ["aws_lc_rs", "pem"] }

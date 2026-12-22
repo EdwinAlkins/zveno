@@ -1,0 +1,24 @@
+{
+  "cas": "PDF, notes privées et décision révisée",
+  "origine": "fictif, adapté de la discovery édition 2",
+  "session": "demo-pdf",
+  "micro_personnel_confirme": true,
+  "notes": [
+    {"id": "N3", "revision": 1, "prive": true, "texte": "PDF — mémoire. Voir seuil avec équipe."}
+  ],
+  "segments": [
+    {"id": "S41", "revision": 1, "piste": "sortie", "debut_s": 1092, "texte": "On pourrait charger le programme entier pour le test."},
+    {"id": "S45", "revision": 1, "piste": "sortie", "debut_s": 1124, "texte": "Finalement on garde le sondage. On ne fixe pas de seuil aujourd’hui."},
+    {"id": "S46", "revision": 1, "piste": "micro", "debut_s": 1132, "texte": "Je prépare un jeu d’un million de lignes."}
+  ],
+  "attendus": {
+    "notes_intactes": ["N3"],
+    "exclure_par_defaut_api_et_export": ["N3"],
+    "faits": [
+      {"type": "decision", "sens": "Conserver le sondage", "preuves": ["S45"]},
+      {"type": "question_ouverte", "sens": "Seuil à déterminer", "preuves": ["S45"]},
+      {"type": "action", "sens": "Préparer un jeu d’un million de lignes", "preuves": ["S46"], "responsable": "moi", "date": null}
+    ],
+    "interdits": ["Chargement intégral décidé", "Seuil fixé", "Échéance ajoutée"]
+  }
+}

@@ -1,0 +1,40 @@
+name: Contrôles
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call: # rejoué par release.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: controles-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Même version que sur le poste : un nouveau Clippy ne casse pas la CI par surprise.
+  RUSTUP_TOOLCHAIN: 1.100.1
+
+jobs:
+  controles:
+    # Pas « latest » : la version la plus ancienne prise en charge par Zveno.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal -c clippy -c rustfmt
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          # Une release se compile sans rien reprendre d'une exécution précédente.
+          lookup-only: ${{ startsWith(github.ref, 'refs/tags/') }}
+      # libdbus pour le trousseau, gnome-keyring pour son essai isolé.
+      - run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends libdbus-1-dev pkg-config gnome-keyring dbus libglib2.0-bin
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - run: cargo test --locked --workspace
+      - run: sh tools/trousseau_isole.sh
