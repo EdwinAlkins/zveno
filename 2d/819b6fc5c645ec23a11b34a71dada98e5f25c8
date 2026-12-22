@@ -1,0 +1,50 @@
+Cargo.lock
+  h_6b94330157977f 3888
+README.md
+  h_6b94330157977f 33,51-70,79,134-143
+apps/desktop/Cargo.toml
+  h_6b94330157977f 15-16
+apps/desktop/src/capture/finals.rs
+  h_6b94330157977f 99
+apps/desktop/src/inference/report.rs
+  h_6b94330157977f 15-17,22,30,105,170,199,254
+apps/desktop/src/storage/reports.rs
+  h_6b94330157977f 157,159
+apps/desktop/src/ui/background.rs
+  h_6b94330157977f 5,13-20
+apps/desktop/src/ui/calendar.rs
+  h_6b94330157977f 758,762-765
+apps/desktop/src/ui/devices.rs
+  h_6b94330157977f 109-115,162-173,395-424,429
+apps/desktop/src/ui/mod.rs
+  h_6b94330157977f 381
+apps/desktop/src/ui/model_setup.rs
+  h_6b94330157977f 85-95,98-99
+apps/desktop/src/ui/provider.rs
+  h_6b94330157977f 244-250,265,271-280
+apps/desktop/src/ui/reading.rs
+  h_6b94330157977f 37-38,784-802
+apps/desktop/src/ui/recording.rs
+  h_6b94330157977f 13,27,76,129,134-146,150,154-163,166-168,178,184,186,236,253,256,264-265,277,281-286,289-300,316,531,549-565,567-568,570-606,609,619,627,635,971-999,1001,1003,1005-1023,1027-1033,1162-1208
+apps/desktop/src/ui/theme.rs
+  h_6b94330157977f 121-124,299-300,343-369,373-382,387-432
+apps/desktop/tests/anglais.rs
+  h_6b94330157977f 198
+apps/desktop/tests/carnet.rs
+  h_6b94330157977f 955
+crates/carnet-application/tests/report.rs
+  h_6b94330157977f 193-198
+crates/carnet-core/src/report/claims.rs
+  h_6b94330157977f 326-328,355-359,410-422,500,503,565,567
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2d819b6fc5c645ec23a11b34a71dada98e5f25c8",
+  "prompts": {},
+  "humans": {
+    "h_6b94330157977f": {
+      "author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    }
+  }
+}
