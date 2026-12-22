@@ -1,0 +1,498 @@
+apps/desktop/src/capture/finals.rs
+  h_6b94330157977f 99
+  h_6b94330157977f 1-98,100-191
+crates/carnet-core/src/transcript.rs
+  s_18cb27b8f50ec6::t_d4a792e8ab271c 1-89
+crates/carnet-core/tests/revisions.rs
+  s_18cb27b8f50ec6::t_afba691b4c786a 1-292
+crates/carnet-core/tests/synthese.rs
+  s_18cb27b8f50ec6::t_71ab92e507c090 1-308
+crates/carnet-core/src/review.rs
+  s_18cb27b8f50ec6::t_5c162cce80dcce 1-88
+README.md
+  s_845c454684a10e::t_bd727e97be748f 1-26,31-35,38,68-74,81-126,140-143
+  h_6b94330157977f 29,47-66,75,130-139
+  s_845c454684a10e::t_7a4da28168a8e0 36-37
+  h_6b94330157977f 27-28,30,39-46,67,76-80,127-129
+tools/check_dependencies.py
+  s_28c3cb42b4234d::t_f5e6c4e04c60fe 1-34
+.github/workflows/release.yml
+  s_a2121cf4df683f::t_d0aa8862fce9d4 1-65
+apps/desktop/src/audio/frames.rs
+  s_18cb27b8f50ec6::t_894c41c91142a4 1-156
+Cargo.lock
+  h_6b94330157977f 3888
+  h_6b94330157977f 1-3887,3889-3900
+crates/carnet-core/tests/common/mod.rs
+  s_18cb27b8f50ec6::t_3de0f5ef102ef5 1-138
+tools/paquet_deb.sh
+  s_845c454684a10e::t_52f8fb7e8a9369 1-83
+probes/editor/src/auto.rs
+  s_c5c14c805314dc::t_36e0f820164bf1 1-142
+apps/desktop/src/ui/theme.rs
+  h_6b94330157977f 121-124,299-300,343-369,373-382,387-432
+  h_6b94330157977f 1-120,125-298,301-342,370-372,383-386,433-537
+apps/desktop/src/ui/recording.rs
+  h_6b94330157977f 13,27,76,129,134-146,150,154-163,166-168,178,184,186,236,253,256,264-265,277,281-286,289-300,316,531,549-565,567-568,570-606,609,619,627,635,971-999,1001,1003,1005-1023,1027-1033,1162-1208
+  h_6b94330157977f 1-12,14-26,28-75,77-128,130-133,147-149,151-153,164-165,169-177,179-183,185,187-235,237-252,254-255,257-263,266-276,278-280,287-288,301-315,317-530,532-548,566,569,607-608,610-618,620-626,628-634,636-970,1000,1002,1004,1024-1026,1034-1161,1209-1264
+apps/desktop/src/inference/report.rs
+  h_6b94330157977f 15-17,22,30,105,170,199,254
+  h_6b94330157977f 1-14,18-21,23-29,31-104,106-169,171-198,200-253,255-264
+crates/carnet-core/tests/note_manuelle.rs
+  s_28c3cb42b4234d::t_f7c812e1d57c9e 1-24
+apps/desktop/src/ui/reading.rs
+  h_6b94330157977f 37-38,784-802
+  h_6b94330157977f 1-36,39-783,803-804
+crates/carnet-core/src/draft.rs
+  s_18cb27b8f50ec6::t_9595a355157181 1-91
+apps/desktop/src/ui/devices.rs
+  h_6b94330157977f 109-115,162-173,395-424,429
+  h_6b94330157977f 1-108,116-161,174-394,425-428,430-509
+apps/desktop/tests/carnet.rs
+  h_6b94330157977f 955
+  h_6b94330157977f 1-954,956-964
+apps/desktop/Cargo.toml
+  s_845c454684a10e::t_d730d9b0ff3d91 1-14,17-45
+  h_6b94330157977f 15-16
+.github/workflows/ci.yml
+  s_a2121cf4df683f::t_aba1f42a6552bf 1-36
+  s_a2121cf4df683f::t_3de6dba93e9c8d 37-40
+probes/editor/Cargo.lock
+  s_18cb27b8f50ec6::t_f0a544c1fd2133 1-3043
+apps/desktop/src/inference/response.rs
+  s_18cb27b8f50ec6::t_8ff56c87d689b6 1-82
+apps/desktop/src/storage/reports.rs
+  h_6b94330157977f 157,159
+  h_6b94330157977f 1-156,158,160-432
+crates/carnet-core/Cargo.toml
+  s_845c454684a10e::t_5512e83448aef9 1-14
+probes/editor/Cargo.toml
+  s_845c454684a10e::t_b78aa3a8a9a84a 1-14
+probes/editor/src/workload.rs
+  s_c5c14c805314dc::t_542aba4ca8c554 1-73
+apps/desktop/src/ui/calendar.rs
+  h_6b94330157977f 758,762-765
+  h_6b94330157977f 1-757,759-761,766-871
+apps/desktop/src/ui/provider.rs
+  h_6b94330157977f 244-250,265,271-280
+  h_6b94330157977f 1-243,251-264,266-270,281-331
+crates/carnet-core/tests/brouillon.rs
+  s_18cb27b8f50ec6::t_ae5ba93f01b8e0 1-68
+apps/desktop/src/ui/mod.rs
+  h_6b94330157977f 381
+  h_6b94330157977f 1-380,382-1072
+apps/desktop/src/storage/migrations/011_reunions.sql
+  s_54f2a2e977743a::t_965a6c9ae8194c 1-8
+apps/desktop/tests/anglais.rs
+  h_6b94330157977f 198
+  h_6b94330157977f 1-197,199-235
+crates/carnet-core/src/report/claims.rs
+  h_6b94330157977f 326-328,355-359,410-422,500,503,565,567
+  h_6b94330157977f 1-325,329-354,360-409,423-499,501-502,504-564,566,568-573
+apps/desktop/src/storage/migrations/001_notes.sql
+  s_18cb27b8f50ec6::t_2b9f910246eef7 1-38
+apps/desktop/src/storage/migrations/002_verbatim_preuves.sql
+  s_18cb27b8f50ec6::t_f5d5784793ae42 1-46
+crates/carnet-application/Cargo.toml
+  s_845c454684a10e::t_b982457b523d78 1-10
+LICENSE
+  s_845c454684a10e::t_b3b3689a30108f 1-661
+apps/desktop/src/ui/background.rs
+  h_6b94330157977f 5,13-20
+  h_6b94330157977f 1-4,6-12,21-40
+apps/desktop/src/ui/model_setup.rs
+  h_6b94330157977f 85-95,98-99
+  h_6b94330157977f 1-84,96-97,100-496
+crates/carnet-application/tests/report.rs
+  h_6b94330157977f 193-198
+  h_6b94330157977f 1-192,199-204
+.github/dependabot.yml
+  h_6b94330157977f 1-10
+.gitignore
+  h_6b94330157977f 1-28
+Cargo.toml
+  h_6b94330157977f 1-7
+apps/desktop/examples/demo.rs
+  h_6b94330157977f 1-162
+apps/desktop/examples/essai_agenda.rs
+  h_6b94330157977f 1-40
+apps/desktop/examples/parcours.rs
+  h_6b94330157977f 1-708
+apps/desktop/examples/vues.rs
+  h_6b94330157977f 1-176
+apps/desktop/src/agenda.rs
+  h_6b94330157977f 1-1771
+apps/desktop/src/agenda_file.rs
+  h_6b94330157977f 1-420
+apps/desktop/src/audio/levels.rs
+  h_6b94330157977f 1-339
+apps/desktop/src/audio/probe.rs
+  h_6b94330157977f 1-193
+apps/desktop/src/autostart.rs
+  h_6b94330157977f 1-84
+apps/desktop/src/capture/backlog.rs
+  h_6b94330157977f 1-480
+apps/desktop/src/capture/graph.rs
+  h_6b94330157977f 1-72
+apps/desktop/src/capture/journal.rs
+  h_6b94330157977f 1-187
+apps/desktop/src/capture/meeting_apps.rs
+  h_6b94330157977f 1-146
+apps/desktop/src/capture/meter.rs
+  h_6b94330157977f 1-337
+apps/desktop/src/capture/mod.rs
+  h_6b94330157977f 1-1040
+apps/desktop/src/capture/parec.rs
+  h_6b94330157977f 1-86
+apps/desktop/src/capture/pcm.rs
+  h_6b94330157977f 1-324
+apps/desktop/src/capture/session.rs
+  h_6b94330157977f 1-140
+apps/desktop/src/capture/sources.rs
+  h_6b94330157977f 1-478
+apps/desktop/src/capture/voice.rs
+  h_6b94330157977f 1-438
+apps/desktop/src/capture/watchdog.rs
+  h_6b94330157977f 1-242
+apps/desktop/src/export.rs
+  h_6b94330157977f 1-155
+apps/desktop/src/former_name.rs
+  h_6b94330157977f 1-139
+apps/desktop/src/inference/client.rs
+  h_6b94330157977f 1-472
+apps/desktop/src/inference/context.rs
+  h_6b94330157977f 1-157
+apps/desktop/src/inference/https.rs
+  h_6b94330157977f 1-167
+apps/desktop/src/inference/keyring.rs
+  h_6b94330157977f 1-94
+apps/desktop/src/inference/local.rs
+  h_6b94330157977f 1-1233
+apps/desktop/src/inference/mod.rs
+  h_6b94330157977f 1-42
+apps/desktop/src/inference/model.rs
+  h_6b94330157977f 1-702
+apps/desktop/src/inference/openai.rs
+  h_6b94330157977f 1-657
+apps/desktop/src/inference/preview.rs
+  h_6b94330157977f 1-150
+apps/desktop/src/inference/relevant.rs
+  h_6b94330157977f 1-95
+apps/desktop/src/inference/retry.rs
+  h_6b94330157977f 1-66
+apps/desktop/src/inference/transport.rs
+  h_6b94330157977f 1-195
+apps/desktop/src/instance.rs
+  h_6b94330157977f 1-230
+apps/desktop/src/lib.rs
+  h_6b94330157977f 1-20
+apps/desktop/src/log.rs
+  h_6b94330157977f 1-778
+apps/desktop/src/main.rs
+  h_6b94330157977f 1-416
+apps/desktop/src/notify.rs
+  h_6b94330157977f 1-73
+apps/desktop/src/portal.rs
+  h_6b94330157977f 1-113
+apps/desktop/src/process.rs
+  h_6b94330157977f 1-665
+apps/desktop/src/speech/engine.rs
+  h_6b94330157977f 1-200
+apps/desktop/src/speech/mod.rs
+  h_6b94330157977f 1-220
+apps/desktop/src/storage/backup.rs
+  h_6b94330157977f 1-424
+apps/desktop/src/storage/backup/tests.rs
+  h_6b94330157977f 1-254
+apps/desktop/src/storage/backup/workspace.rs
+  h_6b94330157977f 1-112
+apps/desktop/src/storage/batch_tests.rs
+  h_6b94330157977f 1-168
+apps/desktop/src/storage/derived.rs
+  h_6b94330157977f 1-508
+apps/desktop/src/storage/erasure.rs
+  h_6b94330157977f 1-188
+apps/desktop/src/storage/jobs.rs
+  h_6b94330157977f 1-764
+apps/desktop/src/storage/live.rs
+  h_6b94330157977f 1-258
+apps/desktop/src/storage/migrations/003_recherche.sql
+  h_6b94330157977f 1-31
+apps/desktop/src/storage/migrations/004_intervalles.sql
+  h_6b94330157977f 1-2
+apps/desktop/src/storage/migrations/005_passages.sql
+  h_6b94330157977f 1-7
+apps/desktop/src/storage/migrations/006_relecture.sql
+  h_6b94330157977f 1-23
+apps/desktop/src/storage/migrations/007_gabarits.sql
+  h_6b94330157977f 1-2
+apps/desktop/src/storage/migrations/008_synthese.sql
+  h_6b94330157977f 1-6
+apps/desktop/src/storage/migrations/009_voie_distante.sql
+  h_6b94330157977f 1-16
+apps/desktop/src/storage/migrations/010_preferences.sql
+  h_6b94330157977f 1-5
+apps/desktop/src/storage/migrations/012_tokens.sql
+  h_6b94330157977f 1-8
+apps/desktop/src/storage/migrations/013_reports.sql
+  h_6b94330157977f 1-32
+apps/desktop/src/storage/migrations/014_capture.sql
+  h_6b94330157977f 1-9
+apps/desktop/src/storage/migrations/015_report_links.sql
+  h_6b94330157977f 1-16
+apps/desktop/src/storage/migrations/016_chronologie.sql
+  h_6b94330157977f 1-17
+apps/desktop/src/storage/migrations/017_index_notes.sql
+  h_6b94330157977f 1-8
+apps/desktop/src/storage/mod.rs
+  h_6b94330157977f 1-771
+apps/desktop/src/storage/passages.rs
+  h_6b94330157977f 1-146
+apps/desktop/src/storage/reading.rs
+  h_6b94330157977f 1-251
+apps/desktop/src/storage/recovery.rs
+  h_6b94330157977f 1-351
+apps/desktop/src/storage/relay.rs
+  h_6b94330157977f 1-351
+apps/desktop/src/storage/saver.rs
+  h_6b94330157977f 1-1055
+apps/desktop/src/storage/search.rs
+  h_6b94330157977f 1-301
+apps/desktop/src/storage/timeline_tests.rs
+  h_6b94330157977f 1-307
+apps/desktop/src/storage/tokens.rs
+  h_6b94330157977f 1-209
+apps/desktop/src/sync.rs
+  h_6b94330157977f 1-50
+apps/desktop/src/tray.rs
+  h_6b94330157977f 1-522
+apps/desktop/src/ui/acceleration.rs
+  h_6b94330157977f 1-178
+apps/desktop/src/ui/acks.rs
+  h_6b94330157977f 1-184
+apps/desktop/src/ui/agenda.rs
+  h_6b94330157977f 1-428
+apps/desktop/src/ui/alerts.rs
+  h_6b94330157977f 1-61
+apps/desktop/src/ui/catchup.rs
+  h_6b94330157977f 1-549
+apps/desktop/src/ui/clock.rs
+  h_6b94330157977f 1-148
+apps/desktop/src/ui/closing.rs
+  h_6b94330157977f 1-132
+apps/desktop/src/ui/consent.rs
+  h_6b94330157977f 1-138
+apps/desktop/src/ui/corpus.rs
+  h_6b94330157977f 1-257
+apps/desktop/src/ui/diagnostics.rs
+  h_6b94330157977f 1-233
+apps/desktop/src/ui/editor.rs
+  h_6b94330157977f 1-273
+apps/desktop/src/ui/export.rs
+  h_6b94330157977f 1-197
+apps/desktop/src/ui/icons.rs
+  h_6b94330157977f 1-205
+apps/desktop/src/ui/links.rs
+  h_6b94330157977f 1-261
+apps/desktop/src/ui/live.rs
+  h_6b94330157977f 1-248
+apps/desktop/src/ui/markup.rs
+  h_6b94330157977f 1-50
+apps/desktop/src/ui/navigation.rs
+  h_6b94330157977f 1-515
+apps/desktop/src/ui/palette.rs
+  h_6b94330157977f 1-355
+apps/desktop/src/ui/preview.rs
+  h_6b94330157977f 1-168
+apps/desktop/src/ui/probe.rs
+  h_6b94330157977f 1-48
+apps/desktop/src/ui/report.rs
+  h_6b94330157977f 1-408
+apps/desktop/src/ui/search.rs
+  h_6b94330157977f 1-346
+apps/desktop/src/ui/settings.rs
+  h_6b94330157977f 1-164
+apps/desktop/src/ui/toolbar.rs
+  h_6b94330157977f 1-180
+apps/desktop/src/ui/trial.rs
+  h_6b94330157977f 1-151
+apps/desktop/src/ui/verbatim.rs
+  h_6b94330157977f 1-1158
+apps/desktop/src/ui/visio.rs
+  h_6b94330157977f 1-69
+apps/desktop/src/ui/window.rs
+  h_6b94330157977f 1-232
+apps/desktop/src/zip.rs
+  h_6b94330157977f 1-47
+apps/desktop/tests/apercu.rs
+  h_6b94330157977f 1-278
+apps/desktop/tests/client.rs
+  h_6b94330157977f 1-286
+apps/desktop/tests/common/mod.rs
+  h_6b94330157977f 1-171
+apps/desktop/tests/compte_rendu.rs
+  h_6b94330157977f 1-128
+apps/desktop/tests/corpus/mod.rs
+  h_6b94330157977f 1-67
+apps/desktop/tests/direct.rs
+  h_6b94330157977f 1-231
+apps/desktop/tests/export.rs
+  h_6b94330157977f 1-135
+apps/desktop/tests/historique.rs
+  h_6b94330157977f 1-170
+apps/desktop/tests/https.rs
+  h_6b94330157977f 1-315
+apps/desktop/tests/icone.rs
+  h_6b94330157977f 1-162
+apps/desktop/tests/instance.rs
+  h_6b94330157977f 1-72
+apps/desktop/tests/journal.rs
+  h_6b94330157977f 1-184
+apps/desktop/tests/longue.rs
+  h_6b94330157977f 1-169
+apps/desktop/tests/modele.rs
+  h_6b94330157977f 1-105
+apps/desktop/tests/oubli.rs
+  h_6b94330157977f 1-337
+apps/desktop/tests/pannes.rs
+  h_6b94330157977f 1-271
+apps/desktop/tests/parole.rs
+  h_6b94330157977f 1-349
+apps/desktop/tests/rapports.rs
+  h_6b94330157977f 1-430
+apps/desktop/tests/recherche.rs
+  h_6b94330157977f 1-488
+apps/desktop/tests/relecture.rs
+  h_6b94330157977f 1-75
+apps/desktop/tests/reponse.rs
+  h_6b94330157977f 1-112
+apps/desktop/tests/reprise.rs
+  h_6b94330157977f 1-54
+apps/desktop/tests/restauration.rs
+  h_6b94330157977f 1-499
+apps/desktop/tests/reunions.rs
+  h_6b94330157977f 1-136
+apps/desktop/tests/stockage.rs
+  h_6b94330157977f 1-645
+apps/desktop/tests/travaux.rs
+  h_6b94330157977f 1-1070
+apps/desktop/tests/trousseau.rs
+  h_6b94330157977f 1-122
+crates/carnet-application/src/lib.rs
+  h_6b94330157977f 1-338
+crates/carnet-application/src/notes.rs
+  h_6b94330157977f 1-149
+crates/carnet-core/examples/pdf_review.rs
+  h_6b94330157977f 1-221
+crates/carnet-core/src/capture.rs
+  h_6b94330157977f 1-173
+crates/carnet-core/src/export.rs
+  h_6b94330157977f 1-194
+crates/carnet-core/src/lang.rs
+  h_6b94330157977f 1-152
+crates/carnet-core/src/lib.rs
+  h_6b94330157977f 1-51
+crates/carnet-core/src/note.rs
+  h_6b94330157977f 1-684
+crates/carnet-core/src/proposal.rs
+  h_6b94330157977f 1-390
+crates/carnet-core/src/report.rs
+  h_6b94330157977f 1-161
+crates/carnet-core/src/synthesis.rs
+  h_6b94330157977f 1-369
+crates/carnet-core/src/templates.rs
+  h_6b94330157977f 1-198
+crates/carnet-core/tests/preuves.rs
+  h_6b94330157977f 1-443
+docs/.gitignore
+  h_6b94330157977f 1-21
+docs/cas/pdf.json
+  h_6b94330157977f 1-24
+docs/mises-a-jour.md
+  h_6b94330157977f 1-62
+packaging/deb/zveno
+  h_6b94330157977f 1-5
+packaging/deb/zveno.desktop
+  h_6b94330157977f 1-14
+packaging/deb/zveno.svg
+  h_6b94330157977f 1-6
+probes/editor/src/main.rs
+  h_6b94330157977f 1-313
+tools/.gitignore
+  h_6b94330157977f 1-23
+tools/carnet_llama.cpp
+  h_6b94330157977f 1-241
+tools/essai_paquet.sh
+  h_6b94330157977f 1-72
+tools/licences.py
+  h_6b94330157977f 1-74
+tools/mises_a_jour.py
+  h_6b94330157977f 1-160
+tools/moteurs.sh
+  h_6b94330157977f 1-78
+tools/trousseau_isole.sh
+  h_6b94330157977f 1-26
+tools/whisper_bench.cpp
+  h_6b94330157977f 1-110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9d5b236a8f984959d65ab96e44fe3b5953a219da",
+  "prompts": {},
+  "humans": {
+    "h_6b94330157977f": {
+      "author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_18cb27b8f50ec6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ded4f4fc-d52d-4a91-b1af-b4b23e8e5eb9",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    },
+    "s_28c3cb42b4234d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c393b723-a006-4ea1-9c93-18c02d295bc9",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    },
+    "s_54f2a2e977743a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa29c9d6-59f2-430f-8f02-c69048147d9f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    },
+    "s_845c454684a10e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ba979e8-bfc5-4a87-bd14-8fad13d67510",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    },
+    "s_a2121cf4df683f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "95c42d59-02e4-4c9d-b871-1b2f4a18fe6e",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    },
+    "s_c5c14c805314dc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de566df0-5ca0-4d82-838b-41261421857b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    }
+  }
+}
