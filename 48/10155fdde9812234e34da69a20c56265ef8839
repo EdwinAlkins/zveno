@@ -1,0 +1,21 @@
+.github/workflows/ci.yml
+  s_a2121cf4df683f::t_aba1f42a6552bf 1,3-7,12-19,21-24,26,29-36
+.github/workflows/release.yml
+  s_a2121cf4df683f::t_d0aa8862fce9d4 1-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4810155fdde9812234e34da69a20c56265ef8839",
+  "prompts": {},
+  "sessions": {
+    "s_a2121cf4df683f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "95c42d59-02e4-4c9d-b871-1b2f4a18fe6e",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    }
+  }
+}
