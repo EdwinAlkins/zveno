@@ -5,8 +5,10 @@ mod common;
 
 use std::time::Instant;
 
-use carnet_core::{AuthorId, Change, Command, CommandId, NoteId, RevisionNumber, SessionId};
-use zveno::storage::{Filter, Store, create_backup};
+use carnet_core::{
+    AuthorId, Change, Command, CommandId, NoteId, RevisionNumber, SegmentId, SessionId,
+};
+use zveno::storage::{ChangePassage, Filter, Store, create_backup};
 
 const SESSIONS: usize = 1_000;
 const REVISIONS: usize = 40;
@@ -78,7 +80,8 @@ fn fill(dir: &std::path::Path) {
         FROM notes n JOIN revisions r ON r.note=n.id JOIN blocks b ON b.note=n.id AND b.revision=r.number
         WHERE r.number=(SELECT max(number) FROM revisions WHERE note=n.id);
         INSERT INTO search (title,body,kind,ref,session,project,utc_ms,revision)
-        SELECT '',s.text,'segment',s.id,s.session,'',s.start_ms,1 FROM segments s;").unwrap();
+        SELECT '',s.text,'segment',s.id,s.session,'',s.start_ms,1 FROM segments s;
+        INSERT INTO search_segments SELECT session,ref,rowid FROM search WHERE kind='segment';").unwrap();
     tx.commit().unwrap();
 }
 
@@ -152,6 +155,23 @@ fn cout_de_mille_seances() {
     times.sort();
     println!(
         "sauvegarde d'une note, médiane {:?}, maximum {:?}",
+        times[10], times[19]
+    );
+    let mut times = Vec::new();
+    for i in 0..20 {
+        let change = ChangePassage {
+            session: SessionId::new("s500").unwrap(),
+            id: SegmentId::new(format!("p{i}")).unwrap(),
+            expected: RevisionNumber::FIRST,
+            text: Some(format!("Correction fictive {i}")),
+        };
+        let start = Instant::now();
+        store.change_passage(&change).unwrap();
+        times.push(start.elapsed());
+    }
+    times.sort();
+    println!(
+        "correction d'un passage, médiane {:?}, maximum {:?}",
         times[10], times[19]
     );
     let start = Instant::now();

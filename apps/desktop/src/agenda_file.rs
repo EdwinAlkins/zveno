@@ -156,20 +156,16 @@ pub fn import(from: &Path, data_dir: &Path, now_ms: i64) -> Result<Imported, Str
         )
         .into());
     }
-    let mut text = calendars(&bytes).map_err(|_| {
+    let foreign = |_| {
         t!(
             "Ce fichier n'est pas un export d'agenda (.zip ou .ics).",
             "This file is not a calendar export (.zip or .ics)."
         )
         .to_owned()
-    })?;
-    let found = crate::agenda::upcoming(&text, now_ms, now_ms + 36 * 3_600_000).map_err(|_| {
-        t!(
-            "Ce fichier n'est pas un export d'agenda (.zip ou .ics).",
-            "This file is not a calendar export (.zip or .ics)."
-        )
-        .to_owned()
-    })?;
+    };
+    let mut text = calendars(&bytes).map_err(foreign)?;
+    let found = crate::agenda::upcoming(&text, now_ms, now_ms + crate::agenda::HORIZON_MS)
+        .map_err(foreign)?;
     let target = path(data_dir);
     let mut kept = 0;
     if target.exists() {

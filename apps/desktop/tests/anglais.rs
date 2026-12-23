@@ -1,5 +1,7 @@
 //! Langue anglaise : réponses du vrai modèle dans les quatre combinaisons réunion/réponse.
 //! Le contrôle des écrans est dans le même fichier car la langue vaut pour tout le processus.
+mod common;
+
 use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
 
@@ -106,13 +108,7 @@ impl Window {
     fn until(&mut self, expected: &str) {
         let deadline = Instant::now() + Duration::from_secs(5);
         loop {
-            let input = egui::RawInput {
-                screen_rect: Some(egui::Rect::from_min_size(
-                    egui::Pos2::ZERO,
-                    egui::vec2(1400.0, 2400.0),
-                )),
-                ..Default::default()
-            };
+            let input = common::window::screen(1400.0, 2400.0, vec![]);
             let mut output = self.ctx.run_ui(input, |ui| self.carnet.frame(ui));
             let mut found = false;
             for shape in std::mem::take(&mut output.shapes) {

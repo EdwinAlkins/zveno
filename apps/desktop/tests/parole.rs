@@ -2,7 +2,7 @@ mod common;
 
 use std::collections::VecDeque;
 use std::sync::Mutex;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use carnet_core::Track;
 use zveno::capture::pcm::{Block, FRAMES, PERIOD, Stamp};
@@ -325,6 +325,51 @@ done
     assert_eq!(stream.finish().unwrap().unwrap().segment.text, "texte");
     assert!(decoder.lock().unwrap().cpu_fallback());
     assert_eq!(fs::read_to_string(trace).unwrap(), "gpu\ncpu\n");
+}
+
+#[test]
+fn estimation_du_gain_sur_les_deux_moteurs() {
+    use std::fs;
+    use std::os::unix::fs::PermissionsExt;
+    let dir = common::scratch("t03", "estimation");
+    fs::create_dir(&dir).unwrap();
+    let engine = |path: &std::path::Path, delay: &str| {
+        let script = format!(
+            r#"#!/bin/sh
+set -eu
+printf '0\t0\t0\tready\n'
+while read -r lang frames; do
+    dd bs=2 count="$frames" iflag=fullblock status=none >/dev/null
+    sleep {delay}
+    printf '0\t0\t0\ttexte\n'
+done
+"#
+        );
+        fs::write(path, script).unwrap();
+        fs::set_permissions(path, fs::Permissions::from_mode(0o700)).unwrap();
+    };
+    let config = Config {
+        program: dir.join("whisper"),
+        model: dir.join("modele"),
+        english: true,
+        gpu: false,
+    };
+    engine(&config.program, "0.6");
+    engine(&dir.join("whisper-vk"), "0.1");
+    let speed = zveno::speech::measure_speed(&config).unwrap();
+    assert!(speed.cpu >= Duration::from_millis(600), "{speed:?}");
+    assert!(speed.gpu >= Duration::from_millis(100), "{speed:?}");
+    assert!(speed.worth_it(), "{speed:?}");
+    // Une carte inutilisable ne donne pas de chiffre, même si le processeur répond.
+    fs::write(dir.join("whisper-vk"), "#!/bin/sh\nexit 3\n").unwrap();
+    assert!(zveno::speech::measure_speed(&config).is_err());
+}
+
+#[test]
+#[ignore = "Mesure locale volontaire, moteurs et modèle réels requis"]
+fn estimation_reelle() {
+    let speed = zveno::speech::measure_speed(&Config::local().unwrap()).unwrap();
+    println!("{speed:?}, à activer : {}", speed.worth_it());
 }
 
 #[test]

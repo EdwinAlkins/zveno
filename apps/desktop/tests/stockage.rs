@@ -1,5 +1,7 @@
 //! N02 · sauvegarde SQLite et reprise. Données fictives, base dans le répertoire temporaire de Cargo.
 
+mod common;
+
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
@@ -7,32 +9,14 @@ use std::process::{Command as Process, Stdio};
 use std::time::{Duration, Instant};
 
 use carnet_core::{
-    AuthorId, Block, BlockId, Command, CommandId, Content, Draft, NoteDate, NoteId, Notebook,
-    RevisionNumber, SaveStatus, SessionId, Visibility,
+    AuthorId, Command, CommandId, Draft, NoteDate, NoteId, Notebook, RevisionNumber, SaveStatus,
+    SessionId,
 };
-use zveno::storage::{
-    Ack, Acks, Filter, Request, SCHEMA_VERSION, Saver, SendError, Store, StoreError,
-};
+use common::{apply, content};
+use zveno::storage::{Ack, Filter, Request, SCHEMA_VERSION, Saver, SendError, Store, StoreError};
 
 fn scratch(name: &str) -> PathBuf {
-    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
-        .join("n02")
-        .join(name);
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(dir.parent().unwrap()).unwrap();
-    dir
-}
-
-fn content(text: &str) -> Content {
-    Content {
-        title: "Point PDF".into(),
-        project: None,
-        blocks: vec![Block {
-            id: BlockId::new("b1").unwrap(),
-            text: text.into(),
-            visibility: Visibility::Shareable,
-        }],
-    }
+    common::scratch("n02", name)
 }
 
 fn create(command: &str, session: &str, note: &str, text: &str) -> Command {
@@ -64,14 +48,6 @@ fn text(book: &Notebook, note: &str) -> String {
         .blocks[0]
         .text
         .clone()
-}
-
-fn apply(saver: &Saver, acks: &Acks, command: Command) -> Result<u64, String> {
-    saver.send(Request::Apply(command)).map_err(|_| "arrêté")?;
-    match acks.recv_timeout(Duration::from_secs(10)).unwrap() {
-        Ack::Command { result, .. } => result.map(|applied| applied.revision.get()),
-        other => panic!("accusé inattendu {other:?}"),
-    }
 }
 
 #[test]

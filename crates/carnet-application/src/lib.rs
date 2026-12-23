@@ -325,11 +325,7 @@ pub fn insert<R: Repository>(
         .current(note)
         .map_err(|_| Error::Stale)?
         .content()
-        .blocks
-        .iter()
-        .map(|b| b.text.as_str())
-        .collect::<Vec<_>>()
-        .join("\n\n");
+        .text();
     Ok(InsertedReport {
         parent: expected,
         revision: applied.revision,

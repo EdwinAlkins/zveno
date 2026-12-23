@@ -44,7 +44,7 @@ pub mod window;
 
 use std::collections::BTreeMap;
 use std::sync::mpsc::TryRecvError;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant};
 
 use carnet_core::templates::Template;
 use carnet_core::{
@@ -54,6 +54,7 @@ use carnet_core::{
 use eframe::egui;
 
 use crate::storage::{Ack, Acks, Erasure, Request, Saver, SendError, Store};
+use crate::system::now_ms;
 pub use export::ExportPanel;
 
 /// Pause de frappe avant d'écrire une révision. Limite le nombre de révisions intermédiaires
@@ -72,12 +73,6 @@ fn project_of(project: &Option<ProjectId>) -> String {
         .as_ref()
         .map(|p| p.as_str().to_owned())
         .unwrap_or_default()
-}
-
-fn now_ms() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| d.as_millis() as i64)
 }
 
 /// Titre déduit de la première ligne non vide, sans marques de titre.
@@ -194,6 +189,17 @@ impl Editor {
             sent: None,
         }
     }
+
+    /// Titre ou projet changé : le brouillon repart à la sauvegarde avec le même texte.
+    fn touch(&mut self, now: Instant) {
+        let text = self.draft.text().to_owned();
+        self.edit(text, now);
+    }
+
+    fn edit(&mut self, text: String, now: Instant) {
+        self.draft.edit(text);
+        self.last_edit = Some(now);
+    }
 }
 
 pub struct Carnet {
@@ -273,6 +279,7 @@ pub struct Carnet {
         Option<std::sync::mpsc::Receiver<Result<Option<crate::agenda_file::Imported>, String>>>,
     /// Accélération matérielle du moteur local : estimation en cours ou faite.
     acceleration: acceleration::State,
+    speech_speed: acceleration::State,
     /// B03 · Surveillance de la capture : bandeau et notification en cas d'incident.
     watchdog: crate::capture::watchdog::Watchdog,
     /// B05 · Détection d'une visio qui ouvre le micro, et application signalée.
@@ -324,17 +331,11 @@ impl Carnet {
             .notes()
             .map(|(id, rev)| {
                 let content = rev.content();
-                let text = content
-                    .blocks
-                    .iter()
-                    .map(|b| b.text.as_str())
-                    .collect::<Vec<_>>()
-                    .join("\n\n");
                 let editor = Editor::restored(
                     id.clone(),
                     content.title.clone(),
                     project_of(&content.project),
-                    text,
+                    content.text(),
                     rev.number(),
                 );
                 (id.clone(), editor)
@@ -454,6 +455,7 @@ impl Carnet {
                 ))
             }),
             acceleration: Default::default(),
+            speech_speed: Default::default(),
             recorder,
             captures_refused: 0,
             closing: None,
@@ -496,9 +498,7 @@ impl Carnet {
         {
             open.title = title;
             open.title_auto = false;
-            let text = open.draft.text().to_owned();
-            open.draft.edit(text);
-            open.last_edit = Some(now);
+            open.touch(now);
             self.search.invalidate();
         }
     }
@@ -508,9 +508,7 @@ impl Carnet {
             && open.project != project
         {
             open.project = project;
-            let text = open.draft.text().to_owned();
-            open.draft.edit(text);
-            open.last_edit = Some(now);
+            open.touch(now);
             self.search.invalidate();
         }
     }
@@ -579,12 +577,18 @@ impl Carnet {
         ));
     }
 
-    fn select(&mut self, editor: Editor) {
+    /// Quitte l'accueil, la bibliothèque et les appareils pour la note.
+    fn show_note(&mut self) {
         if self.compact {
             self.show_home = false;
         }
         self.library = false;
         self.devices.close();
+        self.focus = true;
+    }
+
+    fn select(&mut self, editor: Editor) {
+        self.show_note();
         self.reading = Default::default();
         self.catch_up = Default::default();
         self.reading.template = self.templates.default;
@@ -593,7 +597,6 @@ impl Carnet {
         if let Some(previous) = self.open.replace(editor) {
             self.others.insert(previous.id.clone(), previous);
         }
-        self.focus = true;
     }
 
     fn can_switch(&mut self) -> bool {
@@ -631,12 +634,7 @@ impl Carnet {
     /// Ouvre une note existante, après avoir sauvegardé celle en cours.
     pub fn open(&mut self, id: &NoteId) {
         if self.open_note() == Some(id) {
-            if self.compact {
-                self.show_home = false;
-            }
-            self.library = false;
-            self.devices.close();
-            self.focus = true;
+            self.show_note();
         } else if self.can_switch()
             && let Some(editor) = self.others.remove(id)
         {
@@ -652,8 +650,7 @@ impl Carnet {
             if open.title_auto {
                 open.title = title_of(&text);
             }
-            open.draft.edit(text);
-            open.last_edit = Some(now);
+            open.edit(text, now);
             self.search.invalidate();
         }
     }
@@ -928,29 +925,9 @@ impl Carnet {
         let review = note && self.reading.visible && !transcript;
         let narrow = ui.available_width() < 640.0;
         if transcript && !narrow {
-            egui::Panel::right("verbatim")
-                .resizable(true)
-                .default_size(340.0)
-                .min_size(250.0)
-                .max_size(ui.available_width() * 0.6)
-                .frame(
-                    egui::Frame::new()
-                        .fill(p.side)
-                        .inner_margin(egui::Margin::same(12)),
-                )
-                .show(ui, |ui| self.transcript_panel(ui));
+            theme::side_panel(ui, "verbatim", 340.0, |ui| self.transcript_panel(ui));
         } else if review && !narrow {
-            egui::Panel::right("relecture")
-                .resizable(true)
-                .default_size(380.0)
-                .min_size(250.0)
-                .max_size(ui.available_width() * 0.6)
-                .frame(
-                    egui::Frame::new()
-                        .fill(p.side)
-                        .inner_margin(egui::Margin::same(12)),
-                )
-                .show(ui, |ui| self.review_panel(ui));
+            theme::side_panel(ui, "relecture", 380.0, |ui| self.review_panel(ui));
         }
         if note && !(narrow && (review || transcript)) && ui.available_width() > 330. {
             egui::Panel::bottom("outils-note")

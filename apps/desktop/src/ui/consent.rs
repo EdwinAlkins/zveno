@@ -44,18 +44,13 @@ impl Consent {
 impl Carnet {
     /// Bandeau sous la barre du haut tant que le rappel n'est pas fermé.
     pub(super) fn consent_banner(&mut self, ui: &mut egui::Ui) {
-        let p = theme::palette(ui.ctx());
         let mut close = false;
         let mut never = false;
         ui.horizontal_wrapped(|ui| {
             ui.label(
                 RichText::new(t!("Prévenez les participants", "Tell the participants")).strong(),
             );
-            ui.label(
-                RichText::new(self.consent.text())
-                    .size(super::theme::SECONDARY)
-                    .color(p.muted),
-            );
+            theme::muted(ui, self.consent.text(), theme::SECONDARY);
             if ui
                 .button(if self.consent.copied {
                     t!("Copié", "Copied")

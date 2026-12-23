@@ -67,6 +67,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("migrations/015_report_links.sql"),
     include_str!("migrations/016_chronologie.sql"),
     include_str!("migrations/017_index_notes.sql"),
+    include_str!("migrations/018_index_passages.sql"),
 ];
 
 /// Version du schéma après toutes les migrations.
@@ -296,13 +297,7 @@ pub struct Store {
 impl Store {
     /// `$XDG_DATA_HOME/zveno`, sinon `~/.local/share/zveno`.
     pub fn default_dir() -> Option<PathBuf> {
-        let base = std::env::var_os("XDG_DATA_HOME")
-            .map(PathBuf::from)
-            .filter(|path| path.is_absolute())
-            .or_else(|| {
-                std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/share"))
-            })?;
-        Some(base.join("zveno"))
+        crate::system::xdg_dir("XDG_DATA_HOME", ".local/share").map(|base| base.join("zveno"))
     }
 
     /// Crée le répertoire privé seul, avant la base.

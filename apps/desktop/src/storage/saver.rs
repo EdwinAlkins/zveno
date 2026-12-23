@@ -12,7 +12,6 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver, SyncSender, TrySendError};
 use std::thread::JoinHandle;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use carnet_core::{
     Applied, AuthorId, Change, Command, CommandId, Content, EditSeq, NoteError, NoteId, Notebook,
@@ -21,6 +20,7 @@ use carnet_core::{
 
 use super::{Erasure, Filter, Hit, Inventory, Store, StoreError};
 use crate::inference::{RemoteConfig, Stop, TokenGauge};
+use crate::system::{now_ms, now_nanos};
 
 /// L06 · Passages envoyés au moteur pour une question sur toutes les réunions.
 pub const CORPUS_LIMIT: usize = 40;
@@ -667,12 +667,6 @@ fn read_remote(store: &Store) -> Ack {
     }
 }
 
-fn now_ms() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| d.as_millis() as u64)
-}
-
 /// Un brouillon suivi d'un brouillon plus récent de la même note n'est pas écrit.
 fn coalesce(batch: Vec<Request>) -> Vec<Request> {
     let mut kept: Vec<Request> = Vec::with_capacity(batch.len());
@@ -715,7 +709,7 @@ fn handle(store: &mut Store, notebook: &mut Notebook, launch: &str, request: Req
         },
         Request::SaveRemoteSettings(settings) => {
             let result = store
-                .save_remote_settings(&settings, now_ms())
+                .save_remote_settings(&settings, now_ms() as u64)
                 .map_err(|e| e.to_string());
             match result {
                 Ok(()) => read_remote(store),
@@ -745,7 +739,7 @@ fn handle(store: &mut Store, notebook: &mut Notebook, launch: &str, request: Req
         },
         Request::ReopenSession(session) => Ack::CaptureMarked {
             result: store
-                .resume_session(&session, now_ms() as i64)
+                .resume_session(&session, now_ms())
                 .map_err(|e| e.to_string()),
             session,
         },
@@ -1047,9 +1041,5 @@ fn command_id(command: &Command) -> &CommandId {
 }
 
 fn launch_id() -> String {
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos())
-        .unwrap_or_default();
-    format!("{nanos:x}-{:x}", std::process::id())
+    format!("{:x}-{:x}", now_nanos(), std::process::id())
 }

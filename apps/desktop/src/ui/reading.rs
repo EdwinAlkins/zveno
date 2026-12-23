@@ -160,29 +160,35 @@ impl Carnet {
                             .strong()
                             .size(16.),
                     );
-                    ui.label(
-                        egui::RichText::new(t!("Zveno propose décisions, actions et questions à partir du verbatim, chacune avec sa source. Vous validez chaque ajout.", "Zveno suggests decisions, actions and questions from the transcript, each with its source. You approve every item."))
-                            .size(super::theme::SECONDARY)
-                            .color(p.muted),
+                    super::theme::muted(
+                        ui,
+                        t!(
+                            "Zveno propose décisions, actions et questions à partir du verbatim, chacune avec sa source. Vous validez chaque ajout.",
+                            "Zveno suggests decisions, actions and questions from the transcript, each with its source. You approve every item."
+                        ),
+                        super::theme::SECONDARY,
                     );
                     ui.add_space(8.);
                 }
                 let capturing = self.capturing_into(&session);
                 if capturing {
-                    ui.label(
-                        egui::RichText::new(t!("La synthèse se lance quand l’enregistrement est arrêté et le verbatim transcrit.", "You can summarize once the recording has stopped and the audio is transcribed."))
-                            .size(super::theme::SECONDARY)
-                            .color(p.muted),
+                    super::theme::muted(
+                        ui,
+                        t!(
+                            "La synthèse se lance quand l’enregistrement est arrêté et le verbatim transcrit.",
+                            "You can summarize once the recording has stopped and the audio is transcribed."
+                        ),
+                        super::theme::SECONDARY,
                     );
                 }
                 if local.is_none() && remote.is_none() {
-                    ui.label(
-                        egui::RichText::new(t!(
+                    super::theme::muted(
+                        ui,
+                        t!(
                             "Aucun moteur de synthèse n'est configuré.",
                             "No summary engine is set up."
-                        ))
-                        .size(super::theme::SECONDARY)
-                        .color(p.muted),
+                        ),
+                        super::theme::SECONDARY,
                     );
                     configure = ui
                         .link(t!("Régler l'assistant…", "Set up the assistant…"))
@@ -208,11 +214,7 @@ impl Carnet {
                         });
                     }
                     if let Some((settings, endpoint)) = &remote {
-                        let host = endpoint
-                            .trim_start_matches("https://")
-                            .split('/')
-                            .next()
-                            .unwrap_or_default();
+                        let host = settings.config.host().unwrap_or_default();
                         let label = tf!("Générer chez {host}", "Generate at {host}");
                         let button = if local.is_some() {
                             super::theme::secondary(ui, &label)
@@ -654,14 +656,8 @@ impl Panel<'_> {
             for (e, proof) in proposal.evidence().iter().zip(proofs) {
                 match &e.source {
                     SourceRef::Segment { segment, revision } => {
-                        let ms = proof.start_ms.unwrap_or_default();
-                        let label = tf!(
-                            "Voir {:02}:{:02} · v{}",
-                            "View {:02}:{:02} · v{}",
-                            ms / 60000,
-                            ms / 1000 % 60,
-                            revision.get()
-                        );
+                        let at = carnet_core::report::timestamp(proof.start_ms.unwrap_or_default());
+                        let label = tf!("Voir {at} · v{}", "View {at} · v{}", revision.get());
                         if ui.link(label).clicked() {
                             self.jump = Some(segment.clone());
                         }

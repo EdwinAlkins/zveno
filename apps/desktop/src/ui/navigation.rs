@@ -7,9 +7,7 @@ use carnet_core::t;
 use eframe::egui::{self, Align2, Color32, FontId, RichText, Stroke, vec2};
 
 fn time(entry: &Entry) -> String {
-    let minutes =
-        (entry.utc_ms.div_euclid(60_000) + i64::from(entry.offset_minutes)).rem_euclid(1440);
-    format!("{:02}:{:02}", minutes / 60, minutes % 60)
+    clock::local_time(entry.utc_ms, entry.offset_minutes)
 }
 
 fn row(ui: &mut egui::Ui, icon: Icon, label: &str, active: bool, count: Option<usize>) -> bool {
@@ -270,7 +268,7 @@ impl Carnet {
                     icons::inline(ui,Icon::Book,46.,p.ink);
                     ui.add_space(10.);
                     ui.label(RichText::new(t!("Votre première note", "Your first note")).font(theme::title(ui,23.)));
-                    ui.label(RichText::new(t!("Écrivez librement. Vos notes sont sauvegardées sur cet ordinateur.", "Write freely. Your notes are saved on this computer.")).size(super::theme::UI).color(p.muted));
+                    theme::muted(ui, t!("Écrivez librement. Vos notes sont sauvegardées sur cet ordinateur.", "Write freely. Your notes are saved on this computer."), theme::UI);
                     ui.add_space(12.);
                     if ui.add(egui::Button::new(RichText::new(t!("+  Créer une note", "+  Create a note")).color(p.paper)).fill(p.accent).corner_radius(20.).min_size(vec2(150.,38.))).clicked() {
                         self.new_note();

@@ -39,6 +39,16 @@ pub struct Source {
     pub plugged: bool,
 }
 
+impl Source {
+    /// Un micro est lu en mono, le son d'une sortie en stéréo.
+    pub fn channels(&self) -> usize {
+        match self.kind {
+            Kind::Microphone => 1,
+            Kind::Monitor { .. } => 2,
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Inventory {
     pub server: String,

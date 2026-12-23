@@ -1,7 +1,7 @@
 //! T03 · Un découpeur par piste et par ouverture. Le décodage reste local.
 use carnet_core::t;
 mod engine;
-pub use engine::{Config, Decoder, Whisper, development_target, program_available};
+pub use engine::{Config, Decoder, Whisper, development_target, measure_speed, program_available};
 
 use std::sync::Mutex;
 use std::time::Instant;

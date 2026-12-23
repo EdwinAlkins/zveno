@@ -52,6 +52,12 @@ pub fn local_day(utc_ms: i64, offset_minutes: i16) -> String {
     format!("{y:04}-{m:02}-{d:02}")
 }
 
+/// Heure locale `HH:MM` d'un instant, avec le décalage enregistré dans la note.
+pub(super) fn local_time(utc_ms: i64, offset_minutes: i16) -> String {
+    let minutes = (utc_ms.div_euclid(60_000) + i64::from(offset_minutes)).rem_euclid(1440);
+    format!("{:02}:{:02}", minutes / 60, minutes % 60)
+}
+
 /// Mois de 1 à 12, en toutes lettres.
 pub(super) fn month(month: usize) -> &'static str {
     t!(

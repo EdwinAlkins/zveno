@@ -107,25 +107,33 @@ pub(crate) fn absolute_file(path: PathBuf) -> Option<PathBuf> {
     (path.is_absolute() && path.is_file()).then_some(path)
 }
 
-/// Moteur de synthèse : `CARNET_LLAMA`, à côté de l'exécutable (paquet), ou dans `target/`.
-pub fn find_program() -> Option<PathBuf> {
-    if let Some(path) = std::env::var_os("CARNET_LLAMA") {
+/// Moteur désigné par `variable`, sinon `name` à côté de l'exécutable (paquet) ou dans
+/// `target/`. Une variable présente mais fausse ne se rabat sur rien.
+pub(crate) fn installed_engine(variable: &str, name: &str) -> Option<PathBuf> {
+    if let Some(path) = std::env::var_os(variable) {
         return absolute_file(PathBuf::from(path));
     }
     let exe = std::env::current_exe().ok()?;
-    let beside = exe.parent().map(|dir| dir.join("carnet-llama"));
-    let target = crate::speech::development_target(&exe).map(|dir| dir.join("carnet-llama"));
+    let beside = exe.parent().map(|dir| dir.join(name));
+    let target = crate::speech::development_target(&exe).map(|dir| dir.join(name));
     beside.into_iter().chain(target).find_map(absolute_file)
+}
+
+/// Accélération imposée pour les deux moteurs : `CARNET_VULKAN=1`.
+pub(crate) fn vulkan_requested() -> bool {
+    std::env::var("CARNET_VULKAN").as_deref() == Ok("1")
+}
+
+/// Moteur de synthèse : `CARNET_LLAMA`, à côté de l'exécutable (paquet), ou dans `target/`.
+pub fn find_program() -> Option<PathBuf> {
+    installed_engine("CARNET_LLAMA", "carnet-llama")
 }
 
 /// Emplacements d'autres applications qui livrent le même modèle.
 fn elsewhere() -> Vec<(&'static str, PathBuf)> {
-    let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else {
+    let Some(data) = crate::system::xdg_dir("XDG_DATA_HOME", ".local/share") else {
         return Vec::new();
     };
-    let data = std::env::var_os("XDG_DATA_HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| home.join(".local/share"));
     vec![(
         "Meetily",
         data.join("com.meetily.ai/models/summary")
@@ -283,22 +291,13 @@ fn partial(part: &Path) -> Result<u64, String> {
 }
 
 fn request(url: &str, from: u64) -> Result<Reply, String> {
-    use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
-    let tls = TlsConfig::builder()
-        .provider(TlsProvider::Rustls)
-        .root_certs(RootCerts::WebPki)
-        .build();
-    let config = ureq::Agent::config_builder()
-        .tls_config(tls)
-        .https_only(true)
-        // Hugging Face renvoie vers son réseau de diffusion.
-        .max_redirects(5)
-        .http_status_as_error(false)
-        .proxy(None)
-        .timeout_connect(Some(Duration::from_secs(30)))
-        .timeout_recv_response(Some(Duration::from_secs(60)))
-        .build();
-    let agent = ureq::Agent::new_with_config(config);
+    let agent = crate::web::agent(ureq::tls::RootCerts::WebPki, |config| {
+        config
+            // Hugging Face renvoie vers son réseau de diffusion.
+            .max_redirects(5)
+            .timeout_connect(Some(Duration::from_secs(30)))
+            .timeout_recv_response(Some(Duration::from_secs(60)))
+    });
     let mut request = agent.get(url);
     if from > 0 {
         request = request.header("Range", &format!("bytes={from}-"));
@@ -395,6 +394,13 @@ fn fetch(
             .into());
         }
         done.store(if append { have } else { 0 }, Ordering::Relaxed);
+        let unwritable = |_| {
+            t!(
+                "Écriture du modèle impossible.",
+                "Could not write the model."
+            )
+            .to_owned()
+        };
         let mut file = std::fs::OpenOptions::new()
             .create(true)
             .write(true)
@@ -403,13 +409,7 @@ fn fetch(
             .mode(0o600)
             .custom_flags(libc::O_NOFOLLOW)
             .open(&part)
-            .map_err(|_| {
-                t!(
-                    "Écriture du modèle impossible.",
-                    "Could not write the model."
-                )
-                .to_owned()
-            })?;
+            .map_err(unwritable)?;
         let mut body = reply.body.take(expected + 1);
         let mut buffer = vec![0u8; 1 << 20];
         let mut last_notice = std::time::Instant::now();
@@ -452,13 +452,7 @@ fn fetch(
                 notify();
             }
         }
-        file.sync_all().map_err(|_| {
-            t!(
-                "Écriture du modèle impossible.",
-                "Could not write the model."
-            )
-            .to_owned()
-        })?;
+        file.sync_all().map_err(unwritable)?;
     }
     phase.store(1, Ordering::Relaxed);
     notify();

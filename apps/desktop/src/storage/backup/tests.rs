@@ -2,7 +2,6 @@
 use super::*;
 use std::cell::RefCell;
 use std::process::Command;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 const CHILD: &str = "ZVENO_TEST_C03_DOSSIER";
 const CRASH: i32 = 86;
@@ -25,11 +24,7 @@ pub(super) fn at_step(name: &str) -> Result<(), StoreError> {
 }
 
 fn scratch() -> PathBuf {
-    let stamp = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap()
-        .as_nanos();
-    let dir = std::env::temp_dir().join(format!("carnet-c03-{}-{stamp}", std::process::id()));
+    let dir = crate::testing::temp_dir("c03");
     private_dir(&dir).unwrap();
     dir
 }

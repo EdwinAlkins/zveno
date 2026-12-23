@@ -2,7 +2,7 @@
 //! trouvé, choisi ou téléchargé sur un clic (progression, pause, reprise). S05 pour la
 //! synthèse, T02 pour la transcription.
 use carnet_core::{t, tf};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::Receiver;
 
 use super::{Carnet, theme};
@@ -93,15 +93,15 @@ fn install_card(
                 );
                 theme::help(ui, purpose);
             });
-            ui.label(
-                RichText::new(tf!(
+            theme::muted(
+                ui,
+                tf!(
                     "{} à télécharger une fois depuis Hugging Face (licence {}).",
                     "{} to download once from Hugging Face ({} license).",
                     model::human(spec.size),
                     spec.license
-                ))
-                .size(theme::SECONDARY)
-                .color(p.muted),
+                ),
+                theme::SECONDARY,
             );
             ui.add_space(10.);
             if let Some(download) = &state.download {
@@ -166,6 +166,22 @@ fn install_card(
             status(ui, state);
         });
     action
+}
+
+fn file_name(path: &Path) -> String {
+    path.file_name()
+        .map(|f| f.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
+/// Modèle en place et son bouton « Changer… ». Vrai au clic.
+fn model_row(ui: &mut egui::Ui, text: String, busy: bool) -> bool {
+    ui.horizontal_wrapped(|ui| {
+        theme::muted(ui, text, theme::SECONDARY);
+        ui.add_enabled(!busy, egui::Button::new(t!("Changer…", "Change…")).small())
+            .clicked()
+    })
+    .inner
 }
 
 fn status(ui: &mut egui::Ui, state: &State) {
@@ -333,43 +349,26 @@ impl Carnet {
     /// Renvoie vrai si la transcription est prête.
     pub(super) fn speech_setup(&mut self, ui: &mut egui::Ui) -> bool {
         self.speech_events();
-        let p = theme::palette(ui.ctx());
         if let Some(path) = self.transcription.model() {
-            let file = path
-                .file_name()
-                .map(|f| f.to_string_lossy().into_owned())
-                .unwrap_or_default();
-            let mut change = false;
-            ui.horizontal_wrapped(|ui| {
-                ui.label(
-                    RichText::new(tf!("Modèle : {file}", "Model: {file}"))
-                        .size(theme::SECONDARY)
-                        .color(p.muted),
-                );
-                change = ui
-                    .add_enabled(
-                        !self.speech_setup.busy(),
-                        egui::Button::new(t!("Changer…", "Change…")).small(),
-                    )
-                    .clicked();
-            });
-            if change {
+            let text = tf!("Modèle : {}", "Model: {}", file_name(path));
+            if model_row(ui, text, self.speech_setup.busy()) {
                 self.pick_speech(ui.ctx());
             }
             status(ui, &self.speech_setup);
             return true;
         }
         if !crate::process::engines_supported() {
-            ui.label(RichText::new(too_old()).size(theme::UI).color(p.muted));
+            theme::muted(ui, too_old(), theme::UI);
             return false;
         }
         if !crate::speech::program_available() {
-            ui.label(
-                RichText::new(
-                    t!("Moteur de transcription absent de cette installation. Réinstallez Zveno, ou compilez carnet-whisper (README).", "The transcription engine is missing from this installation. Reinstall Zveno, or build carnet-whisper (README)."),
-                )
-                .size(theme::UI)
-                .color(p.muted),
+            theme::muted(
+                ui,
+                t!(
+                    "Moteur de transcription absent de cette installation. Réinstallez Zveno, ou compilez carnet-whisper (README).",
+                    "The transcription engine is missing from this installation. Reinstall Zveno, or build carnet-whisper (README)."
+                ),
+                theme::UI,
             );
             return false;
         }
@@ -423,31 +422,15 @@ impl Carnet {
     /// ligne d'état du modèle quand tout est prêt. Renvoie vrai si la synthèse est prête.
     pub(super) fn model_setup(&mut self, ui: &mut egui::Ui) -> bool {
         self.model_events();
-        let p = theme::palette(ui.ctx());
         let busy = self.model_setup.busy();
         if let (Some(local), Some(origin)) = (&self.local, &self.local_origin) {
-            let file = local
-                .config()
-                .model
-                .file_name()
-                .map(|f| f.to_string_lossy().into_owned())
-                .unwrap_or_default();
-            let mut change = false;
-            ui.horizontal_wrapped(|ui| {
-                ui.label(
-                    RichText::new(tf!(
-                        "Modèle : {file} · {}",
-                        "Model: {file} · {}",
-                        origin.label()
-                    ))
-                    .size(theme::SECONDARY)
-                    .color(p.muted),
-                );
-                change = ui
-                    .add_enabled(!busy, egui::Button::new(t!("Changer…", "Change…")).small())
-                    .clicked();
-            });
-            if change {
+            let text = tf!(
+                "Modèle : {} · {}",
+                "Model: {} · {}",
+                file_name(&local.config().model),
+                origin.label()
+            );
+            if model_row(ui, text, busy) {
                 self.pick_model(ui.ctx());
             }
             self.model_status(ui);
@@ -458,16 +441,17 @@ impl Carnet {
             return true;
         }
         if !crate::process::engines_supported() {
-            ui.label(RichText::new(too_old()).size(theme::UI).color(p.muted));
+            theme::muted(ui, too_old(), theme::UI);
             return false;
         }
         if model::find_program().is_none() {
-            ui.label(
-                RichText::new(
-                    t!("Moteur de synthèse absent de cette installation. Réinstallez Zveno, ou compilez carnet-llama (README, « Synthèse locale sur le poste »).", "The summary engine is missing from this installation. Reinstall Zveno, or build carnet-llama (README)."),
-                )
-                .size(theme::UI)
-                .color(p.muted),
+            theme::muted(
+                ui,
+                t!(
+                    "Moteur de synthèse absent de cette installation. Réinstallez Zveno, ou compilez carnet-llama (README, « Synthèse locale sur le poste »).",
+                    "The summary engine is missing from this installation. Reinstall Zveno, or build carnet-llama (README)."
+                ),
+                theme::UI,
             );
             return false;
         }

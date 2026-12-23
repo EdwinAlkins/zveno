@@ -174,13 +174,7 @@ pub fn detail() -> Detail {
 
 /// Emplacement habituel : `~/.local/state/zveno`, données jetables selon XDG.
 pub fn default_dir() -> Option<PathBuf> {
-    let base = std::env::var_os("XDG_STATE_HOME")
-        .map(PathBuf::from)
-        .filter(|path| path.is_absolute())
-        .or_else(|| {
-            std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/state"))
-        })?;
-    Some(base.join("zveno"))
+    crate::system::xdg_dir("XDG_STATE_HOME", ".local/state").map(|base| base.join("zveno"))
 }
 
 /// Ouvre le journal une seule fois par processus. Un échec laisse l'application sans journal.

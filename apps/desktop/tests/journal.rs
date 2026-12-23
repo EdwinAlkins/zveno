@@ -1,5 +1,7 @@
 //! C22 · Journal technique, dans son propre processus : il ne s'ouvre qu'une fois.
 
+mod common;
+
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -28,14 +30,7 @@ fn read(dir: &Path) -> String {
 }
 
 fn frame(ctx: &egui::Context, carnet: &mut Carnet, events: Vec<egui::Event>) {
-    let input = egui::RawInput {
-        screen_rect: Some(egui::Rect::from_min_size(
-            egui::Pos2::ZERO,
-            egui::vec2(1100., 720.),
-        )),
-        events,
-        ..Default::default()
-    };
+    let input = common::window::screen(1100., 720., events);
     ctx.run_ui(input, |ui| carnet.frame(ui))
         .drop_without_applying_deltas();
 }

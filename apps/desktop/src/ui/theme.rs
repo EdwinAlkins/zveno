@@ -303,7 +303,32 @@ pub fn banner(
         .show(ui, add);
 }
 
-/// Titre et explication d'une section des Réglages.
+/// Panneau de droite à largeur réglable : verbatim ou relecture.
+pub fn side_panel(
+    ui: &mut egui::Ui,
+    id: &'static str,
+    width: f32,
+    add: impl FnOnce(&mut egui::Ui),
+) {
+    egui::Panel::right(id)
+        .resizable(true)
+        .default_size(width)
+        .min_size(250.0)
+        .max_size(ui.available_width() * 0.6)
+        .frame(
+            egui::Frame::new()
+                .fill(palette(ui.ctx()).side)
+                .inner_margin(egui::Margin::same(12)),
+        )
+        .show(ui, add);
+}
+
+/// Texte discret d'une ligne ou d'un paragraphe : explication, état, repère.
+pub fn muted(ui: &mut egui::Ui, text: impl Into<String>, size: f32) -> egui::Response {
+    let color = palette(ui.ctx()).muted;
+    ui.label(egui::RichText::new(text).size(size).color(color))
+}
+
 /// Action principale d'une zone (une seule par zone) : fond d'accent doux et contour d'accent.
 pub fn primary(ui: &egui::Ui, text: &str) -> egui::Button<'static> {
     let p = palette(ui.ctx());
@@ -470,14 +495,7 @@ mod tests {
             install(&ctx, Some(egui::Theme::Light));
             let frame = |events: Vec<egui::Event>| {
                 let mut rects = Vec::new();
-                let input = egui::RawInput {
-                    screen_rect: Some(egui::Rect::from_min_size(
-                        egui::Pos2::ZERO,
-                        egui::vec2(600., 200.),
-                    )),
-                    events,
-                    ..Default::default()
-                };
+                let input = crate::testing::screen(600., 200., events);
                 let out = ctx.run_ui(input, |ui| {
                     ui.horizontal(|ui| {
                         rects.push(ui.add(make(ui)).rect);

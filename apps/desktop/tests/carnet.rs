@@ -5,6 +5,7 @@ mod common;
 use std::time::{Duration, Instant};
 
 use carnet_core::SaveStatus;
+use common::window::{screen, texts};
 use eframe::egui;
 use zveno::storage::Store;
 use zveno::ui::{Carnet, SAVE_DELAY};
@@ -33,14 +34,9 @@ impl Harness {
 
     fn frame(&mut self, events: Vec<egui::Event>) -> egui::FullOutput {
         let input = egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(
-                egui::Pos2::ZERO,
-                egui::vec2(self.width, 720.0),
-            )),
-            events,
             // Horloge réelle : egui groupe les annulations selon le temps écoulé.
             time: Some(self.start.elapsed().as_secs_f64()),
-            ..Default::default()
+            ..screen(self.width, 720., events)
         };
         let carnet = &mut self.carnet;
         self.ctx.run_ui(input, |ui| carnet.frame(ui))
@@ -54,12 +50,8 @@ impl Harness {
     /// Renvoie les commandes émises : `CancelClose` tant que la sauvegarde n'est pas faite.
     fn request_close(&mut self) -> Vec<egui::ViewportCommand> {
         let mut input = egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(
-                egui::Pos2::ZERO,
-                egui::vec2(self.width, 720.0),
-            )),
             time: Some(self.start.elapsed().as_secs_f64()),
-            ..Default::default()
+            ..screen(self.width, 720., vec![])
         };
         input
             .viewports
@@ -863,20 +855,6 @@ fn barre_centrale_trouve_une_note_et_l_ouvre_au_clavier() {
     h.render(vec![]);
     assert!(!h.carnet.probe_command_bar_open());
     assert_eq!(h.carnet.open_note(), Some(&wanted));
-}
-
-/// Textes dessinés dans une image, avec leur position.
-fn texts(output: egui::FullOutput) -> Vec<(String, egui::Pos2)> {
-    let found = output
-        .shapes
-        .iter()
-        .filter_map(|s| match &s.shape {
-            egui::Shape::Text(t) => Some((t.galley.text().to_owned(), t.pos)),
-            _ => None,
-        })
-        .collect();
-    output.drop_without_applying_deltas();
-    found
 }
 
 #[test]

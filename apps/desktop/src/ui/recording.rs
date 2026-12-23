@@ -1,6 +1,7 @@
 //! Préparation sans flux. Seul le bouton de confirmation peut ouvrir les deux lecteurs.
 
 use carnet_core::lang::{self, Lang};
+use carnet_core::report::timestamp;
 use carnet_core::{t, tf};
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::time::{Duration, Instant};
@@ -313,6 +314,21 @@ impl Carnet {
             self.speech_gpu_pref = Some(choice.into());
             self.save_preference(GPU_KEY, choice);
         }
+        if self.transcription.gpu_available
+            && let Some(config) = self.transcription.config.clone()
+        {
+            // Pendant une capture, la mesure prendrait le processeur à la transcription.
+            let idle = self.recorder.status().phase == Phase::Idle;
+            self.speech_speed.show(
+                ui,
+                idle,
+                t!(
+                    "Transcrit une même phrase fictive avec les deux moteurs (environ 30 s).",
+                    "Transcribes the same fictional sentence with both engines (about 30 s)."
+                ),
+                move || crate::speech::measure_speed(&config).ok(),
+            );
+        }
         self.speech_setup(ui);
     }
 
@@ -385,16 +401,14 @@ impl Carnet {
             return;
         }
         let Some(open) = &self.open else { return };
-        let s = status.elapsed.as_secs();
+        let at = timestamp(status.elapsed.as_millis() as u64);
         let mut text = open.draft.text().to_owned();
         if !text.is_empty() && !text.ends_with('\n') {
             text.push('\n');
         }
         text.push_str(&tf!(
-            "Moment marqué à {:02}:{:02} de la capture\n",
-            "Moment marked at {:02}:{:02} of the recording\n",
-            s / 60,
-            s % 60
+            "Moment marqué à {at} de la capture\n",
+            "Moment marked at {at} of the recording\n"
         ));
         self.edit(text, now);
     }
@@ -524,7 +538,7 @@ impl Carnet {
             }
             _ => {}
         }
-        let secs = status.elapsed.as_secs();
+        let elapsed = timestamp(status.elapsed.as_millis() as u64);
         let label = match status.phase {
             Phase::Starting => t!("Vérification…", "Checking…"),
             Phase::Paused => t!("En pause", "Paused"),
@@ -535,7 +549,7 @@ impl Carnet {
         } else {
             p.ink
         };
-        ui.colored_label(color, format!("{label}  {:02}:{:02}", secs / 60, secs % 60));
+        ui.colored_label(color, format!("{label}  {elapsed}"));
     }
 
     pub(super) fn capture_window(&mut self, ctx: &egui::Context) {
@@ -1087,13 +1101,8 @@ mod tests {
     fn vulkan_visible_dans_audio_et_retenu_sans_activer_la_capture() {
         use crate::storage::Store;
         use crate::ui::settings::SettingsTab;
-        use std::time::{SystemTime, UNIX_EPOCH};
 
-        let nonce = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
-        let dir = std::env::temp_dir().join(format!("carnet-vulkan-{nonce}"));
+        let dir = crate::testing::temp_dir("vulkan");
         let (mut store, book) = Store::open(&dir).unwrap();
         store.set_preference("acceleration", "cpu").unwrap();
         let mut carnet = Carnet::new(store, book, || {});

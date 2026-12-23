@@ -5,7 +5,7 @@ use std::sync::mpsc::{Receiver, channel};
 
 use super::{Carnet, Request, theme};
 use crate::inference::{Answer, Assistant, CatchUp, TokenGauge, TransportError, local_place};
-use carnet_core::SessionId;
+use carnet_core::{SessionId, report::timestamp};
 use eframe::egui::{self, RichText};
 use std::sync::Arc;
 
@@ -21,7 +21,7 @@ type Passages = Vec<(u64, String)>;
 pub struct Asked {
     pub question: String,
     pub answer: Result<Answer, String>,
-    passages: Vec<(u64, String)>,
+    passages: Passages,
 }
 
 #[derive(Default)]
@@ -32,7 +32,7 @@ pub struct CatchUpState {
     /// Génération en cours.
     job: Option<Receiver<Result<CatchUp, String>>>,
     /// Passages résumés (début en ms, texte), pour montrer les citations.
-    passages: Vec<(u64, String)>,
+    passages: Passages,
     pub result: Option<Result<CatchUp, String>>,
     /// L02 · Question en cours de saisie, question envoyée, réponse attendue, historique.
     pub question: String,
@@ -55,14 +55,17 @@ impl Drop for CatchUpState {
     }
 }
 impl CatchUpState {
+    fn answered(&mut self, question: String, answer: Result<Answer, String>, passages: Passages) {
+        self.history.push(Asked {
+            question,
+            answer,
+            passages,
+        });
+    }
+
     pub fn busy(&self) -> bool {
         self.asked.is_some() || self.job.is_some() || self.answer_job.is_some()
     }
-}
-
-fn clock(ms: u64) -> String {
-    let s = ms / 1000;
-    format!("{:02}:{:02}", s / 60, s % 60)
 }
 
 /// Message lisible d'un échec ; seule la voie locale garantit que rien n'est parti.
@@ -203,25 +206,11 @@ impl Carnet {
     fn ask_engine(&mut self, question: String, result: Result<Vec<(u64, String)>, String>) {
         let passages = match result {
             Ok(p) => p,
-            Err(e) => {
-                self.catch_up.history.push(Asked {
-                    question,
-                    answer: Err(e),
-                    passages: Vec::new(),
-                });
-                return;
-            }
+            Err(e) => return self.catch_up.answered(question, Err(e), Vec::new()),
         };
         let assistant = match self.assistant() {
             Ok(a) => a,
-            Err(e) => {
-                self.catch_up.history.push(Asked {
-                    question,
-                    answer: Err(e),
-                    passages,
-                });
-                return;
-            }
+            Err(e) => return self.catch_up.answered(question, Err(e), passages),
         };
         // Seuls les passages utiles partent : la réponse arrive bien plus vite.
         let passages = crate::inference::relevant_passages(&question, passages);
@@ -241,11 +230,8 @@ impl Carnet {
             Ok(_) => self.catch_up.answer_job = Some(receive),
             Err(e) => {
                 let question = self.catch_up.asking.take().unwrap_or_default();
-                self.catch_up.history.push(Asked {
-                    question,
-                    answer: Err(e.to_string()),
-                    passages: Vec::new(),
-                });
+                self.catch_up
+                    .answered(question, Err(e.to_string()), Vec::new());
             }
         }
     }
@@ -258,11 +244,7 @@ impl Carnet {
             self.catch_up.answer_job = None;
             self.refresh_usage();
             let question = self.catch_up.asking.take().unwrap_or_default();
-            self.catch_up.history.push(Asked {
-                question,
-                answer,
-                passages,
-            });
+            self.catch_up.answered(question, answer, passages);
         }
         self.load_remote();
         let remote_host = self.remote_ready().and_then(|(s, _)| s.config.host());
@@ -332,11 +314,7 @@ impl Carnet {
             }) {
                 self.catch_up.asked = None;
                 let question = self.catch_up.asking.take().unwrap_or_default();
-                self.catch_up.history.push(Asked {
-                    question,
-                    answer: Err(e),
-                    passages: Vec::new(),
-                });
+                self.catch_up.answered(question, Err(e), Vec::new());
             }
         }
         if let Some(question) = &self.catch_up.asking {
@@ -364,7 +342,7 @@ impl Carnet {
                         .passages
                         .iter()
                         .filter_map(|&i| asked.passages.get(i))
-                        .map(|(ms, t)| format!("{}  {t}", clock(*ms)))
+                        .map(|(ms, t)| format!("{}  {t}", timestamp(*ms)))
                         .collect();
                     let label = ui.label(RichText::new(&answer.text).size(super::theme::SECONDARY));
                     if !cited.is_empty() {
@@ -380,16 +358,12 @@ impl Carnet {
         self.load_remote();
         // Sans moteur, un seul lien plutôt que des commandes grisées.
         if !self.assistant_available() && !self.catch_up.busy() {
-            let p = theme::palette(ui.ctx());
             let open = ui
                 .horizontal_wrapped(|ui| {
-                    ui.label(
-                        egui::RichText::new(t!(
-                            "Questions et rattrapage :",
-                            "Questions and catch-up:"
-                        ))
-                        .size(super::theme::SECONDARY)
-                        .color(p.muted),
+                    theme::muted(
+                        ui,
+                        t!("Questions et rattrapage :", "Questions and catch-up:"),
+                        theme::SECONDARY,
                     );
                     ui.link(t!("activer l'assistant…", "turn on the assistant…"))
                         .clicked()
@@ -510,7 +484,7 @@ impl Carnet {
                                 .passages
                                 .first()
                                 .and_then(|&i| state.passages.get(i))
-                                .map(|(ms, _)| clock(*ms))
+                                .map(|(ms, _)| timestamp(*ms))
                                 .unwrap_or_default();
                             let cited: Vec<&str> = point
                                 .passages
@@ -542,7 +516,7 @@ impl Carnet {
 mod tests {
     #[test]
     fn horloge_et_libelles() {
-        assert_eq!(super::clock(65_400), "01:05");
+        assert_eq!(super::timestamp(65_400), "01:05");
         assert_eq!(super::kind_label("question_ouverte"), "Question ouverte");
         assert_eq!(super::kind_label("autre"), "Point");
     }

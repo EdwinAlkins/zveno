@@ -11,6 +11,8 @@
 //! Google exporte aussi les absences, le télétravail, les congés et les plages « occupé »,
 //! sans marque qui les distingue. Un événement n'est une réunion que s'il réunit au moins une
 //! autre personne ou porte un lien de visio, et si le propriétaire ne l'a pas décliné.
+use crate::sync::Worker;
+use crate::system::now_ms;
 use carnet_core::t;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Read;
@@ -195,20 +197,11 @@ pub fn fetch(url: &str) -> Result<String, AgendaError> {
     if !url.starts_with("https://") || url.chars().any(char::is_control) {
         return Err(AgendaError::Link);
     }
-    use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
-    let tls = TlsConfig::builder()
-        .provider(TlsProvider::Rustls)
-        .root_certs(RootCerts::WebPki)
-        .build();
-    let config = ureq::Agent::config_builder()
-        .tls_config(tls)
-        .https_only(true)
-        .max_redirects(0)
-        .http_status_as_error(false)
-        .proxy(None)
-        .timeout_global(Some(Duration::from_secs(30)))
-        .build();
-    let agent = ureq::Agent::new_with_config(config);
+    let agent = crate::web::agent(ureq::tls::RootCerts::WebPki, |config| {
+        config
+            .max_redirects(0)
+            .timeout_global(Some(Duration::from_secs(30)))
+    });
     let mut response = agent.get(url).call().map_err(|_| AgendaError::Fetch)?;
     match response.status().as_u16() {
         200 => {}
@@ -1031,8 +1024,7 @@ pub struct Watcher {
     reload: std::sync::mpsc::Sender<()>,
     /// Réunion choisie dans une notification : préparer sa note.
     pub prepare: std::sync::mpsc::Receiver<Meeting>,
-    stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
-    thread: Option<std::thread::JoinHandle<()>>,
+    worker: Option<Worker>,
 }
 
 impl Watcher {
@@ -1042,27 +1034,22 @@ impl Watcher {
         source: impl Fn() -> Vec<Source> + Send + 'static,
         notify: impl Fn() + Send + 'static,
     ) -> Self {
-        use std::sync::atomic::AtomicBool;
         use std::sync::mpsc::channel;
         use std::sync::{Arc, Mutex};
         let view = Arc::new(Mutex::new(AgendaView::default()));
         let (reload, reloads) = channel();
         let (chosen, prepare) = channel();
-        let stop = Arc::new(AtomicBool::new(false));
-        let thread = {
+        let worker = {
             let view = view.clone();
-            let stop = stop.clone();
-            std::thread::Builder::new()
-                .name("agenda".into())
-                .spawn(move || watch(source, notify, view, reloads, chosen, stop))
-                .ok()
+            Worker::spawn("agenda", move |stop| {
+                watch(source, notify, view, reloads, chosen, stop)
+            })
         };
         Self {
             view,
             reload,
             prepare,
-            stop,
-            thread,
+            worker,
         }
     }
 
@@ -1078,18 +1065,13 @@ impl Watcher {
 
 impl Drop for Watcher {
     fn drop(&mut self) {
-        self.stop.store(true, std::sync::atomic::Ordering::SeqCst);
-        let _ = self.reload.send(());
-        if let Some(thread) = self.thread.take() {
-            let _ = thread.join();
+        if let Some(worker) = &self.worker {
+            worker.request_stop();
         }
+        let _ = self.reload.send(());
+        // Attendu ici, tant que les files sont encore ouvertes.
+        drop(self.worker.take());
     }
-}
-
-fn now_ms() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_millis() as i64)
 }
 
 /// Réunions à annoncer maintenant : début dans moins de `lead`, pas encore commencées

@@ -1,7 +1,7 @@
 //! B01 · Icône de la barre du haut sur un bus D-Bus privé, avec un faux observateur d'icônes.
 //! Aucun bureau, aucun périphérique.
-use std::io::{BufRead, BufReader};
-use std::process::{Command, Stdio};
+mod common;
+
 use std::sync::mpsc::channel;
 use std::time::Duration;
 
@@ -50,16 +50,8 @@ fn labels(conn: &Connection, name: &str) -> Vec<String> {
 
 #[test]
 fn icone_menu_et_clics_sur_un_bus_prive() {
-    let mut daemon = Command::new("dbus-daemon")
-        .args(["--session", "--nofork", "--print-address"])
-        .stdout(Stdio::piped())
-        .spawn()
-        .expect("dbus-daemon");
-    let mut address = String::new();
-    BufReader::new(daemon.stdout.take().unwrap())
-        .read_line(&mut address)
-        .unwrap();
-    let address = address.trim().to_owned();
+    let bus = common::bus::Bus::start();
+    let address = bus.address.clone();
 
     // Faux observateur : retient le nom enregistré par l'icône.
     let (registered_tx, registered) = channel();
@@ -86,15 +78,6 @@ fn icone_menu_et_clics_sur_un_bus_prive() {
         }
     });
 
-    // Bus privé arrêté même si une vérification échoue.
-    struct Daemon(std::process::Child);
-    impl Drop for Daemon {
-        fn drop(&mut self) {
-            let _ = self.0.kill();
-            let _ = self.0.wait();
-        }
-    }
-    let _daemon = Daemon(daemon);
     watching.recv_timeout(Duration::from_secs(5)).unwrap();
     let tray = Tray::start_on(Some(address.clone()), || {}).expect("icône enregistrée");
     let name = registered.recv_timeout(Duration::from_secs(5)).unwrap();

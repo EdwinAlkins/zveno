@@ -6,6 +6,7 @@ mod common;
 use std::time::Duration;
 
 use carnet_core::NoteId;
+use common::window::{screen, texts};
 use eframe::egui;
 use zveno::storage::Store;
 use zveno::ui::Carnet;
@@ -15,25 +16,7 @@ fn frame(
     carnet: &mut Carnet,
     events: Vec<egui::Event>,
 ) -> Vec<(String, egui::Pos2)> {
-    let input = egui::RawInput {
-        screen_rect: Some(egui::Rect::from_min_size(
-            egui::Pos2::ZERO,
-            egui::vec2(1200.0, 800.0),
-        )),
-        events,
-        ..Default::default()
-    };
-    let out = ctx.run_ui(input, |ui| carnet.frame(ui));
-    let texts = out
-        .shapes
-        .iter()
-        .filter_map(|s| match &s.shape {
-            egui::Shape::Text(t) => Some((t.galley.text().to_owned(), t.pos)),
-            _ => None,
-        })
-        .collect();
-    out.drop_without_applying_deltas();
-    texts
+    texts(ctx.run_ui(screen(1200., 800., events), |ui| carnet.frame(ui)))
 }
 
 #[test]

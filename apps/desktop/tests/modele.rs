@@ -4,30 +4,15 @@
 
 mod common;
 
+use common::window::{screen, texts};
 use eframe::egui;
 use zveno::storage::Store;
 use zveno::ui::Carnet;
 use zveno::ui::settings::SettingsTab;
 
 fn shown(ctx: &egui::Context, carnet: &mut Carnet) -> Vec<String> {
-    let input = egui::RawInput {
-        screen_rect: Some(egui::Rect::from_min_size(
-            egui::Pos2::ZERO,
-            egui::vec2(1100.0, 900.0),
-        )),
-        ..Default::default()
-    };
-    let out = ctx.run_ui(input, |ui| carnet.frame(ui));
-    let texts = out
-        .shapes
-        .iter()
-        .filter_map(|s| match &s.shape {
-            egui::Shape::Text(t) => Some(t.galley.text().to_owned()),
-            _ => None,
-        })
-        .collect();
-    out.drop_without_applying_deltas();
-    texts
+    let out = ctx.run_ui(screen(1100., 900., vec![]), |ui| carnet.frame(ui));
+    texts(out).into_iter().map(|(text, _)| text).collect()
 }
 
 #[test]

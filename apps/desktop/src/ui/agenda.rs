@@ -7,7 +7,6 @@ use eframe::egui::{self, RichText};
 /// Heure locale `HH:MM` et jour lisible d'un instant.
 fn when(utc_ms: i64) -> String {
     let offset = clock::local_offset_minutes(utc_ms);
-    let minutes = (utc_ms.div_euclid(60_000) + i64::from(offset)).rem_euclid(1440);
     let now = super::now_ms();
     let today = clock::local_day(now, clock::local_offset_minutes(now));
     let tomorrow = clock::local_day(now + 86_400_000, clock::local_offset_minutes(now));
@@ -19,7 +18,7 @@ fn when(utc_ms: i64) -> String {
     } else {
         format!("{day} ")
     };
-    format!("{label}{:02}:{:02}", minutes / 60, minutes % 60)
+    format!("{label}{}", clock::local_time(utc_ms, offset))
 }
 
 pub(super) fn error_text(error: AgendaError) -> &'static str {
@@ -56,15 +55,11 @@ const NAMES: usize = 30;
 /// Date, heure et participants, en tête de la note préparée. Texte privé comme toute la
 /// note : la synthèse ne le lit pas.
 fn details(m: &Meeting) -> String {
-    let clock = |utc_ms: i64| {
-        let offset = clock::local_offset_minutes(utc_ms);
-        let minutes = (utc_ms.div_euclid(60_000) + i64::from(offset)).rem_euclid(1440);
-        format!("{:02}:{:02}", minutes / 60, minutes % 60)
-    };
+    let time = |utc_ms| clock::local_time(utc_ms, clock::local_offset_minutes(utc_ms));
     let day = clock::local_day(m.start_utc_ms, clock::local_offset_minutes(m.start_utc_ms));
-    let mut text = format!("{day} · {}", clock(m.start_utc_ms));
+    let mut text = format!("{day} · {}", time(m.start_utc_ms));
     if m.end_utc_ms > m.start_utc_ms {
-        text.push_str(&format!(" – {}", clock(m.end_utc_ms)));
+        text.push_str(&format!(" – {}", time(m.end_utc_ms)));
     }
     text.push('\n');
     // Un nom vient d'un tiers : une seule ligne, longueur bornée.
@@ -88,6 +83,16 @@ fn details(m: &Meeting) -> String {
 }
 
 impl Carnet {
+    /// Lien enregistré ou supprimé : relire l'agenda, ou dire pourquoi rien n'a changé.
+    pub(super) fn agenda_link_changed(&mut self, result: Result<(), String>, done: &str) {
+        if result.is_ok()
+            && let Some(agenda) = &self.agenda
+        {
+            agenda.reload();
+        }
+        self.agenda_status = Some(result.map_or_else(|e| e, |()| done.to_owned()));
+    }
+
     /// Branche la lecture de l'agenda, démarrée par l'application.
     pub fn attach_agenda(&mut self, watcher: Watcher) {
         self.agenda = Some(watcher);
@@ -148,11 +153,10 @@ impl Carnet {
         if next.is_empty() {
             return;
         }
-        let p = theme::palette(ui.ctx());
-        ui.label(
-            RichText::new(t!("Prochaines réunions", "Upcoming meetings"))
-                .size(super::theme::SMALL)
-                .color(p.muted),
+        theme::muted(
+            ui,
+            t!("Prochaines réunions", "Upcoming meetings"),
+            theme::SMALL,
         );
         let mut chosen = None;
         for meeting in next {
@@ -179,7 +183,6 @@ impl Carnet {
 
     /// Réglage du lien iCal secret dans la page Réglages.
     pub(super) fn agenda_settings(&mut self, ui: &mut egui::Ui) {
-        let p = theme::palette(ui.ctx());
         theme::section(
             ui,
             t!("Agenda", "Calendar"),
@@ -235,11 +238,7 @@ impl Carnet {
                     }
                 }
             };
-            ui.label(
-                RichText::new(line)
-                    .size(super::theme::SECONDARY)
-                    .color(p.muted),
-            );
+            theme::muted(ui, line, theme::SECONDARY);
         }
         if let Some(status) = &self.agenda_status {
             ui.label(RichText::new(status).size(super::theme::SECONDARY));

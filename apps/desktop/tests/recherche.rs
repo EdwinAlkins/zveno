@@ -205,14 +205,7 @@ impl Window {
 
     /// Conserver les textes dont le rectangle est visible, puis tesseller l'image sans écran.
     fn frame(&mut self, events: Vec<egui::Event>) -> Vec<(String, egui::Pos2)> {
-        let input = egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(
-                egui::Pos2::ZERO,
-                egui::vec2(self.width, 720.0),
-            )),
-            events,
-            ..Default::default()
-        };
+        let input = common::window::screen(self.width, 720., events);
         let mut output = self.ctx.run_ui(input, |ui| self.carnet.frame(ui));
         let mut labels = Vec::new();
         for shape in &output.shapes {

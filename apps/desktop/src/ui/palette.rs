@@ -236,13 +236,7 @@ impl Carnet {
                 }
                 if bar.query.trim().is_empty() {
                     ui.add_space(6.);
-                    ui.label(
-                        egui::RichText::new(
-                            t!("Tapez quelques mots. Entrée ouvre le résultat choisi ou pose la question.", "Type a few words. Enter opens the selected result or asks the question."),
-                        )
-                        .size(super::theme::SECONDARY)
-                        .color(p.muted),
-                    );
+                    theme::muted(ui, t!("Tapez quelques mots. Entrée ouvre le résultat choisi ou pose la question.", "Type a few words. Enter opens the selected result or asks the question."), theme::SECONDARY);
                     return;
                 }
                 ui.add_space(6.);
@@ -251,15 +245,11 @@ impl Carnet {
                     ui.colored_label(p.signal, e);
                 }
                 if entries.is_empty() {
-                    ui.label(
-                        egui::RichText::new(if searching {
+                    theme::muted(ui, if searching {
                             t!("Recherche…", "Searching…")
                         } else {
                             t!("Aucun résultat", "No results")
-                        })
-                        .size(super::theme::SECONDARY)
-                        .color(p.muted),
-                    );
+                        }, theme::SECONDARY);
                 }
                 // Hauteur fixée d'après le nombre de lignes : une zone qui se rétrécit garde
                 // sinon la taille de l'image précédente et coupe les résultats arrivés depuis.

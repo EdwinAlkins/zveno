@@ -429,6 +429,16 @@ fn signal(child: &Child, signal: libc::c_int) {
     }
 }
 
+/// Enfant tué puis attendu quand son propriétaire disparaît.
+pub(crate) struct Owned(pub Child);
+
+impl Drop for Owned {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
 impl Drop for Engine {
     fn drop(&mut self) {
         let _ = self.child.kill();

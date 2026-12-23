@@ -382,14 +382,7 @@ impl<S: SecretStore, E: Exchange> RemoteTransport<S, E> {
 impl<S: SecretStore, E: Exchange> super::local::Assistant for RemoteTransport<S, E> {
     fn catch_up(&self, passages: &[String]) -> Result<super::CatchUp, TransportError> {
         if passages.is_empty() {
-            return Ok(super::CatchUp {
-                summary: t!(
-                    "Rien n'a été transcrit sur cette période.",
-                    "Nothing was transcribed during this period."
-                )
-                .into(),
-                points: Vec::new(),
-            });
+            return Ok(local::nothing_to_catch_up());
         }
         let text = local::numbered("", passages, SINGLE_REQUEST_LIMIT)?;
         let reply = self.complete(catchup_instruction(), &text)?;
@@ -398,14 +391,7 @@ impl<S: SecretStore, E: Exchange> super::local::Assistant for RemoteTransport<S,
 
     fn ask(&self, question: &str, passages: &[String]) -> Result<super::Answer, TransportError> {
         if passages.is_empty() {
-            return Ok(super::Answer {
-                text: t!(
-                    "Rien n'a encore été transcrit dans cette séance.",
-                    "Nothing has been transcribed in this session yet."
-                )
-                .into(),
-                passages: Vec::new(),
-            });
+            return Ok(local::nothing_to_answer());
         }
         let head = tf!(
             "Question : {}\n\n",

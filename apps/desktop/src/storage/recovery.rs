@@ -115,10 +115,7 @@ pub(super) fn record_entry(tx: &Connection, entry: &Entry) -> Result<(), StoreEr
 
 impl Store {
     pub fn reopen_session(&mut self, session: &SessionId) -> Result<u64, StoreError> {
-        let now = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |d| d.as_millis() as i64);
-        self.resume_session(session, now)
+        self.resume_session(session, crate::system::now_ms())
     }
 
     /// Rend la position, en ms, où commence le prochain enregistrement de la séance. Les
@@ -304,14 +301,7 @@ mod tests {
     #[test]
     fn tuer_sur_les_deux_pistes_avant_et_apres_commit() {
         use std::os::unix::process::ExitStatusExt;
-        let root = std::env::temp_dir().join(format!(
-            "zveno-c01-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
+        let root = crate::testing::temp_dir("c01");
         for mode in ["audio", "texte", "plein", "commit"] {
             let dir = root.join(mode);
             let mut child = std::process::Command::new(std::env::current_exe().unwrap())

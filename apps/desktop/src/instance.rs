@@ -11,6 +11,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use crate::sync::Worker;
 use dbus::blocking::LocalConnection;
 use dbus::channel::{MatchingReceiver, Sender as _};
 use dbus::message::MatchRule;
@@ -74,18 +75,9 @@ pub enum Start {
 }
 
 pub struct Instance {
+    // Libéré en premier : le thread se termine pendant que la file est encore ouverte.
+    _worker: Option<Worker>,
     pub shown: Receiver<Wake>,
-    stop: Arc<AtomicBool>,
-    thread: Option<std::thread::JoinHandle<()>>,
-}
-
-impl Drop for Instance {
-    fn drop(&mut self) {
-        self.stop.store(true, Ordering::SeqCst);
-        if let Some(thread) = self.thread.take() {
-            let _ = thread.join();
-        }
-    }
 }
 
 /// Réserve le nom du dossier, ou réaffiche l'instance qui le tient.
@@ -108,26 +100,20 @@ pub fn start_with(
     let name = bus_name(dir);
     let (ready_tx, ready) = channel();
     let (shown_tx, shown) = channel();
-    let stop = Arc::new(AtomicBool::new(false));
-    let thread = {
-        let stop = stop.clone();
+    let worker = {
         let name = name.clone();
         let address = address.clone();
-        std::thread::Builder::new()
-            .name("instance".into())
-            .spawn(move || serve(address, name, ready_tx, shown_tx, notify, stop))
-            .ok()
+        Worker::spawn("instance", move |stop| {
+            serve(address, name, ready_tx, shown_tx, notify, stop)
+        })
     };
     match ready.recv_timeout(Duration::from_secs(3)) {
         Ok(true) => Start::First(Instance {
+            _worker: worker,
             shown,
-            stop,
-            thread,
         }),
         Ok(false) => {
-            if let Some(t) = thread {
-                let _ = t.join();
-            }
+            drop(worker);
             if show_existing(address.as_deref(), &name, wake) {
                 Start::Shown
             } else {
@@ -135,7 +121,10 @@ pub fn start_with(
             }
         }
         Err(_) => {
-            stop.store(true, Ordering::SeqCst);
+            // Sans réponse, le thread est peut-être bloqué sur le bus : ne pas l'attendre.
+            if let Some(worker) = worker {
+                worker.abandon();
+            }
             Start::Unavailable
         }
     }

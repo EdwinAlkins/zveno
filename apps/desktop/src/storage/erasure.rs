@@ -32,13 +32,15 @@ pub struct Inventory {
 }
 
 impl Store {
+    fn count(&self, session: &SessionId, sql: &str) -> Result<u64, StoreError> {
+        let count: i64 = self
+            .conn
+            .query_row(sql, [session.as_str()], |row| row.get(0))?;
+        Ok(count as u64)
+    }
+
     pub fn inventory(&self, session: &SessionId) -> Result<Inventory, StoreError> {
-        let count = |sql: &str| -> Result<u64, StoreError> {
-            Ok(self
-                .conn
-                .query_row(sql, [session.as_str()], |row| row.get::<_, i64>(0))?
-                as u64)
-        };
+        let count = |sql| self.count(session, sql);
         Ok(Inventory {
             notes: count("SELECT count(*) FROM notes WHERE session = ?1")?,
             revisions: count(
@@ -57,12 +59,7 @@ impl Store {
 
     /// Ce qu'une purge du verbatim retirerait, pour prévenir de la perte des preuves.
     pub fn verbatim_impact(&self, session: &SessionId) -> Result<Inventory, StoreError> {
-        let count = |sql: &str| -> Result<u64, StoreError> {
-            Ok(self
-                .conn
-                .query_row(sql, [session.as_str()], |row| row.get::<_, i64>(0))?
-                as u64)
-        };
+        let count = |sql| self.count(session, sql);
         Ok(Inventory {
             segments: count("SELECT count(*) FROM segments WHERE session = ?1")?,
             proposals: count(CITING_SEGMENTS_COUNT)?,

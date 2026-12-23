@@ -3,7 +3,7 @@
 use carnet_core::t;
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::Instant;
 
 use super::{State, backlog, finals::Finals, pcm};
 use crate::speech;
@@ -66,10 +66,7 @@ impl Job {
         origin: Instant,
         finals: Arc<Finals>,
     ) -> Self {
-        let nonce = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_nanos();
+        let nonce = crate::system::now_nanos();
         Self {
             decoder: Mutex::new(speech::Whisper::new(config)),
             session,

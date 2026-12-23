@@ -3,9 +3,9 @@
 use carnet_core::t;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use crate::inference::Stop;
+use crate::inference::{Speed, Stop};
 use crate::process::{Engine, Failure, Limits, Priority};
 
 const LIMITS: Limits = Limits {
@@ -39,19 +39,12 @@ impl Config {
     /// Modèle : `CARNET_MODELE`, fichier choisi, modèle téléchargé dans le dossier de
     /// données, ou modèle du banc de développement.
     pub fn discover(data_dir: Option<&Path>, chosen: Option<&Path>) -> Option<Self> {
-        use crate::inference::model::{TRANSCRIPTION, absolute_file, is_ggml, models_dir};
+        use crate::inference::model::{
+            TRANSCRIPTION, absolute_file, is_ggml, models_dir, vulkan_requested,
+        };
         let exe = std::env::current_exe().ok();
         let target = exe.as_deref().and_then(development_target);
-        let program = match std::env::var_os("CARNET_WHISPER") {
-            Some(path) => absolute_file(PathBuf::from(path)),
-            None => exe
-                .as_deref()
-                .and_then(Path::parent)
-                .map(|dir| dir.join("carnet-whisper"))
-                .into_iter()
-                .chain(target.map(|dir| dir.join("carnet-whisper")))
-                .find_map(absolute_file),
-        }?;
+        let program = find_program()?;
         let model = match std::env::var_os("CARNET_MODELE") {
             Some(path) => absolute_file(PathBuf::from(path)),
             None => chosen
@@ -72,27 +65,19 @@ impl Config {
         Some(Self {
             program,
             model,
-            gpu: std::env::var("CARNET_VULKAN").as_deref() == Ok("1"),
+            gpu: vulkan_requested(),
             english: false,
         })
     }
 }
 
+fn find_program() -> Option<PathBuf> {
+    crate::inference::model::installed_engine("CARNET_WHISPER", "carnet-whisper")
+}
+
 /// Moteur `carnet-whisper` présent, même sans modèle.
 pub fn program_available() -> bool {
-    use crate::inference::model::absolute_file;
-    if let Some(path) = std::env::var_os("CARNET_WHISPER") {
-        return absolute_file(PathBuf::from(path)).is_some();
-    }
-    let Ok(exe) = std::env::current_exe() else {
-        return false;
-    };
-    exe.parent()
-        .map(|dir| dir.join("carnet-whisper"))
-        .into_iter()
-        .chain(development_target(&exe).map(|dir| dir.join("carnet-whisper")))
-        .find_map(absolute_file)
-        .is_some()
+    find_program().is_some()
 }
 
 pub fn development_target(exe: &Path) -> Option<&Path> {
@@ -175,6 +160,38 @@ impl Decoder for Whisper {
     fn cpu_fallback(&self) -> bool {
         self.cpu_fallback
     }
+}
+
+/// Phrase fictive d'eSpeak NG, 16 kHz mono, 4,1 s, refaite par `tools/voice_pcm.py fr 16000` :
+/// « On garde la réunion du mardi jusqu'en mars, et Marc prévient la mairie avant vendredi. »
+const SAMPLE: &[u8] = include_bytes!("extrait.pcm");
+
+/// Mesure les deux moteurs sur la même phrase, l'un après l'autre. Le chargement est exclu :
+/// en réunion, le moteur reste chargé d'une phrase à l'autre.
+pub fn measure_speed(config: &Config) -> Result<Speed, &'static str> {
+    let pcm: Vec<i16> = SAMPLE
+        .as_chunks()
+        .0
+        .iter()
+        .map(|b| i16::from_le_bytes(*b))
+        .collect();
+    let timed = |gpu| {
+        let mut whisper = Whisper::new(Config {
+            gpu,
+            english: false,
+            ..config.clone()
+        });
+        whisper.warm_up();
+        let start = Instant::now();
+        whisper.decode(&pcm)?;
+        Ok(start.elapsed())
+    };
+    // La carte d'abord : si elle est inutilisable, inutile d'attendre le processeur.
+    let gpu = timed(true)?;
+    Ok(Speed {
+        cpu: timed(false)?,
+        gpu,
+    })
 }
 
 fn start(config: &Config) -> Result<Engine, Failure> {

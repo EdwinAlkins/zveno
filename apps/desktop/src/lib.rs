@@ -15,6 +15,10 @@ mod process;
 pub mod speech;
 pub mod storage;
 pub mod sync;
+pub mod system;
+#[cfg(test)]
+mod testing;
 pub mod tray;
 pub mod ui;
+mod web;
 mod zip;

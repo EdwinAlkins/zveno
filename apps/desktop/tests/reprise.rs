@@ -15,16 +15,9 @@ fn capture_interrompue_signalee_dans_la_note() {
     let ctx = egui::Context::default();
     for name in ["B", "A"] {
         ui.open(&carnet_core::NoteId::new(format!("note-{name}")).unwrap());
-        let out = ctx.run_ui(
-            egui::RawInput {
-                screen_rect: Some(egui::Rect::from_min_size(
-                    egui::Pos2::ZERO,
-                    egui::vec2(1250., 850.),
-                )),
-                ..Default::default()
-            },
-            |root| ui.frame(root),
-        );
+        let out = ctx.run_ui(common::window::screen(1250., 850., vec![]), |root| {
+            ui.frame(root)
+        });
         let shown=out.shapes.iter().any(|s|matches!(&s.shape,egui::Shape::Text(t) if t.galley.text().contains("Capture interrompue")));
         out.drop_without_applying_deltas();
         assert_eq!(shown, name == "A");

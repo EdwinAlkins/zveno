@@ -6,13 +6,13 @@
 //! l'interface par une file et suit l'état de la capture qu'elle publie. L'icône ne démarre
 //! jamais une capture seule : « Enregistrer… » et « Reprendre… » ouvrent la fenêtre de
 //! confirmation des sources.
+use crate::sync::Worker;
 use carnet_core::lang::{Lang, lang};
 use carnet_core::t;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
-use std::thread::JoinHandle;
 use std::time::Duration;
 
 use dbus::arg::{PropMap, RefArg, Variant};
@@ -216,9 +216,9 @@ struct Shared {
 
 /// Icône en marche. La lâcher arrête le thread et retire l'icône.
 pub struct Tray {
+    // Libéré en premier : le thread se termine pendant que la file est encore ouverte.
+    _worker: Worker,
     shared: Arc<Mutex<Shared>>,
-    stop: Arc<AtomicBool>,
-    thread: Option<JoinHandle<()>>,
     pub commands: Receiver<TrayCommand>,
 }
 
@@ -243,26 +243,20 @@ impl Tray {
             lang: lang(),
             revision: 1,
         }));
-        let stop = Arc::new(AtomicBool::new(false));
         let (tx, commands) = channel();
         let (ready_tx, ready) = channel();
-        let thread = {
+        let worker = {
             let shared = shared.clone();
-            let stop = stop.clone();
-            std::thread::Builder::new()
-                .name("icone".into())
-                .spawn(move || run(address, shared, stop, tx, ready_tx, notify))
-                .ok()?
+            Worker::spawn("icone", move |stop| {
+                run(address, shared, stop, tx, ready_tx, notify)
+            })?
         };
         if ready.recv_timeout(Duration::from_secs(5)) != Ok(true) {
-            stop.store(true, Ordering::SeqCst);
-            let _ = thread.join();
             return None;
         }
         Some(Self {
+            _worker: worker,
             shared,
-            stop,
-            thread: Some(thread),
             commands,
         })
     }
@@ -275,15 +269,6 @@ impl Tray {
             s.state = state;
             s.lang = lang();
             s.revision += 1;
-        }
-    }
-}
-
-impl Drop for Tray {
-    fn drop(&mut self) {
-        self.stop.store(true, Ordering::SeqCst);
-        if let Some(thread) = self.thread.take() {
-            let _ = thread.join();
         }
     }
 }
@@ -395,6 +380,15 @@ fn answer(
             notify();
         }
     };
+    let clicked = |id: i32, event: &str| {
+        if event == "clicked"
+            && let Some((.., command)) = menu(state)
+                .into_iter()
+                .find(|(i, _, enabled, _)| *i == id && *enabled)
+        {
+            send(command);
+        }
+    };
     match (&*path, iface.as_str(), member.as_str()) {
         (_, "org.freedesktop.DBus.Introspectable", "Introspect") => {
             Some(msg.method_return().append1(INTROSPECT))
@@ -446,25 +440,13 @@ fn answer(
             let mut args = msg.iter_init();
             let id: i32 = args.read().ok()?;
             let event: &str = args.read().ok()?;
-            if event == "clicked"
-                && let Some((.., command)) = menu(state)
-                    .into_iter()
-                    .find(|(i, _, enabled, _)| *i == id && *enabled)
-            {
-                send(command);
-            }
+            clicked(id, event);
             Some(msg.method_return())
         }
         (MENU_PATH, MENU_IFACE, "EventGroup") => {
             let events: Vec<MenuEvent> = msg.read1().unwrap_or_default();
             for (id, event, ..) in events {
-                if event == "clicked"
-                    && let Some((.., command)) = menu(state)
-                        .into_iter()
-                        .find(|(i, _, enabled, _)| *i == id && *enabled)
-                {
-                    send(command);
-                }
+                clicked(id, &event);
             }
             Some(msg.method_return().append1(Vec::<i32>::new()))
         }

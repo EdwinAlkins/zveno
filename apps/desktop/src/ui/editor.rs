@@ -76,11 +76,7 @@ impl Carnet {
                     chip.show(ui, |ui| {
                         ui.horizontal(|ui| {
                             icons::inline(ui, icons::Icon::Calendar, 15., p.muted);
-                            ui.label(
-                                egui::RichText::new(day)
-                                    .size(super::theme::SECONDARY)
-                                    .color(p.muted),
-                            );
+                            super::theme::muted(ui, day, super::theme::SECONDARY);
                         })
                     });
                 }
@@ -242,7 +238,7 @@ impl Carnet {
                         preview::Line::Item(text) => {
                             ui.horizontal_top(|ui| {
                                 ui.add_space(6.0);
-                                ui.label(egui::RichText::new("•").size(theme::BODY).color(p.muted));
+                                super::theme::muted(ui, "•", super::theme::BODY);
                                 ui.add_space(2.0);
                                 ui.label(rich(&text, p.ink));
                             });

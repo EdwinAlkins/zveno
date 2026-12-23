@@ -168,16 +168,26 @@ impl Carnet {
             }
         }
         for (note, generation, expected) in ready {
-            self.submit_report(
-                note.clone(),
-                Request::InsertReport {
-                    note,
-                    generation,
-                    expected,
-                    append: false,
-                },
-            );
+            self.insert_report(note, generation, expected, false);
         }
+    }
+
+    fn insert_report(
+        &mut self,
+        note: NoteId,
+        generation: String,
+        expected: RevisionNumber,
+        append: bool,
+    ) {
+        self.submit_report(
+            note.clone(),
+            Request::InsertReport {
+                note,
+                generation,
+                expected,
+                append,
+            },
+        );
     }
 
     pub(super) fn report_notice(&mut self, ui: &mut egui::Ui) {
@@ -299,15 +309,7 @@ impl Carnet {
                 .clicked()
                 && let Some(expected) = expected
             {
-                self.submit_report(
-                    note.clone(),
-                    Request::InsertReport {
-                        note,
-                        generation,
-                        expected,
-                        append: true,
-                    },
-                );
+                self.insert_report(note, generation, expected, true);
             } else if ui
                 .add_enabled(
                     !busy,

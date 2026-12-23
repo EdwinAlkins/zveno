@@ -83,13 +83,7 @@ impl Store {
     pub fn review_page(&self, book: &Notebook, note: &NoteId) -> Result<ReviewPage, StoreError> {
         let session = book.session(note).map_err(super::corrupt)?;
         let revision = book.current(note).map_err(super::corrupt)?;
-        let original = revision
-            .content()
-            .blocks
-            .iter()
-            .map(|b| b.text.as_str())
-            .collect::<Vec<_>>()
-            .join("\n\n");
+        let original = revision.content().text();
         let tx = self.conn.unchecked_transaction()?;
         let mut items = self.inspect_proposals(book, session)?;
         let mut history = Vec::new();
@@ -158,15 +152,7 @@ impl Store {
         for r in &history {
             if let std::collections::btree_map::Entry::Vacant(slot) = originals.entry(r.base) {
                 let source = book.revision(note, r.base).map_err(super::corrupt)?;
-                slot.insert(
-                    source
-                        .content()
-                        .blocks
-                        .iter()
-                        .map(|b| b.text.as_str())
-                        .collect::<Vec<_>>()
-                        .join("\n\n"),
-                );
+                slot.insert(source.content().text());
             }
         }
         Ok(ReviewPage {

@@ -1,35 +1,17 @@
 //! B01 · Instance unique par dossier, sur un bus D-Bus privé. Aucun bureau.
-use std::io::{BufRead, BufReader};
+mod common;
+
 use std::path::Path;
-use std::process::{Command, Stdio};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use zveno::instance::{Start, Wake, start_on, start_with};
 
-struct Daemon(std::process::Child);
-impl Drop for Daemon {
-    fn drop(&mut self) {
-        let _ = self.0.kill();
-        let _ = self.0.wait();
-    }
-}
-
 #[test]
 fn relance_sur_le_meme_dossier_reaffiche_la_premiere_instance() {
-    let mut daemon = Command::new("dbus-daemon")
-        .args(["--session", "--nofork", "--print-address"])
-        .stdout(Stdio::piped())
-        .spawn()
-        .expect("dbus-daemon");
-    let mut address = String::new();
-    BufReader::new(daemon.stdout.take().unwrap())
-        .read_line(&mut address)
-        .unwrap();
-    let _daemon = Daemon(daemon);
-    let address = address.trim().to_owned();
-    let bus = || Some(address.clone());
+    let private = common::bus::Bus::start();
+    let bus = || Some(private.address.clone());
 
     let woken = Arc::new(AtomicUsize::new(0));
     let counter = woken.clone();

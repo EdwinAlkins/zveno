@@ -45,7 +45,7 @@ fn gpu_sibling(program: &std::path::Path) -> Option<PathBuf> {
             name.push("-vk");
             Some(program.with_file_name(name))
         })
-        .filter(|p| p.is_absolute() && p.is_file())
+        .and_then(super::model::absolute_file)
 }
 
 impl LocalConfig {
@@ -57,40 +57,25 @@ impl LocalConfig {
     ) -> Option<(Self, super::model::Origin)> {
         let program = super::model::find_program()?;
         let (model, origin) = super::model::find_model(data_dir, chosen)?;
-        Some((
-            Self {
-                gpu_program: gpu_sibling(&program),
-                program,
-                model,
-                gpu: std::env::var("CARNET_VULKAN").as_deref() == Ok("1"),
-            },
-            origin,
-        ))
+        Some((Self::found(program, model), origin))
+    }
+
+    fn found(program: PathBuf, model: PathBuf) -> Self {
+        Self {
+            gpu_program: gpu_sibling(&program),
+            program,
+            model,
+            gpu: super::model::vulkan_requested(),
+        }
     }
 
     /// `CARNET_LLAMA` et `CARNET_LLAMA_MODELE`, chemins absolus vers des fichiers existants.
     pub fn from_env() -> Option<Self> {
-        let program = PathBuf::from(std::env::var_os("CARNET_LLAMA")?);
-        let model = PathBuf::from(std::env::var_os("CARNET_LLAMA_MODELE")?);
-        (program.is_absolute() && program.is_file() && model.is_absolute() && model.is_file()).then(
-            || {
-                // CARNET_LLAMA_VK, sinon le moteur voisin suffixé « -vk ».
-                let gpu_program = std::env::var_os("CARNET_LLAMA_VK")
-                    .map(PathBuf::from)
-                    .or_else(|| {
-                        let mut name = program.file_name()?.to_os_string();
-                        name.push("-vk");
-                        Some(program.with_file_name(name))
-                    })
-                    .filter(|p| p.is_absolute() && p.is_file());
-                Self {
-                    program,
-                    model,
-                    gpu: std::env::var("CARNET_VULKAN").as_deref() == Ok("1"),
-                    gpu_program,
-                }
-            },
-        )
+        let file = |variable| super::model::absolute_file(std::env::var_os(variable)?.into());
+        Some(Self::found(
+            file("CARNET_LLAMA")?,
+            file("CARNET_LLAMA_MODELE")?,
+        ))
     }
 }
 
@@ -576,6 +561,29 @@ impl Assistant for LocalTransport {
     }
 }
 
+/// Sans passage, aucune voie n'interroge son moteur.
+pub(super) fn nothing_to_answer() -> Answer {
+    Answer {
+        text: t!(
+            "Rien n'a encore été transcrit dans cette séance.",
+            "Nothing has been transcribed in this session yet."
+        )
+        .into(),
+        passages: Vec::new(),
+    }
+}
+
+pub(super) fn nothing_to_catch_up() -> CatchUp {
+    CatchUp {
+        summary: t!(
+            "Rien n'a été transcrit sur cette période.",
+            "Nothing was transcribed during this period."
+        )
+        .into(),
+        points: Vec::new(),
+    }
+}
+
 pub(super) fn answer_reply(reply: &str, count: usize) -> Result<Answer, TransportError> {
     let reply: AnswerReply = decode(reply)?;
     if reply.reponse.trim().is_empty() || reply.reponse.chars().count() > 2048 {
@@ -656,14 +664,7 @@ impl LocalTransport {
     /// L02 · Réponse courte et citée à une question sur les passages fournis.
     pub fn ask(&self, question: &str, passages: &[String]) -> Result<Answer, TransportError> {
         if passages.is_empty() {
-            return Ok(Answer {
-                text: t!(
-                    "Rien n'a encore été transcrit dans cette séance.",
-                    "Nothing has been transcribed in this session yet."
-                )
-                .into(),
-                passages: Vec::new(),
-            });
+            return Ok(nothing_to_answer());
         }
         let body = question_body(question, passages)?;
         let reply = self.ask_engine(&body)?;
@@ -677,14 +678,7 @@ impl LocalTransport {
 
     fn summarize(&self, notes: &[String], passages: &[String]) -> Result<CatchUp, TransportError> {
         if passages.is_empty() {
-            return Ok(CatchUp {
-                summary: t!(
-                    "Rien n'a été transcrit sur cette période.",
-                    "Nothing was transcribed during this period."
-                )
-                .into(),
-                points: Vec::new(),
-            });
+            return Ok(nothing_to_catch_up());
         }
         let body = catch_up_body(notes, passages)?;
         let reply = self.ask_engine(&body)?;

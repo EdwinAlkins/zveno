@@ -8,11 +8,7 @@ pub const BACKGROUND_FLAG: &str = "--arriere-plan";
 
 /// `$XDG_CONFIG_HOME/autostart`, sinon `~/.config/autostart`.
 pub fn dir() -> Option<PathBuf> {
-    std::env::var_os("XDG_CONFIG_HOME")
-        .map(PathBuf::from)
-        .filter(|p| p.is_absolute())
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
-        .map(|c| c.join("autostart"))
+    crate::system::xdg_dir("XDG_CONFIG_HOME", ".config").map(|c| c.join("autostart"))
 }
 
 pub fn enabled_in(dir: &Path) -> bool {

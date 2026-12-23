@@ -109,6 +109,14 @@ pub struct Content {
     pub blocks: Vec<Block>,
 }
 
+impl Content {
+    /// Texte complet : les blocs dans l'ordre, séparés par une ligne vide.
+    pub fn text(&self) -> String {
+        let blocks: Vec<&str> = self.blocks.iter().map(|b| b.text.as_str()).collect();
+        blocks.join("\n\n")
+    }
+}
+
 /// Numéro de révision, croissant par note à partir de 1.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct RevisionNumber(u64);

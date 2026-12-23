@@ -475,13 +475,7 @@ mod tests {
             let ctx = egui::Context::default();
             theme::install(&ctx, Some(egui::Theme::Light));
             let mut view = Devices::simulated(index);
-            let input = egui::RawInput {
-                screen_rect: Some(egui::Rect::from_min_size(
-                    egui::Pos2::ZERO,
-                    vec2(width, 1200.),
-                )),
-                ..Default::default()
-            };
+            let input = crate::testing::screen(width, 1200., vec![]);
             let out = ctx.run_ui(input, |ui| view.show(ui, true));
             let rect = |label: &str| {
                 out.shapes.iter().find_map(|s| {

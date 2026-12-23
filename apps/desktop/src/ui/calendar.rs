@@ -189,11 +189,7 @@ impl Carnet {
         ui.horizontal(|ui| {
             ui.label(RichText::new(t!("Agenda", "Calendar")).font(theme::title(ui, 32.)));
             ui.add_space(14.);
-            ui.label(
-                RichText::new(week_label(start))
-                    .size(theme::UI)
-                    .color(p.muted),
-            );
+            theme::muted(ui, week_label(start), theme::UI);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = 4.;
                 if ui
@@ -234,13 +230,7 @@ impl Carnet {
                     super::icons::inline(ui, Icon::Calendar, 40., p.ink);
                     ui.add_space(8.);
                     ui.label(RichText::new(t!("Aucun agenda branché", "No calendar connected")).font(theme::title(ui, 22.)));
-                    ui.label(
-                        RichText::new(
-                            t!("Importez l’export de Google Agenda, ou collez son adresse secrète iCal, pour voir vos réunions ici.", "Import a Google Calendar export, or paste its secret iCal address, to see your meetings here."),
-                        )
-                        .size(theme::UI)
-                        .color(p.muted),
-                    );
+                    theme::muted(ui, t!("Importez l’export de Google Agenda, ou collez son adresse secrète iCal, pour voir vos réunions ici.", "Import a Google Calendar export, or paste its secret iCal address, to see your meetings here."), theme::UI);
                     ui.add_space(10.);
                     if ui.add(theme::primary(ui, t!("Brancher l’agenda", "Connect calendar"))).clicked() {
                         action = Some(Action::Connect);
@@ -282,23 +272,24 @@ impl Carnet {
         if let Some(t) = view.imported_utc_ms {
             let days_old = (now - t) / 86_400_000;
             if days_old >= 7 || to > t + crate::agenda::CALENDAR_SPAN_MS {
-                ui.label(
-                    RichText::new(tf!(
-                        "Export importé il y a {days_old} j : les réunions ajoutées depuis n’apparaissent pas.", "Export imported {days_old} d ago: meetings added since then are not shown."
-                    ))
-                    .size(theme::SMALL)
-                    .color(p.muted),
+                theme::muted(
+                    ui,
+                    tf!(
+                        "Export importé il y a {days_old} j : les réunions ajoutées depuis n’apparaissent pas.",
+                        "Export imported {days_old} d ago: meetings added since then are not shown."
+                    ),
+                    theme::SMALL,
                 );
             }
         }
         if outside {
-            ui.label(
-                RichText::new(t!(
+            theme::muted(
+                ui,
+                t!(
                     "L’agenda affiche deux ans en arrière et six semaines à venir.",
                     "The calendar shows two years back and six weeks ahead."
-                ))
-                .size(theme::SMALL)
-                .color(p.muted),
+                ),
+                theme::SMALL,
             );
         }
 
@@ -701,13 +692,9 @@ fn meeting_card(
                     }
                 });
             });
-            ui.label(
-                RichText::new(when_long(m, tz))
-                    .size(theme::SECONDARY)
-                    .color(p.muted),
-            );
+            theme::muted(ui, when_long(m, tz), theme::SECONDARY);
             if let Some(place) = m.location.as_deref().filter(|l| !l.starts_with("https://")) {
-                ui.label(RichText::new(place).size(theme::SECONDARY).color(p.muted));
+                theme::muted(ui, place, theme::SECONDARY);
             }
             ui.add_space(12.);
             ui.horizontal_wrapped(|ui| {
@@ -780,7 +767,7 @@ fn meeting_card(
                 if more > 0 {
                     text.push_str(&tf!(" et {more} autres", " and {more} more"));
                 }
-                ui.label(RichText::new(text).size(theme::SECONDARY).color(p.muted));
+                theme::muted(ui, text, theme::SECONDARY);
             }
 
             if let Some(description) = &m.description {

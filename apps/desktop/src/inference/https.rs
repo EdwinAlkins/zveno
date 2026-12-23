@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use ureq::http::HeaderValue;
 use ureq::http::header::{AUTHORIZATION, CONTENT_TYPE};
-use ureq::tls::{Certificate, RootCerts, TlsConfig, TlsProvider};
+use ureq::tls::{Certificate, RootCerts};
 
 use super::MAX_RESPONSE_BYTES;
 use super::client::{Exchange, ExchangeError, HttpRequest, HttpResponse};
@@ -39,23 +39,14 @@ impl HttpsExchange {
                     .collect(),
             )),
         };
-        let tls = TlsConfig::builder()
-            .provider(TlsProvider::Rustls)
-            .root_certs(roots)
-            .build();
-        let config = ureq::Agent::config_builder()
-            .tls_config(tls)
-            .https_only(true)
-            .max_redirects(0)
-            .max_redirects_will_error(false)
-            .save_redirect_history(false)
-            .http_status_as_error(false)
-            .proxy(None)
-            .timeout_global(Some(timeout))
-            .build();
-        Self {
-            agent: ureq::Agent::new_with_config(config),
-        }
+        let agent = crate::web::agent(roots, |config| {
+            config
+                .max_redirects(0)
+                .max_redirects_will_error(false)
+                .save_redirect_history(false)
+                .timeout_global(Some(timeout))
+        });
+        Self { agent }
     }
 }
 

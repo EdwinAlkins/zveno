@@ -114,21 +114,37 @@ pub(super) fn index_segment(
     session: &str,
     segment: &str,
 ) -> Result<(), StoreError> {
-    conn.execute(
-        "DELETE FROM search WHERE kind = 'segment' AND session = ?1 AND ref = ?2",
-        params![session, segment],
-    )?;
+    let entry: Option<i64> = conn
+        .query_row(
+            "DELETE FROM search_segments WHERE session = ?1 AND segment = ?2 RETURNING entry",
+            params![session, segment],
+            |row| row.get(0),
+        )
+        .optional()?;
+    let removed = match entry {
+        Some(entry) => conn.execute(
+            "DELETE FROM search WHERE rowid = ?1 AND kind = 'segment' AND session = ?2 AND ref = ?3",
+            params![entry, session, segment],
+        )?,
+        None => 0,
+    };
+    // Entrée inconnue : parcourir tout l'index plutôt que d'y laisser un texte supprimé.
+    if removed == 0 {
+        conn.execute(
+            "DELETE FROM search WHERE kind = 'segment' AND session = ?1 AND ref = ?2",
+            params![session, segment],
+        )?;
+    }
     index_new_segment(conn, session, segment)
 }
 
-/// Premier passage sous cet identifiant : rien à retirer. La suppression parcourt tout
-/// l'index, ce qui ralentirait chaque écriture à mesure que la base grandit.
+/// Premier passage sous cet identifiant : rien à retirer.
 pub(super) fn index_new_segment(
     conn: &Connection,
     session: &str,
     segment: &str,
 ) -> Result<(), StoreError> {
-    conn.execute(
+    let inserted = conn.execute(
         "INSERT INTO search (title, body, kind, ref, session, project, utc_ms, revision)
          SELECT '', s.text, 'segment', s.id, s.session, '', se.started_utc_ms + s.start_ms,
                 s.revision
@@ -137,10 +153,18 @@ pub(super) fn index_new_segment(
            AND s.revision = (SELECT max(revision) FROM segments WHERE session = ?1 AND id = ?2)",
         params![session, segment],
     )?;
+    if inserted > 0 {
+        conn.execute(
+            "INSERT INTO search_segments VALUES (?1, ?2, last_insert_rowid())
+             ON CONFLICT(session, segment) DO UPDATE SET entry = excluded.entry",
+            params![session, segment],
+        )?;
+    }
     Ok(())
 }
 
-/// Retire de l'index les segments d'une séance, et aussi ses notes si `notes`.
+/// Retire de l'index les segments d'une séance, et aussi ses notes si `notes`. Parcourt tout
+/// l'index : un effacement est rare et ne doit rien laisser.
 pub(super) fn unindex_session(
     conn: &Connection,
     session: &str,
@@ -150,6 +174,7 @@ pub(super) fn unindex_session(
         "DELETE FROM search WHERE session = ?1 AND (kind = 'segment' OR ?2)",
         params![session, notes],
     )?;
+    conn.execute("DELETE FROM search_segments WHERE session = ?1", [session])?;
     Ok(())
 }
 
@@ -227,6 +252,7 @@ impl Store {
     pub fn rebuild_search_index(&mut self) -> Result<(), StoreError> {
         let tx = self.conn.transaction()?;
         tx.execute("DELETE FROM search", [])?;
+        tx.execute("DELETE FROM search_segments", [])?;
         let notes: Vec<String> = tx
             .prepare("SELECT id FROM notes")?
             .query_map([], |row| row.get(0))?
@@ -239,7 +265,7 @@ impl Store {
             .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
             .collect::<Result<_, _>>()?;
         for (session, id) in &segments {
-            index_segment(&tx, session, id)?;
+            index_new_segment(&tx, session, id)?;
         }
         tx.commit()?;
         Ok(())

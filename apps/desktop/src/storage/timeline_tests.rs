@@ -109,7 +109,7 @@ fn seance_anterieure_reprise_apres_ses_passages() {
     store
         .conn
         .execute_batch(
-            "DROP TABLE search_notes; DROP TABLE capture_events; DROP TABLE capture_clock; PRAGMA user_version=15",
+            "DROP TABLE search_segments; DROP TABLE search_notes; DROP TABLE capture_events; DROP TABLE capture_clock; PRAGMA user_version=15",
         )
         .unwrap();
     drop(store);
@@ -284,7 +284,9 @@ fn historique_a_la_demande_et_index_remplace() {
     // Base de la version 16 : l'entrée existante est retrouvée par la migration.
     store
         .conn
-        .execute_batch("DROP TABLE search_notes; PRAGMA user_version=16")
+        .execute_batch(
+            "DROP TABLE search_segments; DROP TABLE search_notes; PRAGMA user_version=16",
+        )
         .unwrap();
     drop((store, book));
     let (mut store, mut book) = Store::open(&dir).unwrap();
@@ -302,6 +304,73 @@ fn historique_a_la_demande_et_index_remplace() {
     );
     store.erase(&a(), Erasure::Session, 1).unwrap();
     assert_eq!(store.search_index_len().unwrap(), 0);
+    drop(store);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn passage_corrige_puis_supprime_sans_reste_dans_l_index() {
+    use crate::storage::{ChangePassage, Filter};
+    let (dir, mut store) = open("index-passages");
+    for (i, id) in ["erable", "sapin", "cedre"].into_iter().enumerate() {
+        store.record_final(&phrase(id, i as u64 * 10_000)).unwrap();
+    }
+    let found = |store: &Store, word: &str| {
+        let hits = store.search(word, &Filter::default(), 10).unwrap();
+        hits.len()
+    };
+    let change = |store: &mut Store, id: &str, expected: u64, text: Option<&str>| {
+        store
+            .change_passage(&ChangePassage {
+                session: a(),
+                id: SegmentId::new(id).unwrap(),
+                expected: RevisionNumber::new(expected).unwrap(),
+                text: text.map(Into::into),
+            })
+            .unwrap();
+    };
+    // Deux corrections : l'entrée retenue suit la dernière version.
+    change(&mut store, "erable", 1, Some("bouleau"));
+    change(&mut store, "erable", 2, Some("tilleul"));
+    assert_eq!((found(&store, "bouleau"), found(&store, "tilleul")), (0, 1));
+    // Base de la version 17, avec ses passages : la migration retrouve leurs entrées.
+    store
+        .conn
+        .execute_batch("DROP TABLE search_segments; PRAGMA user_version=17")
+        .unwrap();
+    drop(store);
+    let (mut store, _) = Store::open(&dir).unwrap();
+    let known = |store: &Store| -> i64 {
+        store
+            .conn
+            .query_row(
+                "SELECT count(*) FROM search_segments k JOIN search s ON s.rowid = k.entry
+                 WHERE s.ref = k.segment AND s.session = k.session",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap()
+    };
+    assert_eq!(known(&store), 3);
+    change(&mut store, "sapin", 1, None);
+    assert_eq!((found(&store, "sapin"), known(&store)), (0, 2));
+    // Entrée perdue ou fausse : le texte supprimé quitte quand même l'index.
+    store
+        .conn
+        .execute_batch("DELETE FROM search_segments WHERE segment='erable'")
+        .unwrap();
+    change(&mut store, "erable", 3, None);
+    assert_eq!(found(&store, "tilleul"), 0);
+    store
+        .conn
+        .execute_batch("UPDATE search_segments SET entry=entry+1000")
+        .unwrap();
+    change(&mut store, "cedre", 1, Some("chene"));
+    assert_eq!((found(&store, "cedre"), found(&store, "chene")), (0, 1));
+    store.rebuild_search_index().unwrap();
+    assert_eq!((found(&store, "chene"), known(&store)), (1, 1));
+    store.erase(&a(), Erasure::Verbatim, 1).unwrap();
+    assert_eq!((store.search_index_len().unwrap(), known(&store)), (0, 0));
     drop(store);
     std::fs::remove_dir_all(dir).unwrap();
 }

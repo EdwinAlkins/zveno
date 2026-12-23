@@ -1,6 +1,9 @@
 //! Séances fictives partagées par les tests d'oubli et de restauration.
 #![allow(dead_code)]
 
+pub mod bus;
+pub mod window;
+
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 

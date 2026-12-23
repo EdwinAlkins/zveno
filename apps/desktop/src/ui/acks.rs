@@ -50,36 +50,20 @@ impl Carnet {
                     self.errors.push(e);
                 }
             }
-            Ack::AgendaLinkSaved { result } => {
-                self.agenda_status = Some(match result {
-                    Ok(()) => {
-                        if let Some(agenda) = &self.agenda {
-                            agenda.reload();
-                        }
-                        t!(
-                            "Lien rangé dans le trousseau. Lecture de l’agenda…",
-                            "Link stored in the keyring. Reading the calendar…"
-                        )
-                        .into()
-                    }
-                    Err(e) => e,
-                });
-            }
-            Ack::AgendaLinkDeleted { result } => {
-                self.agenda_status = Some(match result {
-                    Ok(()) => {
-                        if let Some(agenda) = &self.agenda {
-                            agenda.reload();
-                        }
-                        t!(
-                            "Lien supprimé du trousseau.",
-                            "Link removed from the keyring."
-                        )
-                        .into()
-                    }
-                    Err(e) => e,
-                });
-            }
+            Ack::AgendaLinkSaved { result } => self.agenda_link_changed(
+                result,
+                t!(
+                    "Lien rangé dans le trousseau. Lecture de l’agenda…",
+                    "Link stored in the keyring. Reading the calendar…"
+                ),
+            ),
+            Ack::AgendaLinkDeleted { result } => self.agenda_link_changed(
+                result,
+                t!(
+                    "Lien supprimé du trousseau.",
+                    "Link removed from the keyring."
+                ),
+            ),
             Ack::Review { note, result } => self.reviewed(note, result),
             Ack::Decided { note, result } => self.decided(note, result),
             Ack::Timeline { session, result } => self.timeline_received(session, result),

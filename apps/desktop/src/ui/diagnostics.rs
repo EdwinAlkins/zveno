@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use super::{Carnet, theme};
 use crate::log::{self, Detail, Every};
 use carnet_core::capture::Phase;
-use eframe::egui::{self, RichText};
+use eframe::egui;
 
 /// Une image plus longue se remarque à l'œil.
 const SLOW_FRAME: Duration = Duration::from_millis(100);
@@ -197,16 +197,16 @@ impl Carnet {
             *size = log::size();
             *read = Some(Instant::now());
         }
-        ui.label(
-            RichText::new(tf!(
+        theme::muted(
+            ui,
+            tf!(
                 "{} · gardé {} jours, {} au plus",
                 "{} · kept {} days, {} at most",
                 weight(*size),
                 log::KEPT_DAYS,
                 weight(log::KEPT_BYTES),
-            ))
-            .size(theme::SMALL)
-            .color(p.muted),
+            ),
+            theme::SMALL,
         );
     }
 

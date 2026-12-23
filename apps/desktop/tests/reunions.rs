@@ -6,6 +6,7 @@ mod common;
 use std::time::Duration;
 
 use carnet_core::NoteId;
+use common::window::{screen, texts};
 use eframe::egui;
 use zveno::agenda::MeetingLink;
 use zveno::storage::{Erasure, Store};
@@ -52,26 +53,8 @@ struct Window {
 
 impl Window {
     fn frame(&mut self, events: Vec<egui::Event>) -> Vec<(String, egui::Pos2)> {
-        let input = egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(
-                egui::Pos2::ZERO,
-                egui::vec2(1100.0, 760.0),
-            )),
-            events,
-            ..Default::default()
-        };
-        let carnet = &mut self.carnet;
-        let out = self.ctx.run_ui(input, |ui| carnet.frame(ui));
-        let texts = out
-            .shapes
-            .iter()
-            .filter_map(|s| match &s.shape {
-                egui::Shape::Text(t) => Some((t.galley.text().to_owned(), t.pos)),
-                _ => None,
-            })
-            .collect();
-        out.drop_without_applying_deltas();
-        texts
+        let input = screen(1100., 760., events);
+        texts(self.ctx.run_ui(input, |ui| self.carnet.frame(ui)))
     }
 
     /// Position d'un texte affiché, attendue quelques images.

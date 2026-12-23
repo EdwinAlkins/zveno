@@ -172,11 +172,7 @@ impl Carnet {
                             .clicked();
                     }
                     if let Some(rev) = panel.revision {
-                        ui.label(
-                            egui::RichText::new(tf!("Version {} de la note", "Note version {}", rev.get()))
-                                .size(super::theme::SMALL)
-                                .color(p.muted),
-                        );
+                        super::theme::muted(ui, tf!("Version {} de la note", "Note version {}", rev.get()), super::theme::SMALL);
                     }
                 });
                 if let Some(message) = &panel.message {

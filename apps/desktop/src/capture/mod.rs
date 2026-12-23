@@ -553,11 +553,7 @@ fn run(
                 if !current() {
                     return Ok(());
                 }
-                let channels = if source.kind == Kind::Microphone {
-                    1
-                } else {
-                    2
-                };
+                let channels = source.channels();
                 let (stream, pcm, log) = parec::Stream::open(&source.name, channels)
                     .map_err(|_| t!("Impossible de lancer parec.", "Could not start parec."))?;
                 streams[track] = Some(stream);

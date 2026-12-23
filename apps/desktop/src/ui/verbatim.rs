@@ -246,7 +246,7 @@ fn time(ms: u64) -> String {
     if s >= 3600 {
         format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)
     } else {
-        format!("{:02}:{:02}", s / 60, s % 60)
+        carnet_core::report::timestamp(ms)
     }
 }
 
@@ -378,10 +378,13 @@ impl Carnet {
         self.catch_up_panel(ui, &session);
         // Le message ne sert que si le verbatim reste vide faute de transcription.
         if self.transcription.model().is_none() && self.verbatim.view.rows.is_empty() {
-            ui.label(
-                egui::RichText::new(t!("Transcription non installée sur ce poste : le verbatim restera vide. Vos notes fonctionnent normalement.", "Transcription is not installed on this computer: the transcript will stay empty. Your notes work normally."))
-                    .size(super::theme::SECONDARY)
-                    .color(p.muted),
+            theme::muted(
+                ui,
+                t!(
+                    "Transcription non installée sur ce poste : le verbatim restera vide. Vos notes fonctionnent normalement.",
+                    "Transcription is not installed on this computer: the transcript will stay empty. Your notes work normally."
+                ),
+                theme::SECONDARY,
             );
             self.speech_setup(ui);
         }
@@ -477,10 +480,11 @@ mod tests {
     use crate::speech::Final;
     use crate::speech::{Stream, Whisper};
     use crate::storage::Store;
+    use crate::testing::{screen, temp_dir};
     use std::io::Write;
     use std::process::{Command, Stdio};
     use std::sync::{Mutex, mpsc};
-    use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+    use std::time::{Duration, Instant};
 
     fn rendered(out: &egui::FullOutput, text: &str) -> bool {
         let prefix = text.chars().take(6).collect::<String>();
@@ -503,13 +507,7 @@ mod tests {
     /// parole arrive. Avant, la file de 128 débordait et les segments suivants étaient perdus.
     #[test]
     fn verbatim_ecrit_sans_aucune_image_au_dela_de_l_ancienne_borne() {
-        let dir = std::env::temp_dir().join(format!(
-            "carnet-t05-{}",
-            SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
+        let dir = temp_dir("t05");
         let (store, book) = Store::open(&dir).unwrap();
         // Simuler le verrou graphique détenu pendant dix minutes de parole accélérées.
         // Seul le premier réveil attend. Les suivants doivent se regrouper sans bloquer.
@@ -568,8 +566,7 @@ mod tests {
     /// n'est pas lancé, puis tout reprend seul à l'heure d'arrêt d'origine.
     #[test]
     fn fin_de_reunion_annoncee_apres_son_ecriture() {
-        let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
-        let dir = std::env::temp_dir().join(format!("zveno-c19-{}", nonce.as_nanos()));
+        let dir = temp_dir("c19");
         let (store, book) = Store::open(&dir).unwrap();
         let mut carnet = Carnet::new(store, book, || {});
         carnet.new_note();
@@ -637,8 +634,7 @@ mod tests {
 
     #[test]
     fn passage_refuse_visible_et_capture_marquee_incomplete() {
-        let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
-        let dir = std::env::temp_dir().join(format!("zveno-c12-refus-{}", nonce.as_nanos()));
+        let dir = temp_dir("c12-refus");
         let (store, book) = Store::open(&dir).unwrap();
         let mut carnet = Carnet::new(store, book, || {});
         carnet.new_note();
@@ -676,13 +672,7 @@ mod tests {
         let ctx = egui::Context::default();
         theme::install(&ctx, Some(egui::Theme::Light));
         let frame = |carnet: &mut Carnet| {
-            let input = egui::RawInput {
-                screen_rect: Some(egui::Rect::from_min_size(
-                    egui::Pos2::ZERO,
-                    egui::vec2(1200., 780.),
-                )),
-                ..Default::default()
-            };
+            let input = screen(1200., 780., vec![]);
             ctx.run_ui(input, |ui| carnet.frame(ui))
         };
         // La première image ne sert qu'à mesurer les panneaux.
@@ -704,13 +694,7 @@ mod tests {
     /// Le panneau du verbatim ne doit pas s'élargir quand on fait défiler des passages longs.
     #[test]
     fn panneau_du_verbatim_ne_grandit_pas_au_defilement() {
-        let dir = std::env::temp_dir().join(format!(
-            "carnet-largeur-{}",
-            SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
+        let dir = temp_dir("largeur");
         let (store, book) = Store::open(&dir).unwrap();
         let mut carnet = Carnet::new(store, book, || {});
         carnet.new_note();
@@ -757,14 +741,7 @@ mod tests {
         let ctx = egui::Context::default();
         theme::install(&ctx, Some(egui::Theme::Dark));
         let frame = |carnet: &mut Carnet, events: Vec<egui::Event>| {
-            let input = egui::RawInput {
-                screen_rect: Some(egui::Rect::from_min_size(
-                    egui::Pos2::ZERO,
-                    egui::vec2(1200., 780.),
-                )),
-                events,
-                ..Default::default()
-            };
+            let input = screen(1200., 780., events);
             ctx.run_ui(input, |ui| carnet.frame(ui))
                 .drop_without_applying_deltas();
         };
@@ -1019,13 +996,7 @@ mod tests {
         assert!(out.status.success());
         let mut sound = out.stdout;
         sound.resize(sound.len() + FRAMES * 2 * 40, 0);
-        let dir = std::env::temp_dir().join(format!(
-            "carnet-f04-{}",
-            SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
+        let dir = temp_dir("f04");
         let (store, book) = Store::open(&dir).unwrap();
         let mut carnet = Carnet::new(store, book, || {});
         carnet.new_note();
@@ -1062,13 +1033,7 @@ mod tests {
         let warm = Instant::now();
         while carnet.passages().len() < 1800 {
             assert!(warm.elapsed() < Duration::from_secs(5));
-            let input = egui::RawInput {
-                screen_rect: Some(egui::Rect::from_min_size(
-                    egui::Pos2::ZERO,
-                    egui::vec2(1100., 720.),
-                )),
-                ..Default::default()
-            };
+            let input = screen(1100., 720., vec![]);
             ctx.run_ui(input, |ui| carnet.frame(ui))
                 .drop_without_applying_deltas();
             std::thread::sleep(Duration::from_millis(5));
@@ -1122,14 +1087,7 @@ mod tests {
                 }
             }
             let start = Instant::now();
-            let input = egui::RawInput {
-                screen_rect: Some(egui::Rect::from_min_size(
-                    egui::Pos2::ZERO,
-                    egui::vec2(1100., 720.),
-                )),
-                events: vec![egui::Event::Text("x".into())],
-                ..Default::default()
-            };
+            let input = screen(1100., 720., vec![egui::Event::Text("x".into())]);
             let mut out = ctx.run_ui(input, |ui| carnet.frame(ui));
             let visible = carnet.passages().last().is_some_and(|p| {
                 p.segment.start_ms >= HISTORY_MS && rendered(&out, &p.segment.text)

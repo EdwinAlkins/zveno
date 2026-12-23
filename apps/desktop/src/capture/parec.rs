@@ -2,21 +2,16 @@
 
 use carnet_core::t;
 use std::io::{self, Read};
-use std::process::{Child, ChildStderr, ChildStdout, Command, Stdio};
+use std::process::{ChildStderr, ChildStdout, Command, Stdio};
 
-use crate::process::{Priority, spawn};
+use crate::process::{Owned, Priority, spawn};
 
 pub const SAMPLE_RATE: u64 = 48_000;
 pub const FRAMES_PER_BLOCK: usize = (SAMPLE_RATE / 50) as usize;
 
 /// La destruction du propriétaire ferme le flux, même si le second lecteur n'a pas démarré.
-pub struct Stream(Child);
-
-impl Drop for Stream {
-    fn drop(&mut self) {
-        let _ = self.0.kill();
-        let _ = self.0.wait();
-    }
+pub struct Stream {
+    _child: Owned,
 }
 
 impl Stream {
@@ -37,10 +32,10 @@ impl Stream {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         // Un moniteur suspendu n'écrit rien : sans supervision, parec survivrait au carnet.
-        let mut stream = Self(spawn(command, Priority::Live)?);
-        let pcm = stream.0.stdout.take().unwrap();
-        let log = stream.0.stderr.take().unwrap();
-        Ok((stream, pcm, log))
+        let mut child = Owned(spawn(command, Priority::Live)?);
+        let pcm = child.0.stdout.take().unwrap();
+        let log = child.0.stderr.take().unwrap();
+        Ok((Self { _child: child }, pcm, log))
     }
 }
 

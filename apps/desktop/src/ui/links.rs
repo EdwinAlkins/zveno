@@ -215,13 +215,7 @@ impl Carnet {
             };
             ui.label(RichText::new(tf!("Supprimer « {title} » ?", "Delete “{title}”?")).font(theme::title(ui, 20.)));
             ui.add_space(6.);
-            ui.label(
-                RichText::new(
-                    t!("La note, son verbatim et ses propositions sont effacés de ce poste. Les sauvegardes déjà faites ne changent pas.", "The note, its transcript and its suggestions are erased from this computer. Existing backups are not affected."),
-                )
-                .size(theme::SECONDARY)
-                .color(p.muted),
-            );
+            theme::muted(ui, t!("La note, son verbatim et ses propositions sont effacés de ce poste. Les sauvegardes déjà faites ne changent pas.", "The note, its transcript and its suggestions are erased from this computer. Existing backups are not affected."), theme::SECONDARY);
             if capturing {
                 ui.add_space(6.);
                 ui.colored_label(p.signal, t!("Arrêtez d’abord l’enregistrement de cette note.", "Stop recording this note first."));

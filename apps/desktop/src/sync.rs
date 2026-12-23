@@ -4,7 +4,9 @@
 //! L'état protégé par ces verrous (niveaux, compteurs, file de passages) reste cohérent
 //! champ par champ : le reprendre tel quel vaut mieux que perdre la note en cours. Le thread
 //! fautif, lui, s'est arrêté et son erreur est signalée par ailleurs (piste interrompue).
-use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::thread::JoinHandle;
 
 /// Prend le verrou, même si un autre thread a paniqué en le tenant.
 pub fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -28,10 +30,75 @@ pub fn wait_timeout<'a, T>(
         .0
 }
 
+/// Thread de fond qui surveille un signal d'arrêt. Le lâcher demande l'arrêt et attend la fin.
+pub(crate) struct Worker {
+    stop: Arc<AtomicBool>,
+    thread: Option<JoinHandle<()>>,
+}
+
+impl Worker {
+    /// `None` si le système refuse le thread.
+    pub fn spawn(name: &str, run: impl FnOnce(Arc<AtomicBool>) + Send + 'static) -> Option<Self> {
+        let stop = Arc::new(AtomicBool::new(false));
+        let seen = stop.clone();
+        let thread = std::thread::Builder::new()
+            .name(name.into())
+            .spawn(move || run(seen))
+            .ok()?;
+        Some(Self {
+            stop,
+            thread: Some(thread),
+        })
+    }
+
+    /// Demande l'arrêt sans attendre.
+    pub fn request_stop(&self) {
+        self.stop.store(true, Ordering::SeqCst);
+    }
+
+    /// Demande l'arrêt et laisse le thread finir seul : il peut être bloqué.
+    pub fn abandon(mut self) {
+        self.thread = None;
+    }
+}
+
+impl Drop for Worker {
+    fn drop(&mut self) {
+        self.request_stop();
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Arc;
+
+    #[test]
+    fn travailleur_arrete_puis_attendu_ou_abandonne() {
+        let (send, ended) = std::sync::mpsc::channel();
+        let worker = Worker::spawn("essai", move |stop| {
+            while !stop.load(Ordering::SeqCst) {
+                std::thread::yield_now();
+            }
+            send.send(()).unwrap();
+        });
+        drop(worker);
+        assert!(ended.try_recv().is_ok(), "la fin est attendue");
+
+        // Un thread bloqué ne retient pas celui qui l'abandonne.
+        let (release, blocked) = std::sync::mpsc::channel::<()>();
+        let (send, stopped) = std::sync::mpsc::channel();
+        let worker = Worker::spawn("essai", move |stop| {
+            let _ = blocked.recv();
+            send.send(stop.load(Ordering::SeqCst)).unwrap();
+        })
+        .unwrap();
+        worker.abandon();
+        release.send(()).unwrap();
+        assert_eq!(stopped.recv(), Ok(true), "l'arrêt est demandé");
+    }
 
     #[test]
     fn verrou_repris_apres_la_panique_d_un_thread() {

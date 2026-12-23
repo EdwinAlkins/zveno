@@ -5,9 +5,10 @@ use super::{
     session::Session,
     sources::{self, Kind, Source},
 };
+use crate::process::Owned;
 use carnet_core::t;
 use std::io::{BufRead, BufReader, Write};
-use std::process::{Child, Command, Stdio};
+use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -111,11 +112,7 @@ fn run(
     if matches!(commands.try_recv(), Err(mpsc::TryRecvError::Disconnected)) {
         return Ok(());
     }
-    let channels = if source.kind == Kind::Microphone {
-        1
-    } else {
-        2
-    };
+    let channels = source.channels();
     let (stream, pcm, log) = parec::Stream::open(&source.name, channels).map_err(|_| {
         t!(
             "Impossible d’ouvrir ce périphérique avec parec.",
@@ -203,7 +200,7 @@ fn run(
     })
 }
 
-struct Tone(Child, Instant);
+struct Tone(Owned, Instant);
 
 impl Tone {
     fn play(source: &Source) -> Result<Self, &'static str> {
@@ -237,11 +234,11 @@ impl Tone {
         thread::spawn(move || {
             let _ = input.write_all(&chime());
         });
-        Ok(Self(child, Instant::now()))
+        Ok(Self(Owned(child), Instant::now()))
     }
 
     fn finished(&mut self) -> Option<Result<(), &'static str>> {
-        match self.0.try_wait() {
+        match self.0.0.try_wait() {
             Ok(None) if self.1.elapsed() < Duration::from_secs(4) => None,
             Ok(Some(status)) if status.success() => Some(Ok(())),
             _ => Some(Err(t!(
@@ -249,13 +246,6 @@ impl Tone {
                 "The test sound could not be played on this output."
             ))),
         }
-    }
-}
-
-impl Drop for Tone {
-    fn drop(&mut self) {
-        let _ = self.0.kill();
-        let _ = self.0.wait();
     }
 }
 
