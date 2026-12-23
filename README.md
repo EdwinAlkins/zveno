@@ -129,7 +129,7 @@ User-facing text is written in both languages side by side, with `t!("Rechercher
 
 ## Publish a release
 
-`python3 tools/mises_a_jour.py` compares the pinned versions with the latest ones ([guide, in French](docs/mises-a-jour.md)). Then:
+`python3 tools/mises_a_jour.py` compares the pinned versions with the latest ones ([guide](docs/mises-a-jour.md)). Then:
 
 1. Change `version` in `apps/desktop/Cargo.toml`, run `cargo check` to update `Cargo.lock`, and commit.
 2. Create and push the matching tag, for example `git tag v0.1.0 && git push origin v0.1.0`.
