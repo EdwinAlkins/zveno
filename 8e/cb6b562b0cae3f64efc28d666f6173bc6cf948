@@ -1,0 +1,154 @@
+apps/desktop/src/agenda.rs
+  h_6b94330157977f 14-15,200-204,1027,1042,1044-1046,1052,1068-1069,1071-1073
+apps/desktop/src/agenda_file.rs
+  h_6b94330157977f 159,165-168
+apps/desktop/src/autostart.rs
+  h_6b94330157977f 11
+apps/desktop/src/capture/meter.rs
+  h_6b94330157977f 8,11,115,203,237,241
+apps/desktop/src/capture/mod.rs
+  h_6b94330157977f 556
+apps/desktop/src/capture/parec.rs
+  h_6b94330157977f 5,7,13-14,35-38
+apps/desktop/src/capture/sources.rs
+  h_6b94330157977f 42-51
+apps/desktop/src/capture/voice.rs
+  h_6b94330157977f 6,69
+apps/desktop/src/inference/https.rs
+  h_6b94330157977f 14,42-49
+apps/desktop/src/inference/local.rs
+  h_6b94330157977f 48,60-69,74-78,564-586,667,681
+apps/desktop/src/inference/model.rs
+  h_6b94330157977f 110-113,117-118,122-131,134,294-300,397-403,412,455
+apps/desktop/src/inference/openai.rs
+  h_6b94330157977f 385,394
+apps/desktop/src/instance.rs
+  h_6b94330157977f 14,78-79,103,106-108,112,116,124-127
+apps/desktop/src/lib.rs
+  h_6b94330157977f 18-20,23
+apps/desktop/src/log.rs
+  h_6b94330157977f 177
+apps/desktop/src/process.rs
+  h_6b94330157977f 432-441
+apps/desktop/src/speech/engine.rs
+  h_6b94330157977f 6,8,42-44,47,68,74-77,80,165-196
+apps/desktop/src/speech/mod.rs
+  h_6b94330157977f 4
+apps/desktop/src/storage/backup/tests.rs
+  h_6b94330157977f 27
+apps/desktop/src/storage/erasure.rs
+  h_6b94330157977f 35-41,43,62
+apps/desktop/src/storage/migrations/018_index_passages.sql
+  h_6b94330157977f 1-11
+apps/desktop/src/storage/mod.rs
+  h_6b94330157977f 70,300
+apps/desktop/src/storage/reading.rs
+  h_6b94330157977f 86,155
+apps/desktop/src/storage/recovery.rs
+  h_6b94330157977f 118,304
+apps/desktop/src/storage/saver.rs
+  h_6b94330157977f 23,712,742,1044
+apps/desktop/src/storage/search.rs
+  h_6b94330157977f 117-137,141,147,156-162,166-167,177,255,268
+apps/desktop/src/storage/timeline_tests.rs
+  h_6b94330157977f 112,287-289,310-376
+apps/desktop/src/sync.rs
+  h_6b94330157977f 7-9,33-73,77-101
+apps/desktop/src/system.rs
+  h_6b94330157977f 1-26
+apps/desktop/src/testing.rs
+  h_6b94330157977f 1-21
+apps/desktop/src/tray.rs
+  h_6b94330157977f 9,219-220,248,250-252,258,383-391,443,449
+apps/desktop/src/ui/acceleration.rs
+  h_6b94330157977f 1,4,7,15-17,20-99,108-109,115,138,170-178,204-261
+apps/desktop/src/ui/acks.rs
+  h_6b94330157977f 53-66
+apps/desktop/src/ui/agenda.rs
+  h_6b94330157977f 21,58,60,62,86-95,156-159,241
+apps/desktop/src/ui/calendar.rs
+  h_6b94330157977f 192,233,275-281,286-288,291-292,695,697,770
+apps/desktop/src/ui/catchup.rs
+  h_6b94330157977f 8,24,35,58-65,209,213,233-234,247,317,345,363-366,487,519
+apps/desktop/src/ui/clock.rs
+  h_6b94330157977f 55-60
+apps/desktop/src/ui/consent.rs
+  h_6b94330157977f 53
+apps/desktop/src/ui/devices.rs
+  h_6b94330157977f 478
+apps/desktop/src/ui/diagnostics.rs
+  h_6b94330157977f 9,200-202,208-209
+apps/desktop/src/ui/editor.rs
+  h_6b94330157977f 79,241
+apps/desktop/src/ui/export.rs
+  h_6b94330157977f 175
+apps/desktop/src/ui/links.rs
+  h_6b94330157977f 218
+apps/desktop/src/ui/mod.rs
+  h_6b94330157977f 47,57,192-202,282,338,458,501,511,580-581,587-591,637,653,928,930
+apps/desktop/src/ui/model_setup.rs
+  h_6b94330157977f 5,96-98,103-104,171-186,353-354,361,365-371,427-433,444,448-454
+apps/desktop/src/ui/navigation.rs
+  h_6b94330157977f 10,271
+apps/desktop/src/ui/palette.rs
+  h_6b94330157977f 239,248,252
+apps/desktop/src/ui/reading.rs
+  h_6b94330157977f 163-169,175-181,185-187,190-191,217,659-660
+apps/desktop/src/ui/recording.rs
+  h_6b94330157977f 4,317-331,404,410-411,541,552,1105
+apps/desktop/src/ui/report.rs
+  h_6b94330157977f 171,175-192,312
+apps/desktop/src/ui/theme.rs
+  h_6b94330157977f 306-331,498
+apps/desktop/src/ui/verbatim.rs
+  h_6b94330157977f 249,381-387,483,487,510,569,637,675,697,744,999,1036,1090
+apps/desktop/src/web.rs
+  h_6b94330157977f 1-23
+apps/desktop/tests/anglais.rs
+  h_6b94330157977f 3-4,111
+apps/desktop/tests/carnet.rs
+  h_6b94330157977f 8,39,54
+apps/desktop/tests/common/bus.rs
+  h_6b94330157977f 1-36
+apps/desktop/tests/common/mod.rs
+  h_6b94330157977f 4-6
+apps/desktop/tests/common/window.rs
+  h_6b94330157977f 1-28
+apps/desktop/tests/compte_rendu.rs
+  h_6b94330157977f 9,19
+apps/desktop/tests/historique.rs
+  h_6b94330157977f 8-11,83-84,160-176
+apps/desktop/tests/icone.rs
+  h_6b94330157977f 3-4,53-54
+apps/desktop/tests/instance.rs
+  h_6b94330157977f 2-3,13-14
+apps/desktop/tests/journal.rs
+  h_6b94330157977f 3-4,33
+apps/desktop/tests/modele.rs
+  h_6b94330157977f 7,14-15
+apps/desktop/tests/parole.rs
+  h_6b94330157977f 5,330-374
+apps/desktop/tests/recherche.rs
+  h_6b94330157977f 208
+apps/desktop/tests/reprise.rs
+  h_6b94330157977f 18-20
+apps/desktop/tests/reunions.rs
+  h_6b94330157977f 9,56-57
+apps/desktop/tests/stockage.rs
+  h_6b94330157977f 3-4,12-13,15-16,19
+crates/carnet-application/src/lib.rs
+  h_6b94330157977f 328
+crates/carnet-core/src/note.rs
+  h_6b94330157977f 112-119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8ecb6b562b0cae3f64efc28d666f6173bc6cf948",
+  "prompts": {},
+  "humans": {
+    "h_6b94330157977f": {
+      "author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    }
+  }
+}
