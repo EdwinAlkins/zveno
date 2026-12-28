@@ -1,0 +1,14 @@
+CHANGELOG.md
+  h_6b94330157977f 15-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0490aab1211ff1031149b7ba2351897b2e5f3844",
+  "prompts": {},
+  "humans": {
+    "h_6b94330157977f": {
+      "author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    }
+  }
+}
