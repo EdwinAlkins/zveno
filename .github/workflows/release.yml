@@ -26,6 +26,9 @@ jobs:
       - name: Le tag correspond à la version de Zveno
         if: github.ref_type == 'tag'
         run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" apps/desktop/Cargo.toml
+      - name: Le texte de la release est écrit dans CHANGELOG.md
+        if: github.ref_type == 'tag'
+        run: sh tools/notes_version.sh "${GITHUB_REF_NAME#v}"
       - run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends libdbus-1-dev pkg-config libvulkan1 cmake g++ dpkg-dev fakeroot
       - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
       - run: cargo fetch --locked
@@ -52,14 +55,15 @@ jobs:
     permissions:
       contents: write # créer la release, et rien d'autre
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: zveno-deb
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          NOTES: |
-            Pour Ubuntu 24.04 ou plus récent, processeur x86-64 avec AVX2.
-            Télécharger le fichier `.deb`, puis `sudo apt install ./zveno_*_amd64.deb`.
-            Les modèles d'IA se téléchargent ensuite depuis les réglages.
-        run: gh release create "$GITHUB_REF_NAME" ./*.deb --draft --verify-tag --title "Zveno ${GITHUB_REF_NAME#v}" --notes "$NOTES" --generate-notes
+        run: |
+          sh tools/notes_version.sh "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" ./*.deb --draft --verify-tag --title "Zveno ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md"

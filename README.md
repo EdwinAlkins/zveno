@@ -160,8 +160,9 @@ User-facing text is written in both languages side by side, with `t!("Rechercher
 
 `python3 tools/mises_a_jour.py` compares the pinned versions with the latest ones ([guide](docs/mises-a-jour.md)). Then:
 
-1. Change `version` in `apps/desktop/Cargo.toml`, run `cargo check` to update `Cargo.lock`, and commit.
-2. Create and push the matching tag, for example `git tag v0.1.0 && git push origin v0.1.0`.
+1. Add a `## <version>` section to [CHANGELOG.md](CHANGELOG.md): it becomes the text of the release.
+2. Change `version` in `apps/desktop/Cargo.toml`, run `cargo check` to update `Cargo.lock`, and commit.
+3. Create and push the matching tag, for example `git tag v0.1.0 && git push origin v0.1.0`.
 
 GitHub runs the checks, builds the engines and the `.deb`, tests it in a clean Ubuntu, and attaches it to a **draft** release. Review the draft, then click "Publish". To try without publishing, run "Release" by hand from the Actions tab.
 

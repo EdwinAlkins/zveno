@@ -1,0 +1,31 @@
+# Changelog
+
+One section per version, newest first. The section is used as the text of the GitHub release.
+
+## 0.1.0
+
+**Zveno takes notes during your meetings, transcribes them and drafts the summary, all on your Linux computer.**
+
+This is the first public version. It is an early alpha: expect rough edges, and please [report problems](https://github.com/EdwinAlkins/zveno/issues).
+
+### What you can do
+
+- **Take notes** in a simple editor that saves by itself, or dictate them.
+- **Transcribe a meeting** from your microphone and the computer's sound, in English or French.
+- **Get a draft summary** with decisions and actions. Zveno suggests who does what, and you confirm.
+- **Find things again** by searching, or by asking a question about your meetings.
+- **Connect** Google Calendar, or an AI agent such as Claude or Codex, if you want to.
+
+### Install
+
+1. Download `zveno_0.1.0_amd64.deb` below.
+2. In the download folder, run `sudo apt install ./zveno_0.1.0_amd64.deb`.
+3. Open Zveno and accept the model download, about 3.3 GB.
+
+**You need** Ubuntu 24.04 or later, Linux Mint 22 or Debian 13, and an x86-64 processor with AVX2 (Intel since 2013, AMD since 2015).
+
+### Good to know
+
+- Audio is never written to disk. Nothing goes to an external AI unless you turn it on.
+- Without a graphics card, the summary of a long meeting can take 10 to 20 minutes.
+- Remote participants are not told apart in the transcript.
