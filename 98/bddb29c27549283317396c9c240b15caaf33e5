@@ -1,0 +1,304 @@
+Cargo.lock
+  h_6b94330157977f 3884-3899
+Cargo.toml
+  h_6b94330157977f 2
+apps/desktop/Cargo.toml
+  h_6b94330157977f 10-11
+apps/desktop/examples/demo.rs
+  h_6b94330157977f 1,7-8
+apps/desktop/examples/parcours.rs
+  h_6b94330157977f 20-24,66,71,380,461,578
+apps/desktop/examples/vues.rs
+  h_6b94330157977f 13,31,51,53,58-59,69-70,72-77,79-80,84-86,96,103,145,154,164-165,167
+apps/desktop/src/agenda.rs
+  h_6b94330157977f 19,1228,1230
+apps/desktop/src/agenda_file.rs
+  h_6b94330157977f 9,332
+apps/desktop/src/autostart.rs
+  h_6b94330157977f 67
+apps/desktop/src/capture/dictation.rs
+  h_6b94330157977f 16
+apps/desktop/src/capture/finals.rs
+  h_6b94330157977f 136
+apps/desktop/src/capture/graph.rs
+  h_6b94330157977f 6
+apps/desktop/src/capture/journal.rs
+  h_6b94330157977f 5-6,128,141,162
+apps/desktop/src/capture/meeting_apps.rs
+  h_6b94330157977f 9
+apps/desktop/src/capture/meter.rs
+  h_6b94330157977f 14
+apps/desktop/src/capture/mod.rs
+  h_6b94330157977f 3,26-27,146-147,1023-1025,1028
+apps/desktop/src/capture/parec.rs
+  h_6b94330157977f 5
+apps/desktop/src/capture/session.rs
+  h_6b94330157977f 5
+apps/desktop/src/capture/sources.rs
+  h_6b94330157977f 327
+apps/desktop/src/capture/voice.rs
+  h_6b94330157977f 6,10,203-205,208
+apps/desktop/src/capture/watchdog.rs
+  h_6b94330157977f 10,12
+apps/desktop/src/export.rs
+  h_6b94330157977f 12
+apps/desktop/src/former_name.rs
+  h_6b94330157977f 1
+apps/desktop/src/inference/context.rs
+  h_6b94330157977f 4-5,138
+apps/desktop/src/inference/local.rs
+  h_6b94330157977f 1,12,18,39,41,72,76-77,83,85,371,648,962,1098,1103,1110,1119,1131,1136,1175,1181
+apps/desktop/src/inference/model.rs
+  h_6b94330157977f 3,5,15,78-80,120,122,125,127,144,530,539,554,560-562,588
+apps/desktop/src/inference/openai.rs
+  h_6b94330157977f 14,25,572
+apps/desktop/src/inference/preview.rs
+  h_6b94330157977f 3-5
+apps/desktop/src/inference/relevant.rs
+  h_6b94330157977f 5
+apps/desktop/src/inference/report.rs
+  h_6b94330157977f 9-10,27,41,52-53,55-56,135,139,144
+apps/desktop/src/inference/response.rs
+  h_6b94330157977f 12
+apps/desktop/src/inference/retry.rs
+  h_6b94330157977f 40
+apps/desktop/src/inference/transport.rs
+  h_6b94330157977f 9
+apps/desktop/src/instance.rs
+  h_6b94330157977f 29
+apps/desktop/src/log.rs
+  h_6b94330157977f 20
+apps/desktop/src/main.rs
+  h_6b94330157977f 1,8,12-13,18,29,70,72,78,80,85,89,91,97,99,102-103,111,123,136,298-299,320-322,329,335,353,367,370,373,375,378,389,391
+apps/desktop/src/mcp/mod.rs
+  h_6b94330157977f 14-15
+apps/desktop/src/mcp/tools.rs
+  h_6b94330157977f 6
+apps/desktop/src/portal.rs
+  h_6b94330157977f 4,45
+apps/desktop/src/process.rs
+  h_6b94330157977f 139
+apps/desktop/src/speech/engine.rs
+  h_6b94330157977f 6,38-39,48,75,78,200
+apps/desktop/src/speech/mod.rs
+  h_6b94330157977f 2,10
+apps/desktop/src/storage/backup.rs
+  h_6b94330157977f 5,18,20,244,363,411-415,417
+apps/desktop/src/storage/backup/tests.rs
+  h_6b94330157977f 200
+apps/desktop/src/storage/backup/workspace.rs
+  h_6b94330157977f 11,13-14
+apps/desktop/src/storage/batch_tests.rs
+  h_6b94330157977f 5
+apps/desktop/src/storage/derived.rs
+  h_6b94330157977f 3-5,405,407,409,507
+apps/desktop/src/storage/erasure.rs
+  h_6b94330157977f 8
+apps/desktop/src/storage/jobs.rs
+  h_6b94330157977f 11-15,241,549,623,664,683,699
+apps/desktop/src/storage/live.rs
+  h_6b94330157977f 8-11,223
+apps/desktop/src/storage/mod.rs
+  h_6b94330157977f 6,47-48,53-58,74,98,167,170-172,303,355,594-595,597,599-600,602-611,662
+apps/desktop/src/storage/passages.rs
+  h_6b94330157977f 4
+apps/desktop/src/storage/reader.rs
+  h_6b94330157977f 5,10,74-75
+apps/desktop/src/storage/reading.rs
+  h_6b94330157977f 4-6,140
+apps/desktop/src/storage/recovery.rs
+  h_6b94330157977f 7,229
+apps/desktop/src/storage/relay.rs
+  h_6b94330157977f 89,228
+apps/desktop/src/storage/reports.rs
+  h_6b94330157977f 5-8,63,156,185,378,419,422,424,427,480-481
+apps/desktop/src/storage/saver.rs
+  h_6b94330157977f 14,16,139,427,441,955,957
+apps/desktop/src/storage/schema.sql
+  h_6b94330157977f 1-41,51-53,57-63,98-279
+apps/desktop/src/storage/timeline_tests.rs
+  h_6b94330157977f 5,108,111,222-223
+apps/desktop/src/storage/tokens.rs
+  h_6b94330157977f 201
+apps/desktop/src/tray.rs
+  h_6b94330157977f 15-16
+apps/desktop/src/ui/acceleration.rs
+  h_6b94330157977f 4,6,125
+apps/desktop/src/ui/acks.rs
+  h_6b94330157977f 2,4,6
+apps/desktop/src/ui/actions.rs
+  h_6b94330157977f 6-7,9,103,106,218,648
+apps/desktop/src/ui/agenda.rs
+  h_6b94330157977f 2,5,85
+apps/desktop/src/ui/alerts.rs
+  h_6b94330157977f 6,9
+apps/desktop/src/ui/background.rs
+  h_6b94330157977f 3,5,7
+apps/desktop/src/ui/calendar.rs
+  h_6b94330157977f 4,10,36,150,674
+apps/desktop/src/ui/catchup.rs
+  h_6b94330157977f 4,6,10,97
+apps/desktop/src/ui/clock.rs
+  h_6b94330157977f 2,4-5
+apps/desktop/src/ui/closing.rs
+  h_6b94330157977f 4,6
+apps/desktop/src/ui/consent.rs
+  h_6b94330157977f 3,5,44
+apps/desktop/src/ui/corpus.rs
+  h_6b94330157977f 5,7,44
+apps/desktop/src/ui/devices.rs
+  h_6b94330157977f 13
+apps/desktop/src/ui/diagnostics.rs
+  h_6b94330157977f 4,6,9,66
+apps/desktop/src/ui/dictation.rs
+  h_6b94330157977f 6-7,9,45,255,269,288,291
+apps/desktop/src/ui/editor.rs
+  h_6b94330157977f 3,5,39
+apps/desktop/src/ui/export.rs
+  h_6b94330157977f 4,27,53,92
+apps/desktop/src/ui/icons.rs
+  h_6b94330157977f 3
+apps/desktop/src/ui/links.rs
+  h_6b94330157977f 4,6,10,43
+apps/desktop/src/ui/live.rs
+  h_6b94330157977f 2,6-7,34,162,173-174,180-183,185-187,191-192,196-198,203-204,206,210-211,225,227-229,231-232,235-239
+apps/desktop/src/ui/mcp.rs
+  h_6b94330157977f 3,5,97
+apps/desktop/src/ui/mod.rs
+  h_6b94330157977f 6-7,52-54,71,208,248,254,258,317,354,399,478-479,484,487,490-491,493,712
+apps/desktop/src/ui/model_setup.rs
+  h_6b94330157977f 6,8,214,224,368-369,451-452
+apps/desktop/src/ui/navigation.rs
+  h_6b94330157977f 2,7,81,250,300
+apps/desktop/src/ui/palette.rs
+  h_6b94330157977f 6-7,10,68,207,224
+apps/desktop/src/ui/preview.rs
+  h_6b94330157977f 6-7
+apps/desktop/src/ui/probe.rs
+  h_6b94330157977f 5-6,10
+apps/desktop/src/ui/provider.rs
+  h_6b94330157977f 4,6,87,126
+apps/desktop/src/ui/reading.rs
+  h_6b94330157977f 3,5-6,9-10,78,121,659,751
+apps/desktop/src/ui/recording.rs
+  h_6b94330157977f 5-7,10,12,288,292-293,688,792,821,836,1055,1108-1109,1112,1119,1131-1132,1140-1141,1144,1156-1158
+apps/desktop/src/ui/report.rs
+  h_6b94330157977f 3,5,8,28,37,351-352
+apps/desktop/src/ui/search.rs
+  h_6b94330157977f 4-5
+apps/desktop/src/ui/settings.rs
+  h_6b94330157977f 3-4,8,62
+apps/desktop/src/ui/toolbar.rs
+  h_6b94330157977f 3,5,47
+apps/desktop/src/ui/trial.rs
+  h_6b94330157977f 6,10,12,46,70,101
+apps/desktop/src/ui/verbatim.rs
+  h_6b94330157977f 3,7-8,249,274,516,520,522-523,527,529,540,551-554,571-574,587,589,591,595-596,598,600,603-605,607,620-621,625-628,631,639-643,645,647,658,661,666-668,671,673,676-677,684,696-700,712,714,728,730,736-737,740,742,746,748,754,757,759,764,780,786,798,802,825,829,889,893,938,942,998-1001,1003,1014,1016,1025-1027,1031,1034,1080,1088-1089,1101-1102,1110
+apps/desktop/src/ui/visio.rs
+  h_6b94330157977f 4,6-7,9
+apps/desktop/src/ui/window.rs
+  h_6b94330157977f 6,10,27
+apps/desktop/tests/anglais.rs
+  h_6b94330157977f 14,16-17,75,103,113,178,183,185,187,189,191-192,195,197-198,200,202,205-206,208-209,211-212,220,223-224,232,239-240,242
+apps/desktop/tests/apercu.rs
+  h_6b94330157977f 7-8
+apps/desktop/tests/client.rs
+  h_6b94330157977f 13-16
+apps/desktop/tests/common/mod.rs
+  h_6b94330157977f 10-11,169
+apps/desktop/tests/compte_rendu.rs
+  h_6b94330157977f 11-12,16,19,39-40,43-44,47-48,50,53-54,77-78,80-81,87,92,94,103-105
+apps/desktop/tests/corpus/mod.rs
+  h_6b94330157977f 5-6
+apps/desktop/tests/direct.rs
+  h_6b94330157977f 11,166-167,178
+apps/desktop/tests/export.rs
+  h_6b94330157977f 7-9
+apps/desktop/tests/historique.rs
+  h_6b94330157977f 8-9,34,95
+apps/desktop/tests/interface.rs
+  h_6b94330157977f 10-11,16,26,30,41-42,62-63,101,103,111,118,131,145,158-159,162-163,172,176-180,201,206,213,216-217,233,257,268,286,301,322,324,327,343,350,356,359,364,378,393,395-396,398,402-403,411,417-418,420,423,426-427,435-436,438-443,445-446,463,473-474,499,501,508,513,533,542,554,562,565,573-574,582-583,587-590,606,609-610,621,623,625-627,629-631,658,660,663,668-669,692,697,704-705,710,712,725,732,735-737,739-740,742,751,765,776-780,789,798-799,822,828,832,843,847,856-857,887-888,898,912
+apps/desktop/tests/journal.rs
+  h_6b94330157977f 13,32,34,52-54,57,60,63-64,67-70
+apps/desktop/tests/longue.rs
+  h_6b94330157977f 13
+apps/desktop/tests/mcp.rs
+  h_6b94330157977f 16-17,360-364,368,372,378-379,388-389,394
+apps/desktop/tests/modele.rs
+  h_6b94330157977f 10,13-14,24-27,32-35,37,53-54,64-65,81-82
+apps/desktop/tests/oubli.rs
+  h_6b94330157977f 8
+apps/desktop/tests/pannes.rs
+  h_6b94330157977f 1,6
+apps/desktop/tests/parole.rs
+  h_6b94330157977f 9
+apps/desktop/tests/rapports.rs
+  h_6b94330157977f 9-10,129,133,154,230,250,277,287,359,429-430,462,473,475,503,534
+apps/desktop/tests/recherche.rs
+  h_6b94330157977f 10-11,144,168-169,171,174,190,199,209,300,307-308,310,313-314,318-319,321,323,328-331,343,346,351,353-354,357,360,369,371,401-402,404,407,420-421,431,439,466-467,469,472
+apps/desktop/tests/relecture.rs
+  h_6b94330157977f 5
+apps/desktop/tests/reponse.rs
+  h_6b94330157977f 61-62
+apps/desktop/tests/reprise.rs
+  h_6b94330157977f 4,14,17
+apps/desktop/tests/restauration.rs
+  h_6b94330157977f 16,22,91,161,175,186,272,333,376-377,386-387,389-399,402,405-413,458
+apps/desktop/tests/reunions.rs
+  h_6b94330157977f 12-13,51,57,97,99,108,113-114
+apps/desktop/tests/stockage.rs
+  h_6b94330157977f 11-13,54,65,110,128,296,584-590,592-601
+apps/desktop/tests/travaux.rs
+  h_6b94330157977f 14,309,332,382,670,746-747,753,831
+crates/zveno-application/Cargo.toml
+  h_6b94330157977f 2,10
+crates/zveno-application/src/lib.rs
+  h_6b94330157977f 3-4
+crates/zveno-application/src/notes.rs
+  h_6b94330157977f 59,123
+crates/zveno-application/tests/report.rs
+  h_6b94330157977f 1-2,193,197
+crates/zveno-core/Cargo.toml
+  h_6b94330157977f 2
+crates/zveno-core/examples/pdf_review.rs
+  h_6b94330157977f 3-4,126
+crates/zveno-core/tests/brouillon.rs
+  h_6b94330157977f 3
+crates/zveno-core/tests/common/mod.rs
+  h_6b94330157977f 4-5
+crates/zveno-core/tests/note_manuelle.rs
+  h_6b94330157977f 1
+crates/zveno-core/tests/preuves.rs
+  h_6b94330157977f 3-4,246,281,323,386,429,441
+crates/zveno-core/tests/revisions.rs
+  h_6b94330157977f 3,265
+crates/zveno-core/tests/synthese.rs
+  h_6b94330157977f 5-6,10
+probes/editor/Cargo.lock
+  h_6b94330157977f 241,440
+probes/editor/Cargo.toml
+  h_6b94330157977f 13
+probes/editor/src/main.rs
+  h_6b94330157977f 6
+tools/essai_paquet.sh
+  h_6b94330157977f 19,26,46
+tools/moteurs.sh
+  h_6b94330157977f 48,60,74,76-77
+tools/paquet_deb.sh
+  h_6b94330157977f 4,12,16-17,29-32
+tools/whisper_bench.cpp
+  h_6b94330157977f 4,39,45,50
+tools/zveno_llama.cpp
+  h_6b94330157977f 1,146
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "98bddb29c27549283317396c9c240b15caaf33e5",
+  "prompts": {},
+  "humans": {
+    "h_6b94330157977f": {
+      "author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    }
+  }
+}
