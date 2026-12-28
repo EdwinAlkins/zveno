@@ -1,0 +1,20 @@
+.github/workflows/release.yml
+  h_6b94330157977f 29-31,58-60,67-69
+CHANGELOG.md
+  h_6b94330157977f 1-31
+README.md
+  h_6b94330157977f 163-165
+tools/notes_version.sh
+  h_6b94330157977f 1-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cf8b17b5c3366c5802bed35328029063f8569113",
+  "prompts": {},
+  "humans": {
+    "h_6b94330157977f": {
+      "author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    }
+  }
+}
