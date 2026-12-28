@@ -1,0 +1,14 @@
+.github/workflows/site.yml
+  h_6b94330157977f 1-44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "98569ab009ceabd7261a43c956033d534f4b1010",
+  "prompts": {},
+  "humans": {
+    "h_6b94330157977f": {
+      "author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    }
+  }
+}
