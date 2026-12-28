@@ -1,0 +1,38 @@
+.gitattributes
+  h_6b94330157977f 1-9
+site/favicon.svg
+  h_6b94330157977f 1-6
+site/fonts/OFL.txt
+  h_6b94330157977f 1-119
+site/images/app-dark-small.webp
+  h_6b94330157977f 1-3
+site/images/app-dark.webp
+  h_6b94330157977f 1-3
+site/images/app-light-small.webp
+  h_6b94330157977f 1-3
+site/images/app-light.webp
+  h_6b94330157977f 1-3
+site/images/icon-180.png
+  h_6b94330157977f 1-3
+site/images/share.png
+  h_6b94330157977f 1-3
+site/index.html
+  h_6b94330157977f 1-303
+site/robots.txt
+  h_6b94330157977f 1-4
+site/sitemap.xml
+  h_6b94330157977f 1-7
+site/style.css
+  h_6b94330157977f 1-84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "04e98d01d54f80412b221923b39b8cbb410d3fbf",
+  "prompts": {},
+  "humans": {
+    "h_6b94330157977f": {
+      "author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    }
+  }
+}
