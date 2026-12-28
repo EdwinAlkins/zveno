@@ -1,7 +1,7 @@
 //! Les corrections sont versionnées. La suppression retire toutes les versions et les citations.
 use super::{Store, StoreError, erasure, parse, search};
-use carnet_core::{RevisionNumber, Segment, SegmentId, SessionId, Stability, Track};
 use rusqlite::{Connection, Transaction, params};
+use zveno_core::{RevisionNumber, Segment, SegmentId, SessionId, Stability, Track};
 
 #[derive(Clone, Debug)]
 pub struct Passage {

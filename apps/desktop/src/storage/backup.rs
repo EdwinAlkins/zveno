@@ -2,7 +2,7 @@
 //!
 //! La copie se fait par une connexion de lecture distincte : elle peut avoir lieu pendant
 //! que le thread d'écriture travaille. La restauration est préparée dans un répertoire de
-//! travail, contrôlée, migrée, puis les suppressions faites depuis la copie y sont rejouées.
+//! travail, contrôlée, puis les suppressions faites depuis la copie y sont rejouées.
 //! La base active n'est remplacée qu'à la demande explicite, après lecture du rapport.
 
 #[cfg(test)]
@@ -14,10 +14,10 @@ use std::io;
 use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 
-use carnet_core::{Notebook, SessionId};
 use rusqlite::{Connection, OpenFlags};
+use zveno_core::{Notebook, SessionId};
 
-use super::{DATABASE, Erasure, MIGRATIONS, Store, StoreError, parse, private_dir};
+use super::{DATABASE, Erasure, Store, StoreError, check_version, parse, private_dir};
 use workspace::{PREVIOUS, Workspace};
 
 const STAGING: &str = "restauration";
@@ -241,7 +241,7 @@ impl Staged {
 
         let active_db = dir.join(DATABASE);
         let candidate = self.workspace.path.join(DATABASE);
-        // Une copie vidée depuis le rapport ne doit pas être migrée comme une base neuve.
+        // Une copie vidée depuis le rapport ne doit pas être prise pour une base neuve.
         check_backup(&candidate)?;
         let (mut staged, _) = self.workspace.open()?;
         replay_erasures(dir, &mut staged)?;
@@ -360,9 +360,7 @@ fn check_backup(backup: &Path) -> Result<u32, StoreError> {
     if version == 0 {
         return Err(StoreError::Corrupt("fichier sans schéma du carnet".into()));
     }
-    if version as usize > MIGRATIONS.len() {
-        return Err(StoreError::NewerSchema(version));
-    }
+    check_version(version)?;
     Ok(version)
 }
 
@@ -410,15 +408,12 @@ fn replay_erasures(
             replayed.push((session, mode));
         }
     }
-    let schema: u32 = active.query_row("PRAGMA user_version", [], |row| row.get(0))?;
-    if schema >= 5 {
-        let mut removed = active.prepare("SELECT session,id FROM removed_segments")?;
-        let mut rows = removed.query([])?;
-        let tx = staged.conn.transaction()?;
-        while let Some(row) = rows.next()? {
-            super::passages::remove(&tx, &row.get::<_, String>(0)?, &row.get::<_, String>(1)?)?;
-        }
-        tx.commit()?;
+    let mut removed = active.prepare("SELECT session,id FROM removed_segments")?;
+    let mut rows = removed.query([])?;
+    let tx = staged.conn.transaction()?;
+    while let Some(row) = rows.next()? {
+        super::passages::remove(&tx, &row.get::<_, String>(0)?, &row.get::<_, String>(1)?)?;
     }
+    tx.commit()?;
     Ok(replayed)
 }

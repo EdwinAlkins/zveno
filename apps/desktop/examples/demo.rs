@@ -1,15 +1,15 @@
-//! Carnet de démonstration en anglais, entièrement fictif, pour les captures et les vidéos.
+//! Notes de démonstration en anglais, entièrement fictif, pour les captures et les vidéos.
 //!
 //! `cargo run --example demo -- DOSSIER`, puis `zveno --dossier DOSSIER`. Le dossier ne doit
 //! pas exister : un carnet réel ne peut pas être écrasé.
 use std::path::Path;
 
-use carnet_core::{
+use zveno::storage::{Request, Saver, Store};
+use zveno_core::{
     AuthorId, Block, BlockId, Command, CommandId, Content, Evidence, Kind, NoteDate, NoteId,
     ProjectId, Proposal, ProposalId, RevisionNumber, Segment, SegmentId, SessionId, SourceRef,
     Stability, Track, Visibility,
 };
-use zveno::storage::{Request, Saver, Store};
 
 const HOUR: i64 = 3_600_000;
 

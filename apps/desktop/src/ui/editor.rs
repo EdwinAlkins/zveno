@@ -1,8 +1,8 @@
 //! Éditeur central de la note (titre, pastilles, texte) et aperçu local du rendu.
 use super::*;
-use carnet_core::t;
+use zveno_core::t;
 
-impl Carnet {
+impl Zveno {
     pub(super) fn editor(&mut self, ui: &mut egui::Ui, now: Instant) {
         let p = theme::palette(ui.ctx());
         // Colonne de lecture centrée, environ 70 caractères.
@@ -36,7 +36,7 @@ impl Carnet {
                         });
                         if audio {
                             let status = self.recorder.status();
-                            let idle = status.phase == carnet_core::capture::Phase::Idle
+                            let idle = status.phase == zveno_core::capture::Phase::Idle
                                 && !status.closing
                                 && !self.capture_prompt;
                             self.settings_page(ui, idle);

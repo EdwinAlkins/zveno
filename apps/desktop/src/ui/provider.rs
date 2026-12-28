@@ -1,9 +1,9 @@
 //! Fournisseur externe (API compatible OpenAI) : formulaire des Réglages, clé au trousseau,
 //! consentement, jauge de tokens du mois et construction des transports distants.
 //! Rien ne part sans consentement enregistré ni confirmation de l'aperçu (ADR 005).
-use super::{Carnet, Request};
-use carnet_core::{t, tf};
+use super::{Request, Zveno};
 use eframe::egui;
+use zveno_core::{t, tf};
 
 /// Réglages de la voie distante en cours de saisie. La clé n'est gardée que jusqu'au clic.
 #[derive(Default)]
@@ -84,7 +84,7 @@ pub(super) fn remote_assistant(
     )))
 }
 
-impl Carnet {
+impl Zveno {
     /// Réglages du fournisseur lus une fois, pour proposer la voie distante.
     pub(super) fn load_remote(&mut self) {
         if !self.reading.remote.loaded && !self.reading.remote.asked {
@@ -123,7 +123,7 @@ impl crate::inference::Transport for Refused {
     }
 }
 
-impl Carnet {
+impl Zveno {
     pub(super) fn remote_received(
         &mut self,
         result: Result<(Option<crate::storage::RemoteSettings>, u64), String>,

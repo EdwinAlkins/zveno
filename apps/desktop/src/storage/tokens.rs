@@ -198,10 +198,7 @@ mod tests {
     #[test]
     fn double_confirmation_et_changement_de_mois() {
         let db = Connection::open_in_memory().unwrap();
-        db.execute_batch(include_str!("migrations/009_voie_distante.sql"))
-            .unwrap();
-        db.execute_batch(include_str!("migrations/012_tokens.sql"))
-            .unwrap();
+        db.execute_batch(crate::storage::SCHEMA).unwrap();
         db.execute_batch("INSERT INTO token_reservations(month,estimate) VALUES ('2026-12',70000),('2027-01',10000)").unwrap();
         settle(&db, 1, Some(300)).unwrap();
         settle(&db, 1, Some(300)).unwrap();

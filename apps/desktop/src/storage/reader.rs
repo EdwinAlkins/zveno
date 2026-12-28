@@ -2,12 +2,12 @@
 //! que le carnet est ouvert. Aucune donnée n'est créée ni migrée. À ouvrir pour une demande puis à
 //! fermer : une restauration exige l'accès exclusif à la base.
 use super::{
-    DATABASE, Filter, Hit, HitKind, Passage, SCHEMA_VERSION, StoreError, check_private,
+    DATABASE, Filter, Hit, HitKind, Passage, StoreError, check_private, check_version,
     corpus_query, fts_query, parse, passages, preference, read_revision, search, secure_files,
 };
-use carnet_core::{Content, NoteId, SessionId, Stability};
 use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
 use std::path::Path;
+use zveno_core::{Content, NoteId, SessionId, Stability};
 
 /// Une note et la séance dont elle garde le verbatim.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -71,11 +71,8 @@ impl Reader {
         conn.busy_timeout(std::time::Duration::from_secs(2))?;
         conn.execute_batch("BEGIN")?;
         let version: u32 = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
-        match version.cmp(&SCHEMA_VERSION) {
-            std::cmp::Ordering::Less => Err(StoreError::OlderSchema(version)),
-            std::cmp::Ordering::Greater => Err(StoreError::NewerSchema(version)),
-            std::cmp::Ordering::Equal => Ok(Self { conn }),
-        }
+        check_version(version)?;
+        Ok(Self { conn })
     }
 
     pub fn preference(&self, key: &str) -> Result<Option<String>, StoreError> {

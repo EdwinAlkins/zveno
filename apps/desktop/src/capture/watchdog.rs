@@ -6,10 +6,10 @@
 //! (source coupée ou mauvais périphérique) et transcription en retard. Chaque incident est
 //! annoncé une fois, puis levé quand la situation revient à la normale. Une pause demandée
 //! par l'utilisateur n'est pas un incident.
-use carnet_core::{t, tf};
 use std::time::{Duration, Instant};
+use zveno_core::{t, tf};
 
-use carnet_core::capture::Phase;
+use zveno_core::capture::Phase;
 
 /// Crête sous laquelle un bloc est du silence numérique (environ -80 dBFS).
 pub const SILENT_PEAK: f32 = 1e-4;

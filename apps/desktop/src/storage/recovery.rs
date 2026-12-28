@@ -2,9 +2,9 @@
 //! Aucune estimation de durée perdue n'est enregistrée.
 use super::{Store, StoreError, erasure, parse};
 use crate::capture::journal::{Entry, Incident, Kind};
-use carnet_core::{SessionId, Track};
 use rusqlite::{Connection, OptionalExtension, params};
 use std::collections::BTreeMap;
+use zveno_core::{SessionId, Track};
 
 #[derive(Default, Debug, PartialEq, Eq)]
 pub struct Recovery {
@@ -225,8 +225,8 @@ mod tests {
         capture::{backlog, finals::Finals, pcm},
         speech::Final,
     };
-    use carnet_core::{RevisionNumber, Segment, SegmentId, Stability};
     use std::time::{Duration, Instant};
+    use zveno_core::{RevisionNumber, Segment, SegmentId, Stability};
     const CHILD: &str = "ZVENO_TEST_C01";
     fn session() -> SessionId {
         SessionId::new("fictive").unwrap()

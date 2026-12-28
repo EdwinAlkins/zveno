@@ -4,16 +4,16 @@ mod common;
 use std::sync::Barrier;
 use std::time::Duration;
 
-use carnet_core::synthesis::Selection;
-use carnet_core::{
-    Block, BlockId, Command, NoteId, RevisionNumber, SegmentId, SourceRef, Visibility,
-};
 use common::{apply, edit, populate, raw_contains, scratch, segment, sid};
 use zveno::inference::{
     Budget, Client, ExchangeError, GenerationError, Ledger, MemorySecrets, Preview,
     RecordingExchange, SecretError, Simulation, SynthesisRequest, Transport, TransportError,
 };
 use zveno::storage::{Saver, Store};
+use zveno_core::synthesis::Selection;
+use zveno_core::{
+    Block, BlockId, Command, NoteId, RevisionNumber, SegmentId, SourceRef, Visibility,
+};
 
 const SECRET: &str = "CLE-FICTIVE-S02-7f3a";
 const HOST: &str = "api.permis.invalid";

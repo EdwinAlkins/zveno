@@ -86,7 +86,7 @@ impl Relay {
         let thread = {
             let (shared, finals) = (shared.clone(), finals.clone());
             std::thread::Builder::new()
-                .name("carnet-verbatim".into())
+                .name("zveno-verbatim".into())
                 .spawn(move || run(&finals, &requests, &shared, notify, delay))
                 .expect("thread du verbatim")
         };
@@ -225,7 +225,7 @@ fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use carnet_core::{RevisionNumber, Segment, SegmentId, SessionId, Stability, Track};
+    use zveno_core::{RevisionNumber, Segment, SegmentId, SessionId, Stability, Track};
 
     fn item(n: u64) -> Final {
         Final {

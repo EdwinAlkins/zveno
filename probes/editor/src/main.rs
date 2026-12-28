@@ -3,7 +3,7 @@
 mod auto;
 mod workload;
 
-use carnet_core::Note;
+use zveno_core::Note;
 use eframe::egui;
 use std::time::{Duration, Instant};
 use workload::Timings;

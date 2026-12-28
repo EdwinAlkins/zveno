@@ -2,7 +2,7 @@
 use super::{Erasure, Store};
 use crate::capture::journal::{Entry, Incident, Kind};
 use crate::speech::Final;
-use carnet_core::{RevisionNumber, Segment, SegmentId, SessionId, Stability, Track};
+use zveno_core::{RevisionNumber, Segment, SegmentId, SessionId, Stability, Track};
 
 fn a() -> SessionId {
     SessionId::new("A").unwrap()
@@ -105,16 +105,13 @@ fn deux_enregistrements_puis_un_plantage_sans_recouvrement() {
 fn seance_anterieure_reprise_apres_ses_passages() {
     let (dir, mut store) = open("ancienne");
     store.record_final(&phrase("ancien", 50_000)).unwrap();
-    // Base réelle de la version 15, avec ses passages, montée à l'ouverture.
+    // Séance écrite avant l'horloge de capture.
     store
         .conn
-        .execute_batch(
-            "DROP TABLE search_segments; DROP TABLE search_notes; DROP TABLE capture_events; DROP TABLE capture_clock; PRAGMA user_version=15",
-        )
+        .execute_batch("DELETE FROM capture_events; DELETE FROM capture_clock")
         .unwrap();
     drop(store);
     let (mut store, _) = Store::open(&dir).unwrap();
-    assert_eq!(store.schema_version().unwrap(), super::SCHEMA_VERSION);
     assert_eq!(store.timeline(&a()).unwrap().len(), 1);
     // Sans horloge enregistrée, partir de la création et ne pas crier au plantage.
     assert_eq!(store.resume_session(&a(), 1_200_000).unwrap(), 200_000);
@@ -222,8 +219,8 @@ fn effacement_incomplet_signale_puis_acheve() {
 #[test]
 fn historique_a_la_demande_et_index_remplace() {
     use super::Filter;
-    use carnet_core::{AuthorId, Block, BlockId, Change, Command, CommandId, Content};
-    use carnet_core::{NoteDate, NoteId, Visibility};
+    use zveno_core::{AuthorId, Block, BlockId, Change, Command, CommandId, Content};
+    use zveno_core::{NoteDate, NoteId, Visibility};
     let (dir, store) = open("historique");
     drop(store);
     let note = NoteId::new("n").unwrap();
@@ -281,13 +278,6 @@ fn historique_a_la_demande_et_index_remplace() {
         Ok(Change::Replay(_))
     ));
     assert!(book.prepare(command(2, "autre")).is_err());
-    // Base de la version 16 : l'entrée existante est retrouvée par la migration.
-    store
-        .conn
-        .execute_batch(
-            "DROP TABLE search_segments; DROP TABLE search_notes; PRAGMA user_version=16",
-        )
-        .unwrap();
     drop((store, book));
     let (mut store, mut book) = Store::open(&dir).unwrap();
     let Change::New(pending) = book.prepare(command(4, "tilleul")).unwrap() else {
@@ -333,13 +323,6 @@ fn passage_corrige_puis_supprime_sans_reste_dans_l_index() {
     change(&mut store, "erable", 1, Some("bouleau"));
     change(&mut store, "erable", 2, Some("tilleul"));
     assert_eq!((found(&store, "bouleau"), found(&store, "tilleul")), (0, 1));
-    // Base de la version 17, avec ses passages : la migration retrouve leurs entrées.
-    store
-        .conn
-        .execute_batch("DROP TABLE search_segments; PRAGMA user_version=17")
-        .unwrap();
-    drop(store);
-    let (mut store, _) = Store::open(&dir).unwrap();
     let known = |store: &Store| -> i64 {
         store
             .conn

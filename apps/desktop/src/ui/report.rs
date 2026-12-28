@@ -1,11 +1,11 @@
 //! L'écrivain détient le résultat jusqu'à l'insertion. Chaque note peut proposer
 //! une comparaison, même après redémarrage et sans moteur installé.
-use super::{Carnet, Request, theme};
+use super::{Request, Zveno, theme};
 use crate::storage::{InsertedReport, ReportError, ReportState};
-use carnet_core::{t, tf};
+use zveno_core::{t, tf};
 
 fn message(error: ReportError) -> String {
-    use carnet_application::Error;
+    use zveno_application::Error;
     match error {
         ReportError::Service(Error::Empty) => t!("Rien n’a été transcrit dans cette séance.", "Nothing was transcribed in this session.").into(),
         ReportError::Service(Error::Stale) => {
@@ -23,9 +23,9 @@ fn message(error: ReportError) -> String {
         }
     }
 }
-use carnet_core::{NoteId, RevisionNumber, SaveStatus, SessionId};
 use eframe::egui;
 use std::collections::{BTreeMap, BTreeSet};
+use zveno_core::{NoteId, RevisionNumber, SaveStatus, SessionId};
 
 #[derive(Default)]
 pub(super) struct State {
@@ -34,7 +34,7 @@ pub(super) struct State {
     errors: BTreeMap<NoteId, String>,
 }
 
-impl Carnet {
+impl Zveno {
     pub(super) fn invalidate_report(&mut self, session: &SessionId) {
         for entry in self.entries.iter().filter(|e| &e.session == session) {
             self.report.views.remove(&entry.id);
@@ -348,8 +348,8 @@ pub(super) fn proofs(
     ui: &mut egui::Ui,
     title: &str,
     lines: &[crate::storage::ReportLine],
-) -> Option<carnet_core::SegmentId> {
-    use carnet_core::report::timestamp;
+) -> Option<zveno_core::SegmentId> {
+    use zveno_core::report::timestamp;
     if lines.is_empty() {
         return None;
     }

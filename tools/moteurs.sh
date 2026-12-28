@@ -45,7 +45,7 @@ cmake=$(command -v cmake || echo "$root/target/ia-cpu/venv/bin/cmake")
 portable="-DGGML_NATIVE=OFF -DGGML_SSE42=ON -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DGGML_BMI2=ON -DGGML_AVX_VNNI=OFF -DGGML_AVX512=OFF"
 vulkan=OFF suffix="" extra="" link=""
 if [ "$kind" = vk ]; then
-    vulkan=ON suffix="-vk" extra="-DCARNET_VULKAN" link="-l:libvulkan.so.1"
+    vulkan=ON suffix="-vk" extra="-DZVENO_VULKAN" link="-l:libvulkan.so.1"
     # Le script fourni par le SDK exige bash : donner directement ses chemins.
     : "${VULKAN_SDK:=$(ls -d "$cache"/t02/vulkan-sdk/*/x86_64 | tail -1)}"
     export VULKAN_SDK PATH="$VULKAN_SDK/bin:$PATH" CMAKE_PREFIX_PATH="$VULKAN_SDK"
@@ -57,7 +57,7 @@ mkdir -p "$out"
 for engine in $engines; do
     case $engine in
         whisper) src="$cache/t02/whisper.cpp" lib=whisper code=whisper_bench.cpp prefix=WHISPER ;;
-        llama) src="$cache/s05/llama.cpp" lib=llama code=carnet_llama.cpp prefix=LLAMA ;;
+        llama) src="$cache/s05/llama.cpp" lib=llama code=zveno_llama.cpp prefix=LLAMA ;;
         *) echo "Moteur inconnu : $engine" >&2; exit 2 ;;
     esac
     b="$src/build-portable$suffix"
@@ -71,8 +71,8 @@ for engine in $engines; do
     g++ -std=c++17 -O3 -Wall -Wextra -Werror $extra -I"$src/include" -I"$src/ggml/include" \
         "$root/tools/$code" "$b/src/lib$lib.a" "$b/ggml/src/libggml.a" $vk \
         "$b/ggml/src/libggml-cpu.a" "$b/ggml/src/libggml-base.a" \
-        -fopenmp -pthread -ldl $link -o "$out/carnet-$engine$suffix.tmp"
+        -fopenmp -pthread -ldl $link -o "$out/zveno-$engine$suffix.tmp"
     # Remplacer d'un coup : un moteur en marche garde l'ancien fichier.
-    mv "$out/carnet-$engine$suffix.tmp" "$out/carnet-$engine$suffix"
-    echo "$out/carnet-$engine$suffix"
+    mv "$out/zveno-$engine$suffix.tmp" "$out/zveno-$engine$suffix"
+    echo "$out/zveno-$engine$suffix"
 done

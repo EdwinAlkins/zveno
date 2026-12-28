@@ -2,8 +2,8 @@
 //!
 //! Dans un enregistrement, tout instant sans passage ni incident est un silence. Un incident
 //! ne contient jamais de parole : une nature, une piste, un intervalle et une cause.
-use carnet_core::{SessionId, Track};
-use carnet_core::{t, tf};
+use zveno_core::{SessionId, Track};
+use zveno_core::{t, tf};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -125,7 +125,7 @@ pub(crate) fn annotate(report: &mut String, incidents: &[Incident]) {
     for incident in notable.iter().take(SHOWN) {
         section.push_str(&format!(
             "- {} · {}\n",
-            carnet_core::report::timestamp(incident.start_ms),
+            zveno_core::report::timestamp(incident.start_ms),
             incident.describe()
         ));
     }
@@ -138,7 +138,7 @@ pub(crate) fn annotate(report: &mut String, incidents: &[Incident]) {
     }
     section.push('\n');
     let at = report
-        .rfind(carnet_core::report::footer())
+        .rfind(zveno_core::report::footer())
         .unwrap_or(report.len());
     report.insert_str(at, &section);
 }
@@ -159,7 +159,7 @@ mod tests {
 
     #[test]
     fn compte_rendu_annote_avant_sa_mention_finale() {
-        let footer = carnet_core::report::FOOTER;
+        let footer = zveno_core::report::FOOTER;
         let base = format!("## Compte rendu\n\nRésumé.\n\n{footer}");
         let mut same = base.clone();
         // Fin normale et à-coup de 20 ms : rien à signaler.

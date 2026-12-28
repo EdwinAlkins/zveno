@@ -1,9 +1,9 @@
 //! Accélération matérielle des moteurs locaux : choix de l'utilisateur, avec une estimation
 //! mesurée sur ce poste pour savoir si la carte graphique aide vraiment.
-use carnet_core::{t, tf};
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
+use zveno_core::{t, tf};
 
-use super::{Carnet, theme};
+use super::{Zveno, theme};
 use crate::inference::{LocalTransport, Speed, measure_speed};
 use eframe::egui::{self, RichText};
 
@@ -122,7 +122,7 @@ pub fn verdict(speed: &Speed) -> String {
     }
 }
 
-impl Carnet {
+impl Zveno {
     pub(super) fn acceleration_settings(&mut self, ui: &mut egui::Ui) {
         theme::section(ui, t!("Synthèse locale", "Local summaries"), "");
         if !self.model_setup(ui) {

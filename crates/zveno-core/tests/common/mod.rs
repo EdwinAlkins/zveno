@@ -1,12 +1,12 @@
 //! Monde fictif du cas PDF partagé par les tests de preuves et de synthèse.
 #![allow(dead_code)]
 
-use carnet_core::{
+use serde_json::Value;
+use zveno_core::{
     AuthorId, Block, BlockId, Command, CommandId, Content, Evidence, NoteDate, NoteId, Notebook,
     RevisionNumber, Segment, SegmentId, SessionId, SourceRef, Stability, Track, Transcript,
     Visibility,
 };
-use serde_json::Value;
 
 pub const CASE: &str = include_str!("../../../../docs/cas/pdf.json");
 

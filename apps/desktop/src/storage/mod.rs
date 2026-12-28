@@ -3,7 +3,7 @@
 //! Le cœur décide, ce module écrit. Une révision n'est publiée dans le carnet en mémoire
 //! qu'après validation de sa transaction.
 
-use carnet_core::{t, tf};
+use zveno_core::{t, tf};
 mod backup;
 mod derived;
 mod erasure;
@@ -44,38 +44,18 @@ use std::io;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 
-use carnet_core::{
+use rusqlite::{Connection, ErrorCode, OptionalExtension, Transaction, params};
+use zveno_core::{
     AuthorId, Block, BlockId, Command, CommandId, Content, NoteDate, NoteError, NoteId, Notebook,
     Pending, ProjectId, Revision, RevisionNumber, SessionId, Visibility,
 };
-use rusqlite::{Connection, ErrorCode, OptionalExtension, Transaction, params};
 
-const DATABASE: &str = "carnet.sqlite3";
+const DATABASE: &str = "zveno.sqlite3";
 
-/// Une entrée par version du schéma, jamais modifiée après publication.
-const MIGRATIONS: &[&str] = &[
-    include_str!("migrations/001_notes.sql"),
-    include_str!("migrations/002_verbatim_preuves.sql"),
-    include_str!("migrations/003_recherche.sql"),
-    include_str!("migrations/004_intervalles.sql"),
-    include_str!("migrations/005_passages.sql"),
-    include_str!("migrations/006_relecture.sql"),
-    include_str!("migrations/007_gabarits.sql"),
-    include_str!("migrations/008_synthese.sql"),
-    include_str!("migrations/009_voie_distante.sql"),
-    include_str!("migrations/010_preferences.sql"),
-    include_str!("migrations/011_reunions.sql"),
-    include_str!("migrations/012_tokens.sql"),
-    include_str!("migrations/013_reports.sql"),
-    include_str!("migrations/014_capture.sql"),
-    include_str!("migrations/015_report_links.sql"),
-    include_str!("migrations/016_chronologie.sql"),
-    include_str!("migrations/017_index_notes.sql"),
-    include_str!("migrations/018_index_passages.sql"),
-];
-
-/// Version du schéma après toutes les migrations.
-pub const SCHEMA_VERSION: u32 = MIGRATIONS.len() as u32;
+/// Schéma complet, écrit d'un coup dans une base neuve.
+const SCHEMA: &str = include_str!("schema.sql");
+/// Un changement du schéma prend le numéro suivant, avec sa montée de version.
+pub const SCHEMA_VERSION: u32 = 18;
 
 #[derive(Debug)]
 pub enum StoreError {
@@ -91,7 +71,7 @@ pub enum StoreError {
     RestorePending(Box<StoreError>),
     /// Base écrite par une version plus récente de l'application.
     NewerSchema(u32),
-    /// Base à mettre à niveau par le carnet : un accès en lecture seule ne peut pas la migrer.
+    /// Base plus ancienne que le schéma pris en charge.
     OlderSchema(u32),
     /// Disque ou quota plein : rien n'a été écrit, l'écriture peut être reprise.
     Full,
@@ -115,7 +95,7 @@ impl StoreError {
             Self::CheckpointBusy => "base_occupee",
             Self::RestorePending(_) => "restauration_a_verifier",
             Self::NewerSchema(_) => "base_plus_recente",
-            Self::OlderSchema(_) => "base_a_mettre_a_niveau",
+            Self::OlderSchema(_) => "base_trop_ancienne",
             Self::Full => "disque_plein",
             Self::Erased => "seance_effacee",
             Self::StalePassage => "passage_perime",
@@ -184,12 +164,12 @@ impl std::fmt::Display for StoreError {
                     )
                 )
             }
-            StoreError::OlderSchema(_) => write!(
+            StoreError::OlderSchema(version) => write!(
                 f,
                 "{}",
-                t!(
-                    "base à mettre à niveau, ouvrez Zveno une fois",
-                    "database needs an upgrade, open Zveno once"
+                tf!(
+                    "base trop ancienne (schéma {version})",
+                    "database is too old (schema {version})"
                 )
             ),
             StoreError::Full => write!(
@@ -320,7 +300,7 @@ impl Store {
         private_dir(dir).map(drop)
     }
 
-    /// Crée au besoin le répertoire (0700) et la base (0600), applique les migrations
+    /// Crée au besoin le répertoire (0700) et la base (0600), écrit le schéma d'une base neuve
     /// puis reconstruit le carnet en revérifiant chaque révision.
     pub fn open(dir: &Path) -> Result<(Store, Notebook), StoreError> {
         let directory = private_dir(dir)?;
@@ -372,7 +352,7 @@ impl Store {
             "PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 2000;
              PRAGMA secure_delete = ON;",
         )?;
-        migrate(&mut conn)?;
+        prepare_schema(&mut conn)?;
         // Un effacement resté dans le journal, faute d'accès exclusif, s'achève ici.
         truncate_journal(&conn);
         conn.execute(
@@ -611,18 +591,25 @@ fn preference(conn: &Connection, key: &str) -> Result<Option<String>, StoreError
         .optional()?)
 }
 
-fn migrate(conn: &mut Connection) -> Result<(), StoreError> {
+/// Crée le schéma d'une base neuve. Une autre version est refusée sans rien écrire.
+fn prepare_schema(conn: &mut Connection) -> Result<(), StoreError> {
     let version: u32 = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
-    if version as usize > MIGRATIONS.len() {
-        return Err(StoreError::NewerSchema(version));
-    }
-    for (index, sql) in MIGRATIONS.iter().enumerate().skip(version as usize) {
+    if version == 0 {
         let tx = conn.transaction()?;
-        tx.execute_batch(sql)?;
-        tx.execute_batch(&format!("PRAGMA user_version = {}", index + 1))?;
+        tx.execute_batch(SCHEMA)?;
+        tx.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         tx.commit()?;
+        return Ok(());
     }
-    Ok(())
+    check_version(version)
+}
+
+fn check_version(version: u32) -> Result<(), StoreError> {
+    match version.cmp(&SCHEMA_VERSION) {
+        std::cmp::Ordering::Less => Err(StoreError::OlderSchema(version)),
+        std::cmp::Ordering::Equal => Ok(()),
+        std::cmp::Ordering::Greater => Err(StoreError::NewerSchema(version)),
+    }
 }
 
 fn insert_revision(
@@ -672,7 +659,7 @@ fn insert_revision(
 /// ouverte : une restauration exige l'accès exclusif à la base.
 struct Archive(PathBuf);
 
-impl carnet_core::History for Archive {
+impl zveno_core::History for Archive {
     fn revision(&self, note: &NoteId, number: RevisionNumber) -> Option<Revision> {
         let conn = Connection::open_with_flags(
             &self.0,

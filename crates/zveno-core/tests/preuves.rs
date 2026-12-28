@@ -1,10 +1,10 @@
 //! R01 · propositions et preuves versionnées, rejouées sur le cas PDF fictif.
 
-use carnet_core::{
+use serde_json::Value;
+use zveno_core::{
     Decision, EvidenceError, Kind, NoteId, Proposal, ProposalId, Resolved, Resolver, Review,
     Segment, SegmentId, SessionId, Stability, Track, TranscriptError, citing,
 };
-use serde_json::Value;
 
 mod common;
 
@@ -243,7 +243,7 @@ fn revue_explicite_et_unique_sans_toucher_aux_notes() {
 
 #[test]
 fn s45_corrige_pendant_la_generation_invalide_deux_faits_et_preserve_s46() {
-    use carnet_core::Inspection;
+    use zveno_core::Inspection;
     let mut w = world();
     let pending = proposals(&w.input);
     let id = SegmentId::new("S45").unwrap();
@@ -278,7 +278,7 @@ fn s45_corrige_pendant_la_generation_invalide_deux_faits_et_preserve_s46() {
 
 #[test]
 fn decouper_fusionner_ou_rendre_prive_un_bloc_n_attribue_pas_sa_preuve_a_un_voisin() {
-    use carnet_core::{AuthorId, BlockId, Command, CommandId, Inspection, Visibility};
+    use zveno_core::{AuthorId, BlockId, Command, CommandId, Inspection, Visibility};
     for scenario in ["voisin", "coupe", "fusion", "prive"] {
         let mut w = world();
         let pending = proposals(&w.input).remove(0);
@@ -320,7 +320,7 @@ fn decouper_fusionner_ou_rendre_prive_un_bloc_n_attribue_pas_sa_preuve_a_un_vois
 
 #[test]
 fn trois_plans_independants_sans_divulguer_les_titres_prives() {
-    use carnet_core::{Block, BlockId, Visibility, templates::Template};
+    use zveno_core::{Block, BlockId, Visibility, templates::Template};
     let w = world();
     let resolver = Resolver::new(&w.notebook, [&w.pdf]);
     let facts = proposals(&w.input);
@@ -383,7 +383,7 @@ fn trois_plans_independants_sans_divulguer_les_titres_prives() {
 
 #[test]
 fn risques_et_motivations_sont_explicitement_cites() {
-    use carnet_core::templates::Template;
+    use zveno_core::templates::Template;
     let mut w = world();
     let mut items = vec![];
     for (id, text) in [
@@ -426,7 +426,7 @@ fn mail_de_suivi_avec_les_seuls_ajouts_acceptes() {
     let n3 = NoteId::new("N3").unwrap();
     let revision = w.notebook.current(&n3).unwrap();
     let date = w.notebook.date(&n3).unwrap();
-    let mail = carnet_core::export::follow_up(revision, date, &items);
+    let mail = zveno_core::export::follow_up(revision, date, &items);
     assert!(mail.starts_with("Objet : Suivi · "));
     assert!(mail.contains("\nDécisions\n- Conserver le sondage\n"));
     assert!(mail.contains("\nActions\n- Préparer un jeu d’un million de lignes (moi)\n"));
@@ -438,6 +438,6 @@ fn mail_de_suivi_avec_les_seuls_ajouts_acceptes() {
             assert!(!mail.contains(block.text.trim()));
         }
     }
-    let none = carnet_core::export::follow_up(revision, date, &[]);
+    let none = zveno_core::export::follow_up(revision, date, &[]);
     assert!(none.contains("Aucune décision ni action n'a été retenue."));
 }

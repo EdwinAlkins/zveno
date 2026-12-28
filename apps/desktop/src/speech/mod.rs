@@ -1,5 +1,5 @@
 //! T03 · Un découpeur par piste et par ouverture. Le décodage reste local.
-use carnet_core::t;
+use zveno_core::t;
 mod engine;
 pub use engine::{Config, Decoder, Whisper, development_target, measure_speed, program_available};
 
@@ -7,7 +7,7 @@ use std::sync::Mutex;
 use std::time::Instant;
 
 use crate::capture::pcm::{Block, FRAMES, PERIOD, RATE};
-use carnet_core::{RevisionNumber, Segment, SegmentId, SessionId, Stability, Track};
+use zveno_core::{RevisionNumber, Segment, SegmentId, SessionId, Stability, Track};
 
 /// En blocs de 20 ms. Le filtre avant la file et le découpeur partagent les mêmes bornes.
 pub(crate) const LEAD_BLOCKS: usize = 15;

@@ -1,21 +1,21 @@
-//! Carnet Linux. Options :
+//! Zveno. Options :
 //! - `--dossier CHEMIN` : base dans ce dossier privé au lieu du dossier de données habituel ;
 //! - `--nouvelle` : ouvre directement une nouvelle note (commande locale, F01) ;
 //! - `--agenda` : ouvre directement la vue calendrier de l'agenda (B06) ;
 //! - `--f01` : mesure automatique du premier caractère à froid puis à chaud, puis fermeture.
 //!   À n'utiliser qu'avec `--dossier` sur un dossier jetable.
 //!
-//! L'icône de la barre du haut (B01) démarre si le bureau l'accepte. `CARNET_ICONE=0` la coupe.
+//! L'icône de la barre du haut (B01) démarre si le bureau l'accepte. `ZVENO_ICONE=0` la coupe.
 
-use carnet_core::lang::{self, Lang};
-use carnet_core::{t, tf};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
+use zveno_core::lang::{self, Lang};
+use zveno_core::{t, tf};
 
 use eframe::egui;
 use zveno::storage::Store;
 use zveno::tray::Tray;
-use zveno::ui::Carnet;
+use zveno::ui::Zveno;
 
 #[derive(Default)]
 struct F01 {
@@ -26,7 +26,7 @@ struct F01 {
 }
 
 struct App {
-    carnet: Carnet,
+    zveno: Zveno,
     /// B01 · Icône de la barre du haut, absente si le bureau ne l'accepte pas.
     tray: Option<Tray>,
     /// A05 · Essai automatisé (`--essai-a05`).
@@ -67,41 +67,40 @@ impl eframe::App for App {
     fn logic(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         if let Some(instance) = &self.instance {
             for wake in instance.shown.try_iter().collect::<Vec<_>>() {
-                self.carnet
-                    .tray_command(zveno::tray::TrayCommand::Open, ctx);
+                self.zveno.tray_command(zveno::tray::TrayCommand::Open, ctx);
                 if wake == zveno::instance::Wake::Palette {
-                    self.carnet.open_command_bar();
+                    self.zveno.open_command_bar();
                 }
             }
         }
         if let Some(tray) = &self.tray {
             while let Ok(command) = tray.commands.try_recv() {
-                self.carnet.tray_command(command, ctx);
+                self.zveno.tray_command(command, ctx);
             }
-            tray.publish(self.carnet.tray_state());
+            tray.publish(self.zveno.tray_state());
         }
         // T05 · Sous Wayland, une fenêtre recouverte ne se dit pas invisible (`visible()` vaut
         // `None`) et `ui` n'est plus appelée : fin de réunion, alertes et rappels passent ici.
         if ctx.input(|i| i.viewport().visible()) != Some(true) {
-            self.carnet.background(ctx);
+            self.zveno.background(ctx);
         }
         if let Some(trial) = &mut self.trial
             && !trial.done()
-            && self.carnet.drive_trial(trial, ctx)
+            && self.zveno.drive_trial(trial, ctx)
         {
-            self.carnet.quit();
+            self.zveno.quit();
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         }
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
-        self.carnet.frame(ui);
+        self.zveno.frame(ui);
         let Some(f01) = &mut self.f01 else { return };
-        let text = self.carnet.text().unwrap_or_default().to_owned();
+        let text = self.zveno.text().unwrap_or_default().to_owned();
         match f01.step {
             0 => {
-                self.carnet.show_preview = true;
-                self.carnet.new_note();
+                self.zveno.show_preview = true;
+                self.zveno.new_note();
                 f01.step = 1;
             }
             1 | 4 if text.is_empty() => {}
@@ -109,7 +108,7 @@ impl eframe::App for App {
                 f01.cold = Some(self.launch.elapsed());
                 f01.step = 2;
             }
-            2 if self.carnet.first_save.is_some() => f01.step = 3,
+            2 if self.zveno.first_save.is_some() => f01.step = 3,
             3 => f01.step = 4,
             4 => {
                 f01.warm = f01.since.map(|t| t.elapsed());
@@ -121,7 +120,7 @@ impl eframe::App for App {
                     "F01 · froid {:.0} ms (lancement → premier caractère affiché) · chaud {:.1} ms (Ctrl+N → premier caractère) · {} notes",
                     ms(f01.cold),
                     ms(f01.warm),
-                    self.carnet.entries().len()
+                    self.zveno.entries().len()
                 );
                 f01.step = 6;
                 ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
@@ -134,7 +133,7 @@ impl eframe::App for App {
     }
 
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {
-        self.carnet.shutdown();
+        self.zveno.shutdown();
         zveno::log::stopped();
     }
 }
@@ -200,26 +199,6 @@ fn main() -> eframe::Result {
         );
         std::process::exit(1);
     };
-    // Notes créées sous l'ancien nom, seulement dans l'emplacement habituel.
-    if default_dir {
-        match zveno::former_name::adopt_data(&dir) {
-            Ok(true) => eprintln!(
-                "{}",
-                tf!("Notes reprises dans {}", "Notes moved to {}", dir.display())
-            ),
-            Ok(false) => {}
-            Err(err) => {
-                eprintln!(
-                    "{}",
-                    tf!(
-                        "Reprise des notes d'edwin-granola impossible : {err}. Quittez l'ancienne application, puis relancez Zveno.",
-                        "Could not take over the edwin-granola notes: {err}. Quit the old application, then start Zveno again."
-                    )
-                );
-                std::process::exit(1);
-            }
-        }
-    }
     // D-Bus permet de réafficher le carnet. Store::open garantit l'exclusivité même sans bus.
     let repaint: std::sync::Arc<std::sync::OnceLock<egui::Context>> = Default::default();
     let instance = if f01 {
@@ -316,8 +295,8 @@ fn main() -> eframe::Result {
             )
         );
     }
-    // E01 · thème du système, ou imposé par CARNET_THEME=clair|sombre (captures, essais).
-    let forced = match std::env::var("CARNET_THEME").as_deref() {
+    // E01 · thème du système, ou imposé par ZVENO_THEME=clair|sombre (captures, essais).
+    let forced = match std::env::var("ZVENO_THEME").as_deref() {
         Ok("clair") => Some(egui::Theme::Light),
         Ok("sombre") => Some(egui::Theme::Dark),
         _ => None,
@@ -338,22 +317,22 @@ fn main() -> eframe::Result {
             zveno::ui::theme::install(&cc.egui_ctx, forced);
             let _ = repaint.set(cc.egui_ctx.clone());
             let ctx = cc.egui_ctx.clone();
-            let mut carnet = Carnet::new(store, book, move || ctx.request_repaint());
-            // CARNET_ICONE=0 désactive l'icône (captures d'écran, essais).
-            let tray = (std::env::var("CARNET_ICONE").as_deref() != Ok("0") && !f01)
+            let mut zveno = Zveno::new(store, book, move || ctx.request_repaint());
+            // ZVENO_ICONE=0 désactive l'icône (captures d'écran, essais).
+            let tray = (std::env::var("ZVENO_ICONE").as_deref() != Ok("0") && !f01)
                 .then(|| {
                     let ctx = cc.egui_ctx.clone();
                     Tray::start(move || ctx.request_repaint())
                 })
                 .flatten();
             // S05 · moteur et modèle de synthèse trouvés sans variable d'environnement.
-            carnet.attach_data_dir(data_dir.clone());
+            zveno.attach_data_dir(data_dir.clone());
             // B02 · agenda lu par le lien iCal secret rangé au trousseau, sinon par la copie
             // d'un export importé (adresse secrète désactivée par l'organisation).
             if !f01 {
                 let ctx = cc.egui_ctx.clone();
                 let file = zveno::agenda_file::path(&data_dir);
-                carnet.attach_agenda(zveno::agenda::Watcher::start(
+                zveno.attach_agenda(zveno::agenda::Watcher::start(
                     move || {
                         use zveno::agenda::Source;
                         use zveno::inference::{KeyringSecrets, SecretStore};
@@ -371,7 +350,7 @@ fn main() -> eframe::Result {
                 ));
                 // B05 · proposer une note quand une autre application ouvre le micro.
                 let ctx = cc.egui_ctx.clone();
-                carnet.attach_visio(zveno::capture::meeting_apps::Watcher::start(move || {
+                zveno.attach_visio(zveno::capture::meeting_apps::Watcher::start(move || {
                     ctx.request_repaint()
                 }));
             }
@@ -385,18 +364,18 @@ fn main() -> eframe::Result {
                 );
             }
             if new_note && !f01 {
-                carnet.new_note();
+                zveno.new_note();
             }
             if palette && !f01 {
-                carnet.open_command_bar();
+                zveno.open_command_bar();
             }
             if calendar && !f01 {
-                carnet.show_calendar();
+                zveno.show_calendar();
             }
-            carnet.keep_in_background = tray.is_some() && zveno::tray::can_hide_window();
+            zveno.keep_in_background = tray.is_some() && zveno::tray::can_hide_window();
             // B01 · Lancé à l'ouverture de session : fenêtre masquée, seulement si l'icône
             // existe pour la rouvrir.
-            if hidden && carnet.keep_in_background && !f01 {
+            if hidden && zveno.keep_in_background && !f01 {
                 cc.egui_ctx
                     .send_viewport_cmd(egui::ViewportCommand::Visible(false));
             }
@@ -407,9 +386,9 @@ fn main() -> eframe::Result {
                     ("icone", tray.is_some().into()),
                 ],
             );
-            carnet.custom_window = zveno::ui::window::custom() && !f01;
+            zveno.custom_window = zveno::ui::window::custom() && !f01;
             Ok(Box::new(App {
-                carnet,
+                zveno,
                 tray,
                 trial: trial_dir.map(zveno::ui::trial::Trial::new),
                 instance,

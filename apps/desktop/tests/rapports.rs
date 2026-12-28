@@ -1,13 +1,13 @@
 //! C06 et C07. Le modèle est un script local sans accès à un périphérique.
 mod common;
-use carnet_core::{NoteId, RevisionNumber};
 use common::*;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 use zveno::inference::{LocalConfig, LocalTransport};
 use zveno::storage::{Ack, Acks, ChangePassage, Erasure, ReportState, Request, Saver, Store};
-use zveno::ui::Carnet;
+use zveno::ui::Zveno;
+use zveno_core::{NoteId, RevisionNumber};
 
 fn note(id: &str) -> NoteId {
     NoteId::new(format!("note-{id}")).unwrap()
@@ -126,11 +126,11 @@ fn trois_generations_correction_export_et_redemarrage() {
     let (_, book) = Store::open(&dir).unwrap();
     let rev = book.current(&note("A")).unwrap();
     assert_eq!(rev.content().blocks[0].text, human);
-    let export = carnet_core::export::document(
+    let export = zveno_core::export::document(
         rev,
         book.date(&note("A")).unwrap(),
         &[],
-        carnet_core::export::Choice {
+        zveno_core::export::Choice {
             include_private: true,
             follow_up: false,
         },
@@ -151,7 +151,7 @@ fn deux_notes_recuperees_une_seule_fois_sans_moteur() {
     drop(saver);
     for _ in 0..2 {
         let (store, book) = Store::open(&dir).unwrap();
-        let mut ui = Carnet::new(store, book, || {});
+        let mut ui = Zveno::new(store, book, || {});
         ui.open(&note("B"));
         ui.tick(std::time::Instant::now());
         let (_, book) = ui.shutdown().unwrap();
@@ -227,7 +227,7 @@ fn erreur_sqlite_a_l_insertion_puis_reprise() {
     let (saver, acks) = open(&dir);
     start(&saver, &acks, "A", engine(&dir, GOOD));
     let (generation, expected, _) = ready(&acks);
-    let db = rusqlite::Connection::open(dir.join("carnet.sqlite3")).unwrap();
+    let db = rusqlite::Connection::open(dir.join("zveno.sqlite3")).unwrap();
     db.execute_batch(
         "CREATE TRIGGER panne BEFORE INSERT ON revisions BEGIN SELECT RAISE(ABORT,'fictif'); END;",
     )
@@ -247,7 +247,7 @@ fn erreur_sqlite_a_l_insertion_puis_reprise() {
     db.execute_batch("DROP TRIGGER panne").unwrap();
     drop((db, saver));
     let (store, book) = Store::open(&dir).unwrap();
-    let mut ui = Carnet::new(store, book, || {});
+    let mut ui = Zveno::new(store, book, || {});
     ui.tick(std::time::Instant::now());
     let (_, book) = ui.shutdown().unwrap();
     assert_eq!(book.current(&note("A")).unwrap().number().get(), 3);
@@ -274,7 +274,7 @@ fn panne_moteur_ou_fermeture_signalee_sans_relance() {
         drop(saver);
         let (store, book) = Store::open(&dir).unwrap();
         drop((book, store));
-        let db = rusqlite::Connection::open(dir.join("carnet.sqlite3")).unwrap();
+        let db = rusqlite::Connection::open(dir.join("zveno.sqlite3")).unwrap();
         let state: String = db
             .query_row("SELECT state FROM report_jobs", [], |row| row.get(0))
             .unwrap();
@@ -284,7 +284,7 @@ fn panne_moteur_ou_fermeture_signalee_sans_relance() {
 
 #[test]
 fn quinze_actions_et_deux_decisions() {
-    use carnet_core::SegmentId;
+    use zveno_core::SegmentId;
     let dir = scratch("c17", "quinze");
     populate(&dir, &["A"]);
     let (mut store, book) = Store::open(&dir).unwrap();
@@ -356,7 +356,7 @@ done
     let (store, book) = Store::open(&dir).unwrap();
     let page = store.review_page(&book, &note("A")).unwrap();
     assert_eq!(page.report.len(), 17);
-    let mut ui = Carnet::new(store, book, || {});
+    let mut ui = Zveno::new(store, book, || {});
     ui.open(&note("A"));
     for (line, statement) in page.report.iter().zip(&statements) {
         assert!(line.label.starts_with(statement));
@@ -426,8 +426,8 @@ done
 }
 
 /// Note avec un compte rendu de trois actions, ouverte dans l'interface.
-fn actions_notebook(name: &str) -> (Carnet, eframe::egui::Context) {
-    use carnet_core::{SegmentId, Track};
+fn actions_notebook(name: &str) -> (Zveno, eframe::egui::Context) {
+    use zveno_core::{SegmentId, Track};
     let dir = scratch("e03", name);
     populate(&dir, &["A"]);
     let (mut store, book) = Store::open(&dir).unwrap();
@@ -459,7 +459,7 @@ fn actions_notebook(name: &str) -> (Carnet, eframe::egui::Context) {
     ready(&acks);
     drop(saver);
     let (store, book) = Store::open(&dir).unwrap();
-    let mut ui = Carnet::new(store, book, || {});
+    let mut ui = Zveno::new(store, book, || {});
     ui.open(&note("A"));
     let ctx = eframe::egui::Context::default();
     until(&mut ui, &ctx, |ui, _| {
@@ -470,9 +470,9 @@ fn actions_notebook(name: &str) -> (Carnet, eframe::egui::Context) {
 
 /// Dessine jusqu'à l'état attendu et rend les textes affichés.
 fn until(
-    ui: &mut Carnet,
+    ui: &mut Zveno,
     ctx: &eframe::egui::Context,
-    done: impl Fn(&Carnet, &str) -> bool,
+    done: impl Fn(&Zveno, &str) -> bool,
 ) -> String {
     let start = std::time::Instant::now();
     loop {
@@ -500,7 +500,7 @@ fn actions_confirmees_une_par_une_avec_leurs_sources() {
     let card = until(&mut ui, &ctx, |_, t| t.contains("il faut finir le sprint"));
     assert!(card.contains("Action 1 sur 3") && card.contains("01:00 · Moi"));
     ui.answer_action(Answer::Confirm);
-    let day = carnet_core::actions::iso(carnet_core::actions::from_iso("2026-12-18").unwrap());
+    let day = zveno_core::actions::iso(zveno_core::actions::from_iso("2026-12-18").unwrap());
     let text = ui.text().unwrap().to_owned();
     assert!(
         text.contains(&format!(
@@ -531,7 +531,7 @@ fn actions_confirmees_une_par_une_avec_leurs_sources() {
 
     let (_, book) = ui.shutdown().unwrap();
     let rev = book.current(&note("A")).unwrap();
-    let mail = carnet_core::export::follow_up(rev, book.date(&note("A")).unwrap(), &[]);
+    let mail = zveno_core::export::follow_up(rev, book.date(&note("A")).unwrap(), &[]);
     assert!(mail.contains("- Ajouter des artefacts dans les PR. (Jason, 2027-01-15)"));
     // Une action encore en question ne part pas, ni le reste de la note.
     assert!(

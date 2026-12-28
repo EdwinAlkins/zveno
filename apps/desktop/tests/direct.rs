@@ -1,7 +1,6 @@
 //! L03 · Propositions au fil d'une réunion fictive, sans micro. Le moteur est un double, sauf
 //! l'essai ignoré qui demande le vrai modèle local.
 mod common;
-use carnet_core::{Notebook, RevisionNumber, Segment, SegmentId, Stability, Track};
 use common::*;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -9,6 +8,7 @@ use zveno::inference::{
     LOCAL_DESTINATION, Simulation, SynthesisRequest, Transport, TransportError,
 };
 use zveno::storage::{LiveStage, LiveState, Store};
+use zveno_core::{Notebook, RevisionNumber, Segment, SegmentId, Stability, Track};
 
 /// Cite la première ligne qui contient « on garde », avec le texte prévu.
 #[derive(Default)]
@@ -163,8 +163,8 @@ fn seance_ouverte_fermee_a_la_voie_distante() {
     );
     assert!(refused.is_err());
     // Même en contournant la cadence, un aperçu distant refuse une réunion en cours.
-    let mut selection = carnet_core::synthesis::Selection::new(sid("A"), false);
-    let source = carnet_core::SourceRef::Segment {
+    let mut selection = zveno_core::synthesis::Selection::new(sid("A"), false);
+    let source = zveno_core::SourceRef::Segment {
         segment: SegmentId::new("p0001").unwrap(),
         revision: RevisionNumber::FIRST,
     };
@@ -175,7 +175,7 @@ fn seance_ouverte_fermee_a_la_voie_distante() {
     assert!(engine.bodies.lock().unwrap().is_empty());
 }
 
-/// `CARNET_LLAMA`, `CARNET_LLAMA_MODELE` · délai et justesse avec le vrai modèle.
+/// `ZVENO_LLAMA`, `ZVENO_LLAMA_MODELE` · délai et justesse avec le vrai modèle.
 #[test]
 #[ignore = "modèle local requis"]
 fn reunion_fictive_avec_le_vrai_moteur() {

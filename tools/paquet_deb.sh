@@ -1,7 +1,7 @@
 #!/bin/sh
 # V01 · Paquet .deb de Zveno (format choisi par le porteur le 19 décembre 2026).
 # Construit target/deb/zveno_VERSION_amd64.deb à partir des binaires déjà compilés :
-# carnet (cargo --release), carnet-whisper et carnet-llama (voir le README). Les modèles ne
+# carnet (cargo --release), zveno-whisper et zveno-llama (voir le README). Les modèles ne
 # sont pas livrés : l'utilisateur les installe explicitement dans son dossier de données.
 # Usage : sh tools/paquet_deb.sh
 set -eu
@@ -9,12 +9,12 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' "$root/apps/desktop/Cargo.toml" | head -1)
 stage="$root/target/deb/stage"
 out="$root/target/deb/zveno_${version}_amd64.deb"
-for bin in target/release/zveno target/carnet-whisper target/carnet-llama; do
+for bin in target/release/zveno target/zveno-whisper target/zveno-llama; do
     [ -x "$root/$bin" ] || { echo "Binaire absent : $bin" >&2; exit 1; }
 done
 # Un moteur compilé pour le seul processeur de ce poste s'arrêterait net ailleurs.
-for bin in "$root"/target/carnet-whisper "$root"/target/carnet-llama \
-    "$root"/target/carnet-whisper-vk "$root"/target/carnet-llama-vk; do
+for bin in "$root"/target/zveno-whisper "$root"/target/zveno-llama \
+    "$root"/target/zveno-whisper-vk "$root"/target/zveno-llama-vk; do
     [ -x "$bin" ] || continue
     if objdump -d "$bin" | grep -qE 'vpdpbusd|vpdpwssd|%zmm'; then
         echo "Moteur non portable : $bin. Le recompiler avec tools/moteurs.sh" >&2
@@ -26,10 +26,10 @@ lib="$stage/usr/lib/zveno"
 mkdir -p "$lib" "$stage/usr/bin" "$stage/usr/share/applications" \
     "$stage/usr/share/icons/hicolor/scalable/apps" "$stage/usr/share/doc/zveno" "$stage/DEBIAN"
 install -m 755 "$root/target/release/zveno" "$lib/zveno"
-install -m 755 "$root/target/carnet-whisper" "$lib/carnet-whisper"
-[ -x "$root/target/carnet-whisper-vk" ] && install -m 755 "$root/target/carnet-whisper-vk" "$lib/carnet-whisper-vk"
-install -m 755 "$root/target/carnet-llama" "$lib/carnet-llama"
-[ -x "$root/target/carnet-llama-vk" ] && install -m 755 "$root/target/carnet-llama-vk" "$lib/carnet-llama-vk"
+install -m 755 "$root/target/zveno-whisper" "$lib/zveno-whisper"
+[ -x "$root/target/zveno-whisper-vk" ] && install -m 755 "$root/target/zveno-whisper-vk" "$lib/zveno-whisper-vk"
+install -m 755 "$root/target/zveno-llama" "$lib/zveno-llama"
+[ -x "$root/target/zveno-llama-vk" ] && install -m 755 "$root/target/zveno-llama-vk" "$lib/zveno-llama-vk"
 strip --strip-unneeded "$lib"/* 2>/dev/null || true
 install -m 755 "$root/packaging/deb/zveno" "$stage/usr/bin/zveno"
 install -m 644 "$root/packaging/deb/zveno.desktop" "$stage/usr/share/applications/zveno.desktop"

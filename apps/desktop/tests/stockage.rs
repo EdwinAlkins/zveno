@@ -8,12 +8,12 @@ use std::path::PathBuf;
 use std::process::{Command as Process, Stdio};
 use std::time::{Duration, Instant};
 
-use carnet_core::{
+use common::{apply, content};
+use zveno::storage::{Ack, Request, SCHEMA_VERSION, Saver, SendError, Store, StoreError};
+use zveno_core::{
     AuthorId, Command, CommandId, Draft, NoteDate, NoteId, Notebook, RevisionNumber, SaveStatus,
     SessionId,
 };
-use common::{apply, content};
-use zveno::storage::{Ack, Filter, Request, SCHEMA_VERSION, Saver, SendError, Store, StoreError};
 
 fn scratch(name: &str) -> PathBuf {
     common::scratch("n02", name)
@@ -51,7 +51,7 @@ fn text(book: &Notebook, note: &str) -> String {
 }
 
 #[test]
-fn base_neuve_privee_puis_reouverture_sans_rejouer_la_migration() {
+fn base_neuve_privee_puis_reouverture_sans_rejouer_le_schema() {
     let dir = scratch("neuve");
 
     let (store, book) = Store::open(&dir).unwrap();
@@ -62,7 +62,7 @@ fn base_neuve_privee_puis_reouverture_sans_rejouer_la_migration() {
     );
     let mode = |path: PathBuf| std::fs::metadata(path).unwrap().permissions().mode() & 0o777;
     assert_eq!(mode(dir.clone()), 0o700);
-    assert_eq!(mode(dir.join("carnet.sqlite3")), 0o600);
+    assert_eq!(mode(dir.join("zveno.sqlite3")), 0o600);
     drop(store);
 
     let (store, _) = Store::open(&dir).unwrap();
@@ -107,7 +107,7 @@ fn un_seul_ecrivain_par_dossier_sans_bus() {
 fn une_base_d_une_version_future_ou_un_repertoire_partage_sont_refuses() {
     let dir = scratch("futur");
     drop(Store::open(&dir).unwrap());
-    let conn = rusqlite::Connection::open(dir.join("carnet.sqlite3")).unwrap();
+    let conn = rusqlite::Connection::open(dir.join("zveno.sqlite3")).unwrap();
     conn.execute_batch("PRAGMA user_version = 99").unwrap();
     drop(conn);
     assert!(matches!(
@@ -125,7 +125,7 @@ fn une_base_d_une_version_future_ou_un_repertoire_partage_sont_refuses() {
         Err(StoreError::InsecureDirectory(_))
     ));
     assert_eq!(std::fs::read_to_string(probe).unwrap(), "témoin");
-    assert!(!shared.join("carnet.sqlite3").exists());
+    assert!(!shared.join("zveno.sqlite3").exists());
 }
 
 #[test]
@@ -293,7 +293,7 @@ fn accuses_reels_du_thread_d_ecriture_sans_regression_du_champ() {
 #[test]
 #[ignore]
 fn latence_d_un_brouillon_derriere_un_lot() {
-    use carnet_core::{Segment, SegmentId, Stability, Track};
+    use zveno_core::{Segment, SegmentId, Stability, Track};
     let dir = scratch("latence-lot");
     let (store, book) = Store::open(&dir).unwrap();
     let (saver, acks) = Saver::spawn(store, book, || {});
@@ -581,41 +581,22 @@ fn file_pleine_signalee_sans_bloquer_et_brouillon_conserve() {
 }
 
 #[test]
-fn une_base_en_version_1_avec_des_notes_monte_en_version_2() {
-    let dir = scratch("migration-v1");
-    std::fs::create_dir(&dir).unwrap();
-    std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700)).unwrap();
-    let conn = rusqlite::Connection::open(dir.join("carnet.sqlite3")).unwrap();
-    std::fs::set_permissions(
-        dir.join("carnet.sqlite3"),
-        std::fs::Permissions::from_mode(0o600),
-    )
-    .unwrap();
-    conn.execute_batch(include_str!("../src/storage/migrations/001_notes.sql"))
-        .unwrap();
-    conn.execute_batch(
-        "PRAGMA user_version = 1;
-         INSERT INTO sessions VALUES ('seance-1', 1797529200000, NULL);
-         INSERT INTO notes VALUES ('note-a', 'seance-1', 1797529200000, 60, 'Europe/Paris');
-         INSERT INTO revisions VALUES ('note-a', 1, NULL, 'moi', 'c-a', 'Point PDF', NULL);
-         INSERT INTO blocks VALUES ('note-a', 1, 0, 'b1', 'Écrit en v1', 'shareable');",
-    )
-    .unwrap();
-    drop(conn);
-
-    let (store, book) = Store::open(&dir).unwrap();
-    assert_eq!(store.schema_version().unwrap(), SCHEMA_VERSION);
-    assert_eq!(text(&book, "note-a"), "Écrit en v1");
-    // La migration 003 indexe aussi les notes déjà présentes.
-    let hits = store.search("ecrit", &Filter::default(), 10).unwrap();
-    assert_eq!(hits.len(), 1);
-    assert_eq!(hits[0].reference, "note-a");
-    assert_eq!(
-        store
-            .inventory(&SessionId::new("seance-1").unwrap())
+fn base_trop_ancienne_refusee_sans_modification() {
+    let dir = scratch("trop-ancienne");
+    drop(Store::open(&dir).unwrap());
+    let path = dir.join("zveno.sqlite3");
+    let version = || -> u32 {
+        let conn = rusqlite::Connection::open(&path).unwrap();
+        conn.query_row("PRAGMA user_version", [], |r| r.get(0))
             .unwrap()
-            .segments,
-        0
-    );
-    store.integrity_check().unwrap();
+    };
+    rusqlite::Connection::open(&path)
+        .unwrap()
+        .execute_batch("PRAGMA user_version = 17")
+        .unwrap();
+    assert!(matches!(
+        Store::open(&dir),
+        Err(StoreError::OlderSchema(17))
+    ));
+    assert_eq!(version(), 17);
 }

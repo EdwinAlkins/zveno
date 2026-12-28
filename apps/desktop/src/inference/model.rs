@@ -1,18 +1,18 @@
 //! S05 · Moteur et modèle de la synthèse locale, sans variable d'environnement.
 //!
-//! Le moteur (`carnet-llama`) est livré avec le carnet : à côté de l'exécutable dans le
+//! Le moteur (`zveno-llama`) est livré avec le carnet : à côté de l'exécutable dans le
 //! paquet (`/usr/lib/zveno`), ou dans `target/` en développement. Le modèle est
-//! cherché dans l'ordre : `CARNET_LLAMA_MODELE`, fichier choisi dans les réglages, modèle
+//! cherché dans l'ordre : `ZVENO_LLAMA_MODELE`, fichier choisi dans les réglages, modèle
 //! téléchargé dans le dossier de données, puis celui d'une autre application connue
 //! (Meetily). S'il manque, le carnet le télécharge **sur demande** depuis une adresse et une
 //! empreinte figées, avec reprise après coupure.
-use carnet_core::{t, tf};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, channel};
 use std::time::Duration;
+use zveno_core::{t, tf};
 
 /// Modèle téléchargeable, figé par révision, taille et empreinte.
 #[derive(Clone, Copy, Debug)]
@@ -75,11 +75,9 @@ pub enum Origin {
 impl Origin {
     pub fn label(&self) -> String {
         match self {
-            Origin::Environment => t!(
-                "imposé par CARNET_LLAMA_MODELE",
-                "set by CARNET_LLAMA_MODELE"
-            )
-            .into(),
+            Origin::Environment => {
+                t!("imposé par ZVENO_LLAMA_MODELE", "set by ZVENO_LLAMA_MODELE").into()
+            }
             Origin::Chosen => t!("choisi dans les réglages", "chosen in the settings").into(),
             Origin::Downloaded => t!("téléchargé par Zveno", "downloaded by Zveno").into(),
             Origin::Found(app) => tf!(
@@ -119,14 +117,14 @@ pub(crate) fn installed_engine(variable: &str, name: &str) -> Option<PathBuf> {
     beside.into_iter().chain(target).find_map(absolute_file)
 }
 
-/// Accélération imposée pour les deux moteurs : `CARNET_VULKAN=1`.
+/// Accélération imposée pour les deux moteurs : `ZVENO_VULKAN=1`.
 pub(crate) fn vulkan_requested() -> bool {
-    std::env::var("CARNET_VULKAN").as_deref() == Ok("1")
+    std::env::var("ZVENO_VULKAN").as_deref() == Ok("1")
 }
 
-/// Moteur de synthèse : `CARNET_LLAMA`, à côté de l'exécutable (paquet), ou dans `target/`.
+/// Moteur de synthèse : `ZVENO_LLAMA`, à côté de l'exécutable (paquet), ou dans `target/`.
 pub fn find_program() -> Option<PathBuf> {
-    installed_engine("CARNET_LLAMA", "carnet-llama")
+    installed_engine("ZVENO_LLAMA", "zveno-llama")
 }
 
 /// Emplacements d'autres applications qui livrent le même modèle.
@@ -143,7 +141,7 @@ fn elsewhere() -> Vec<(&'static str, PathBuf)> {
 
 /// Modèle à utiliser, avec son origine.
 pub fn find_model(data_dir: &Path, chosen: Option<&Path>) -> Option<(PathBuf, Origin)> {
-    if let Some(path) = std::env::var_os("CARNET_LLAMA_MODELE") {
+    if let Some(path) = std::env::var_os("ZVENO_LLAMA_MODELE") {
         return absolute_file(PathBuf::from(path)).map(|p| (p, Origin::Environment));
     }
     if let Some(path) = chosen.map(Path::to_path_buf).and_then(absolute_file)
@@ -529,7 +527,7 @@ mod tests {
 
     #[test]
     fn modele_choisi_seulement_si_gguf() {
-        let dir = std::env::temp_dir().join(format!("carnet-s05-modele-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("zveno-s05-modele-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(models_dir(&dir)).unwrap();
         let fake = dir.join("faux.gguf");
@@ -538,7 +536,7 @@ mod tests {
         std::fs::write(&real, b"GGUF\x03\x00\x00\x00").unwrap();
         assert!(!is_gguf(&fake) && is_gguf(&real));
         // Sans variable d'environnement, le choix de l'utilisateur passe en premier.
-        if std::env::var_os("CARNET_LLAMA_MODELE").is_none() {
+        if std::env::var_os("ZVENO_LLAMA_MODELE").is_none() {
             assert_eq!(
                 find_model(&dir, Some(&real)),
                 Some((real.clone(), Origin::Chosen))
@@ -553,15 +551,15 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// Essai réel, lancé à la main : `CARNET_ESSAI_PARTIEL=/dossier` contenant un fichier
+    /// Essai réel, lancé à la main : `ZVENO_ESSAI_PARTIEL=/dossier` contenant un fichier
     /// partiel `.Qwen3.5-4B-Q4_K_M.gguf.part` (copie tronquée du vrai modèle). Ne télécharge
     /// que la fin, par la vraie adresse, puis vérifie l'empreinte.
     #[test]
     #[ignore]
     fn reprise_reelle_du_telechargement() {
-        let dir = PathBuf::from(std::env::var_os("CARNET_ESSAI_PARTIEL").unwrap());
-        // CARNET_ESSAI_MODELE=transcription pour le modèle Whisper.
-        let spec = match std::env::var("CARNET_ESSAI_MODELE").as_deref() {
+        let dir = PathBuf::from(std::env::var_os("ZVENO_ESSAI_PARTIEL").unwrap());
+        // ZVENO_ESSAI_MODELE=transcription pour le modèle Whisper.
+        let spec = match std::env::var("ZVENO_ESSAI_MODELE").as_deref() {
             Ok("transcription") => TRANSCRIPTION,
             _ => SYNTHESIS,
         };
@@ -587,7 +585,7 @@ mod tests {
 
     #[test]
     fn empreinte_sha256() {
-        let path = std::env::temp_dir().join(format!("carnet-s05-sha-{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("zveno-s05-sha-{}", std::process::id()));
         std::fs::write(&path, b"abc").unwrap();
         assert_eq!(
             sha256_hex(&path).as_deref(),

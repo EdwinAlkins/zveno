@@ -1,9 +1,9 @@
 //! Fermeture de la fenêtre : attendre la sauvegarde du brouillon et la fin du traitement
 //! de la parole, ou masquer la fenêtre quand l'icône de la barre du haut existe.
 use super::*;
-use carnet_core::{t, tf};
+use zveno_core::{t, tf};
 
-impl Carnet {
+impl Zveno {
     /// Fermeture demandée. Renvoie vrai si elle peut avoir lieu tout de suite.
     pub fn close_requested(&mut self) -> bool {
         self.devices.close();

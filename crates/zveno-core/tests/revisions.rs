@@ -1,6 +1,6 @@
 //! N01 · identité et révisions d'une note, en mémoire. Données fictives.
 
-use carnet_core::{
+use zveno_core::{
     AuthorId, Block, BlockId, Command, CommandId, Content, NoteDate, NoteError, NoteId, Notebook,
     ProjectId, RevisionNumber, SessionId, Visibility,
 };
@@ -262,7 +262,7 @@ fn entrees_invalides_refusees() {
 
 #[test]
 fn preparer_n_ecrit_rien_et_une_decision_perimee_est_refusee_a_la_confirmation() {
-    use carnet_core::Change;
+    use zveno_core::Change;
     let (mut book, a, _) = setup();
 
     let Change::New(first) = book

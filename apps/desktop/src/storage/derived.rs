@@ -1,11 +1,11 @@
 //! Verbatim et propositions dérivées d'une séance.
 
-use carnet_core::synthesis::Selection;
-use carnet_core::{
+use rusqlite::{Connection, OptionalExtension, params};
+use zveno_core::synthesis::Selection;
+use zveno_core::{
     BlockId, Decision, Evidence, Kind, NoteId, Proposal, ProposalId, Review, RevisionNumber,
     Segment, SegmentId, SessionId, SourceRef, Stability, Track, Transcript,
 };
-use rusqlite::{Connection, OptionalExtension, params};
 
 use super::relay::Written;
 use super::{Store, StoreError, corrupt, erasure, parse};
@@ -402,11 +402,11 @@ impl Store {
 
     pub fn inspect_proposals(
         &self,
-        book: &carnet_core::Notebook,
+        book: &zveno_core::Notebook,
         session: &SessionId,
-    ) -> Result<Vec<carnet_core::Inspection>, StoreError> {
+    ) -> Result<Vec<zveno_core::Inspection>, StoreError> {
         let transcript = self.load_transcript(session)?;
-        let resolver = carnet_core::Resolver::new(book, [&transcript]);
+        let resolver = zveno_core::Resolver::new(book, [&transcript]);
         Ok(self
             .load_proposals(session)?
             .into_iter()
@@ -504,5 +504,5 @@ pub(super) fn revision_number(value: i64) -> Result<RevisionNumber, StoreError> 
     u64::try_from(value)
         .ok()
         .and_then(RevisionNumber::new)
-        .ok_or_else(|| corrupt(carnet_core::NoteError::UnknownRevision))
+        .ok_or_else(|| corrupt(zveno_core::NoteError::UnknownRevision))
 }

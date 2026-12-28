@@ -1,8 +1,8 @@
 //! S01 · un aperçu approuve au plus une tentative, sur le double local ou le client gardé (S02).
 
-use carnet_core::SourceRef;
-use carnet_core::lang::{Lang, lang};
-use carnet_core::synthesis::{RawItem, Selection};
+use zveno_core::SourceRef;
+use zveno_core::lang::{Lang, lang};
+use zveno_core::synthesis::{RawItem, Selection};
 
 use super::transport::{GenerationError, SynthesisRequest, Transport, generate};
 use crate::storage::Store;

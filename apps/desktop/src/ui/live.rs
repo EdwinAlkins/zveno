@@ -1,10 +1,10 @@
 //! L03 · Propositions pendant la réunion : cadence, réglage et rappel discret.
-use super::{Carnet, Request, theme};
+use super::{Request, Zveno, theme};
 use crate::storage::{LiveStage, LiveState};
-use carnet_core::SessionId;
-use carnet_core::{t, tf};
 use eframe::egui;
 use std::time::{Duration, Instant};
+use zveno_core::SessionId;
+use zveno_core::{t, tf};
 
 pub(super) const KEY: &str = "propositions_direct";
 const EVERY: Duration = Duration::from_secs(15);
@@ -31,7 +31,7 @@ impl Live {
     }
 }
 
-impl Carnet {
+impl Zveno {
     pub(super) fn live_tick(&mut self, now: Instant) {
         if !self.live.on || self.local.is_none() {
             self.live.session = None;
@@ -158,8 +158,8 @@ mod tests {
     use super::*;
     use crate::inference::{LocalConfig, LocalTransport};
     use crate::storage::Store;
-    use carnet_core::{RevisionNumber, Segment, SegmentId, Stability, Track};
     use std::os::unix::fs::PermissionsExt;
+    use zveno_core::{RevisionNumber, Segment, SegmentId, Stability, Track};
 
     /// De la capture à la relecture, sans micro : faux moteur, passages déposés dans la file.
     #[test]
@@ -170,45 +170,45 @@ mod tests {
         let program = dir.join("moteur");
         std::fs::write(&program, "#!/bin/sh\nprintf '1\\t1\\t1\\tready\\n'\nwhile read n; do head -c \"$n\" >/dev/null; printf '5\\t5\\t5\\t{\"propositions\":[{\"type\":\"decision\",\"texte\":\"Garder Markdown\",\"preuves\":[1]}]}\\n'; done\n").unwrap();
         std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
-        let mut carnet = Carnet::new(store, book, || {});
-        carnet.local = Some(std::sync::Arc::new(LocalTransport::new(LocalConfig {
+        let mut zveno = Zveno::new(store, book, || {});
+        zveno.local = Some(std::sync::Arc::new(LocalTransport::new(LocalConfig {
             gpu_program: None,
             program,
             model: dir.join("modele.gguf"),
             gpu: false,
         })));
-        carnet.new_note();
-        let session = carnet.current_session().unwrap().clone();
-        assert!(carnet.send(Request::ReopenSession(session.clone())).is_ok());
-        carnet.capture_session = Some(session.clone());
+        zveno.new_note();
+        let session = zveno.current_session().unwrap().clone();
+        assert!(zveno.send(Request::ReopenSession(session.clone())).is_ok());
+        zveno.capture_session = Some(session.clone());
         // Réglage coupé : rien ne part.
-        carnet.live_tick(Instant::now());
-        assert!(carnet.live.session.is_none());
-        carnet.live.on = true;
+        zveno.live_tick(Instant::now());
+        assert!(zveno.live.session.is_none());
+        zveno.live.on = true;
 
         let start = Instant::now();
         let mut clock = start;
-        let mut wait = |carnet: &mut Carnet, done: &dyn Fn(&Carnet) -> bool| {
-            while !done(carnet) {
+        let mut wait = |zveno: &mut Zveno, done: &dyn Fn(&Zveno) -> bool| {
+            while !done(zveno) {
                 assert!(
                     start.elapsed() < Duration::from_secs(20),
                     "propositions bloquées · {:?} · {:?} · {:?}",
-                    carnet.live,
-                    carnet.verbatim.error,
-                    carnet.reading.error
+                    zveno.live,
+                    zveno.verbatim.error,
+                    zveno.reading.error
                 );
                 // Le temps de la cadence avance plus vite que l'horloge.
                 clock += Duration::from_secs(1);
                 // Pas `tick` : sans vrai lecteur, il terminerait aussitôt la capture.
-                while let Ok(ack) = carnet.acks.try_recv() {
-                    carnet.on_ack(ack, clock);
+                while let Ok(ack) = zveno.acks.try_recv() {
+                    zveno.on_ack(ack, clock);
                 }
-                carnet.live_tick(clock);
+                zveno.live_tick(clock);
                 std::thread::sleep(Duration::from_millis(5));
             }
         };
-        wait(&mut carnet, &|c| c.live.session.is_some() && !c.live.asked);
-        let say = |carnet: &Carnet, n: u64, text: String| {
+        wait(&mut zveno, &|c| c.live.session.is_some() && !c.live.asked);
+        let say = |zveno: &Zveno, n: u64, text: String| {
             let segment = Segment {
                 id: SegmentId::new(format!("p{n}")).unwrap(),
                 revision: RevisionNumber::FIRST,
@@ -222,21 +222,21 @@ mod tests {
                 end_ms: segment.start_ms + 4000,
                 segment,
             };
-            carnet.recorder.finals().push(item).unwrap();
+            zveno.recorder.finals().push(item).unwrap();
         };
-        say(&carnet, 1, "On garde Markdown. ".repeat(100));
-        wait(&mut carnet, &|c| c.live.waiting == 1);
-        assert!(carnet.capture_session.is_some(), "proposée avant la fin");
+        say(&zveno, 1, "On garde Markdown. ".repeat(100));
+        wait(&mut zveno, &|c| c.live.waiting == 1);
+        assert!(zveno.capture_session.is_some(), "proposée avant la fin");
 
-        say(&carnet, 2, "Fin de réunion, on garde Markdown.".into());
-        while carnet.recorder.draining() {
+        say(&zveno, 2, "Fin de réunion, on garde Markdown.".into());
+        while zveno.recorder.draining() {
             std::thread::sleep(Duration::from_millis(5));
         }
-        carnet.finish_capture(false);
-        wait(&mut carnet, &|c| c.live.last);
-        assert!(carnet.live_pending());
-        wait(&mut carnet, &|c| !c.live_pending());
-        let (store, _) = carnet.shutdown().unwrap();
+        zveno.finish_capture(false);
+        wait(&mut zveno, &|c| c.live.last);
+        assert!(zveno.live_pending());
+        wait(&mut zveno, &|c| !c.live_pending());
+        let (store, _) = zveno.shutdown().unwrap();
         assert_eq!(
             store.load_proposals(&session).unwrap().len(),
             1,

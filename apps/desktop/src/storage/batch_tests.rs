@@ -1,8 +1,8 @@
 //! C12 · Lots de segments : isolation, pannes et durée.
 use super::Store;
 use crate::speech::Final;
-use carnet_core::{RevisionNumber, Segment, SegmentId, SessionId, Stability, Track};
 use std::time::Instant;
+use zveno_core::{RevisionNumber, Segment, SegmentId, SessionId, Stability, Track};
 
 fn session(name: &str) -> SessionId {
     SessionId::new(name).unwrap()

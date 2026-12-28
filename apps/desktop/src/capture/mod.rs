@@ -1,6 +1,6 @@
 //! Une paire de lecteurs neuve par confirmation. La parole locale exige un accord distinct.
 
-use carnet_core::t;
+use zveno_core::t;
 pub mod backlog;
 pub(crate) mod dictation;
 pub(crate) mod finals;
@@ -21,10 +21,10 @@ use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use carnet_core::SessionId;
-use carnet_core::capture::{Capture, Phase, Window};
 use journal::{Entry, Incident};
 use sources::{Inventory, Kind, Source};
+use zveno_core::SessionId;
+use zveno_core::capture::{Capture, Phase, Window};
 
 #[derive(Clone)]
 pub(crate) struct Selection {
@@ -143,8 +143,8 @@ fn losses() -> [(journal::Kind, &'static str); 2] {
 
 const PISTES: [&str; 2] = ["micro", "sortie"];
 
-fn track(i: usize) -> carnet_core::Track {
-    [carnet_core::Track::Microphone, carnet_core::Track::Output][i]
+fn track(i: usize) -> zveno_core::Track {
+    [zveno_core::Track::Microphone, zveno_core::Track::Output][i]
 }
 
 impl State {
@@ -1020,12 +1020,12 @@ mod tests {
         };
         let item = speech::Final {
             session: SessionId::new("fictive").unwrap(),
-            segment: carnet_core::Segment {
-                id: carnet_core::SegmentId::new("micro-0").unwrap(),
-                revision: carnet_core::RevisionNumber::FIRST,
+            segment: zveno_core::Segment {
+                id: zveno_core::SegmentId::new("micro-0").unwrap(),
+                revision: zveno_core::RevisionNumber::FIRST,
                 track: track(0),
                 start_ms: 1_000,
-                stability: carnet_core::Stability::Final,
+                stability: zveno_core::Stability::Final,
                 text: "Repère".into(),
             },
             end_ms: 2_000,

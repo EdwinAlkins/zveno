@@ -1,6 +1,6 @@
 //! Petits pictogrammes vectoriels tracés dans une grille de 20 points.
-use carnet_core::t;
 use eframe::egui::{self, Color32, Painter, Pos2, Rect, Stroke, pos2, vec2};
+use zveno_core::t;
 
 #[derive(Clone, Copy)]
 pub(super) enum Icon {

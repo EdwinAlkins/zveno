@@ -1,8 +1,8 @@
 //! B02 · Prochaines réunions de l'agenda, réglage du lien et préparation d'une note.
-use super::{Carnet, Request, clock, theme};
+use super::{Request, Zveno, clock, theme};
 use crate::agenda::{AgendaError, Meeting, Watcher};
-use carnet_core::{t, tf};
 use eframe::egui::{self, RichText};
+use zveno_core::{t, tf};
 
 /// Heure locale `HH:MM` et jour lisible d'un instant.
 fn when(utc_ms: i64) -> String {
@@ -82,7 +82,7 @@ fn details(m: &Meeting) -> String {
     text
 }
 
-impl Carnet {
+impl Zveno {
     /// Lien enregistré ou supprimé : relire l'agenda, ou dire pourquoi rien n'a changé.
     pub(super) fn agenda_link_changed(&mut self, result: Result<(), String>, done: &str) {
         if result.is_ok()

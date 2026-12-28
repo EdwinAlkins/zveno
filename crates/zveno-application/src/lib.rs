@@ -1,7 +1,7 @@
 //! Commandes de rédaction. Le coordinateur exécute prepare et insert sur l'écrivain,
 //! et la seule extraction sur un travailleur sans accès au carnet.
-use carnet_core::tf;
-use carnet_core::{
+use zveno_core::tf;
+use zveno_core::{
     Change, NoteId, Notebook, Pending, RevisionNumber, Segment, SessionId, Stability, report,
 };
 pub mod notes;

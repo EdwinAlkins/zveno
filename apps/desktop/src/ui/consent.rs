@@ -1,8 +1,8 @@
 //! B04 · Prévenir les participants : rappel au démarrage d'une capture et message prêt à
 //! copier dans le chat de la visio. Zveno n'envoie rien.
-use super::{Carnet, theme};
-use carnet_core::t;
+use super::{Zveno, theme};
 use eframe::egui::{self, RichText};
+use zveno_core::t;
 
 /// Préférences : message personnalisé et rappel désactivé.
 pub const MESSAGE_KEY: &str = "message_participants";
@@ -41,7 +41,7 @@ impl Consent {
     }
 }
 
-impl Carnet {
+impl Zveno {
     /// Bandeau sous la barre du haut tant que le rappel n'est pas fermé.
     pub(super) fn consent_banner(&mut self, ui: &mut egui::Ui) {
         let mut close = false;

@@ -3,15 +3,15 @@
 
 use super::{DATABASE, STAGING, Store, StoreError, private_dir};
 use crate::storage::Lock;
-use carnet_core::Notebook;
 use std::fs::{self, DirBuilder, File, OpenOptions, TryLockError};
 use std::io;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use zveno_core::Notebook;
 
-const PREFIX: &str = "edwin-";
-const OWNER: &str = ".preparation-carnet-v1";
+const PREFIX: &str = "zveno-";
+const OWNER: &str = ".preparation-zveno-v1";
 pub(super) const PREVIOUS: &str = "precedente.sqlite3";
 
 pub(super) struct Workspace {

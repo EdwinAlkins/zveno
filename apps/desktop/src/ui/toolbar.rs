@@ -1,8 +1,8 @@
 //! Barre du haut : navigation, état de sauvegarde, commandes de capture et menu.
 use super::*;
-use carnet_core::{t, tf};
+use zveno_core::{t, tf};
 
-impl Carnet {
+impl Zveno {
     pub(super) fn top_bar(&mut self, ui: &mut egui::Ui) {
         let capture = self.recorder.status();
         let p = theme::palette(ui.ctx());
@@ -44,7 +44,7 @@ impl Carnet {
                     }
                     return;
                 }
-                if !note && capture.phase == carnet_core::capture::Phase::Idle && !capture.closing {
+                if !note && capture.phase == zveno_core::capture::Phase::Idle && !capture.closing {
                     if ui
                         .add(
                             egui::Button::new(t!("+  Nouvelle note", "+  New note"))

@@ -1,10 +1,10 @@
 use super::{
-    Carnet, Entry, clock, friendly_day,
+    Entry, Zveno, clock, friendly_day,
     icons::{self, Icon},
     now_ms, theme,
 };
-use carnet_core::t;
 use eframe::egui::{self, Align2, Color32, FontId, RichText, Stroke, vec2};
+use zveno_core::t;
 
 fn time(entry: &Entry) -> String {
     clock::local_time(entry.utc_ms, entry.offset_minutes)
@@ -78,7 +78,7 @@ fn caption(ui: &mut egui::Ui, text: &str) {
     ui.add_space(3.);
 }
 
-impl Carnet {
+impl Zveno {
     pub(super) fn browsing(&self) -> bool {
         self.library || self.open.is_none()
     }
@@ -247,7 +247,7 @@ impl Carnet {
         {
             self.open(&id);
             if self.open_note() == Some(&id) {
-                self.show_transcript(carnet_core::SegmentId::new(segment).ok());
+                self.show_transcript(zveno_core::SegmentId::new(segment).ok());
             }
         }
     }
@@ -297,7 +297,7 @@ impl Carnet {
         let yesterday = clock::local_day(now - 86_400_000, offset);
         let mut chosen = None;
         // Réponses des notes affichées, pour leur menu du clic droit après la boucle.
-        let mut menus: Vec<(egui::Response, carnet_core::NoteId)> = Vec::new();
+        let mut menus: Vec<(egui::Response, zveno_core::NoteId)> = Vec::new();
         let mut entries = self
             .entries
             .iter()

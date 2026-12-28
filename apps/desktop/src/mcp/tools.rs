@@ -1,9 +1,9 @@
 //! Outils proposés à l'agent. Chaque réponse est bornée et dit comment lire la suite. Les
 //! descriptions, destinées au modèle, restent en anglais.
-use carnet_core::{Track, t, tf};
 use jiff::{Timestamp, civil::Date, tz::Offset, tz::TimeZone};
 use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::{Value, json};
+use zveno_core::{Track, t, tf};
 
 use crate::storage::{Filter, HitKind, Meeting, Reader, StoreError};
 

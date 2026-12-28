@@ -344,20 +344,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "carnet-application"
-version = "0.1.0"
-dependencies = [
- "carnet-core",
-]
-
-[[package]]
-name = "carnet-core"
-version = "0.1.0"
-dependencies = [
- "serde_json",
-]
-
-[[package]]
 name = "cbc"
 version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3880,8 +3866,6 @@ dependencies = [
 name = "zveno"
 version = "0.1.0"
 dependencies = [
- "carnet-application",
- "carnet-core",
  "dbus",
  "dbus-secret-service-keyring-store",
  "eframe",
@@ -3897,4 +3881,20 @@ dependencies = [
  "serde_json",
  "sha2",
  "ureq",
+ "zveno-application",
+ "zveno-core",
+]
+
+[[package]]
+name = "zveno-application"
+version = "0.1.0"
+dependencies = [
+ "zveno-core",
+]
+
+[[package]]
+name = "zveno-core"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
 ]

@@ -3,11 +3,11 @@
 //! double-clic pour agrandir, bords pour redimensionner.
 //!
 //! Sous GNOME Wayland, la barre de secours dessinée par winit est grossière ; le carnet
-//! dessine la sienne. `CARNET_DECORATIONS=systeme` rend les décorations du système.
-use carnet_core::t;
+//! dessine la sienne. `ZVENO_DECORATIONS=systeme` rend les décorations du système.
 use eframe::egui::{
     self, Color32, CursorIcon, Pos2, Rect, ResizeDirection, Sense, Stroke, Vec2, ViewportCommand,
 };
+use zveno_core::t;
 
 /// Réaffiche la fenêtre au premier plan : depuis l'icône, une notification ou une relance.
 pub fn show(ctx: &egui::Context) {
@@ -24,7 +24,7 @@ const EDGE: f32 = 5.;
 
 /// Décorations dessinées par le carnet, sauf demande contraire.
 pub fn custom() -> bool {
-    std::env::var("CARNET_DECORATIONS").as_deref() != Ok("systeme")
+    std::env::var("ZVENO_DECORATIONS").as_deref() != Ok("systeme")
 }
 
 /// Largeur occupée par les trois pastilles.

@@ -1,12 +1,12 @@
 //! B05 · Repérer qu'une autre application (visio, navigateur) ouvre le micro, pour proposer
 //! de préparer une note. La détection lit seulement la liste des flux d'enregistrement du
 //! serveur de son (`pactl list source-outputs`) : elle n'ouvre aucun flux et ne démarre rien.
-use carnet_core::{t, tf};
 use std::collections::HashSet;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::Duration;
+use zveno_core::{t, tf};
 
 /// Intervalle entre deux lectures de la liste des flux.
 pub const POLL: Duration = Duration::from_secs(5);

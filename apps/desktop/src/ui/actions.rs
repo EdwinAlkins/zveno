@@ -2,11 +2,11 @@
 //! le passage du verbatim, des noms et des dates à choisir. Rien n'est attribué sans validation.
 use std::time::Instant;
 
-use carnet_core::actions::{self, Action};
-use carnet_core::{NoteId, Segment, SegmentId, t, tf};
 use eframe::egui::{self, RichText};
+use zveno_core::actions::{self, Action};
+use zveno_core::{NoteId, Segment, SegmentId, t, tf};
 
-use super::{Carnet, Request, clock, now_ms, theme, verbatim};
+use super::{Request, Zveno, clock, now_ms, theme, verbatim};
 use crate::storage::ActionSource;
 
 const MAX_NAMES: usize = 6;
@@ -100,10 +100,10 @@ fn day_of(utc_ms: i64, offset_minutes: i16) -> i64 {
 
 /// « ven. 19 décembre », avec l'année si ce n'est pas celle en cours.
 fn friendly(day: i64, today: i64) -> String {
-    let (y, m, d) = carnet_core::export::civil(day);
+    let (y, m, d) = zveno_core::export::civil(day);
     let name = clock::short_day(actions::weekday(day) as usize);
     let month = clock::month(m as usize);
-    let year = if y == carnet_core::export::civil(today).0 {
+    let year = if y == zveno_core::export::civil(today).0 {
         String::new()
     } else {
         format!(" {y}")
@@ -215,7 +215,7 @@ fn passages<'a>(sources: &'a [ActionSource], text: &str) -> &'a [Segment] {
         .map_or(&[], |(_, s)| &s.passages)
 }
 
-impl Carnet {
+impl Zveno {
     /// Actions de la note ouverte.
     pub fn note_actions(&mut self) -> Vec<Action> {
         let Some((id, text)) = self.open.as_ref().map(|o| (&o.id, o.draft.text())) else {
@@ -645,7 +645,7 @@ impl Carnet {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use carnet_core::{RevisionNumber, Stability, Track};
+    use zveno_core::{RevisionNumber, Stability, Track};
 
     #[test]
     fn sources_retrouvees_apres_une_retouche() {

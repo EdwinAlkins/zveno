@@ -1,10 +1,10 @@
 //! B01 · Vie en arrière-plan : réglage du lancement à l'ouverture de session. Le fichier
 //! XDG autostart est écrit ou retiré par `crate::autostart`, seulement sur un clic.
-use super::{Carnet, theme};
-use carnet_core::{t, tf};
+use super::{Zveno, theme};
 use eframe::egui;
+use zveno_core::{t, tf};
 
-impl Carnet {
+impl Zveno {
     /// B01 · Lancement à l'ouverture de session, en arrière-plan.
     pub(super) fn autostart_settings(&mut self, ui: &mut egui::Ui) {
         let Some(dir) = crate::autostart::dir() else {

@@ -1,7 +1,7 @@
 // T02 · sonde Linux isolée du carnet, liée aux bibliothèques locales du banc P03.
 // Entrée par phrase : langue, espace, nombre de trames, LF, puis PCM s16le mono à 16 kHz.
 #include <whisper.h>
-#ifdef CARNET_VULKAN
+#ifdef ZVENO_VULKAN
 #include <ggml-backend.h>
 #endif
 
@@ -36,18 +36,18 @@ int main(int argc, char **argv) {
         else if (flag == "--context-512" && !initial && !full && !live) longer = true;
         // Contexte complet de 30 s, comme à l'entraînement : plus lent, sans troncature.
         else if (flag == "--full-context" && !longer && !live) full = true;
-        else if (flag == "--carnet" && !initial && !longer && !full) live = true;
+        else if (flag == "--zveno" && !initial && !longer && !full) live = true;
         // T02 élargie : GPU intégré par le backend compilé (Vulkan), sinon CPU seul.
         else if (flag == "--gpu") gpu = true;
         else argc = 0;
     }
     if (argc < 2) {
-        std::cerr << "Usage : whisper_bench modele.ggml [--initial|--context-512|--full-context|--carnet] [--gpu]\n";
+        std::cerr << "Usage : whisper_bench modele.ggml [--initial|--context-512|--full-context|--zveno] [--gpu]\n";
         return 2;
     }
     auto cp = whisper_context_default_params();
     cp.use_gpu = gpu;
-#ifdef CARNET_VULKAN
+#ifdef ZVENO_VULKAN
     // Sans carte, whisper.cpp peut continuer silencieusement sur CPU. Rendre
     // le repli explicite dans le carnet, sans modifier les sondes historiques.
     if (live && gpu && !ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_GPU) &&

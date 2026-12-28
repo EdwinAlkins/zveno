@@ -1,11 +1,11 @@
 //! S01 · seul le double local reçoit une sélection confirmée.
 mod common;
 
-use carnet_core::synthesis::Selection;
-use carnet_core::{BlockId, Command, NoteId, RevisionNumber, SourceRef, Stability, Visibility};
 use common::{T0, apply, edit, populate, scratch, segment, sid};
 use zveno::inference::{GenerationError, Preview, SimulatedTransport, Simulation};
 use zveno::storage::{Saver, Store};
+use zveno_core::synthesis::Selection;
+use zveno_core::{BlockId, Command, NoteId, RevisionNumber, SourceRef, Stability, Visibility};
 
 fn profile() -> Simulation {
     Simulation {

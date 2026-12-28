@@ -1,11 +1,11 @@
 //! E01 · Page Réglages, rangée en rubriques : l'utile d'abord (gabarits, assistant, agenda),
 //! le technique (appareils audio) en dernier. Chaque rubrique délègue à son module.
-use carnet_core::lang::{self, Lang};
-use carnet_core::t;
+use zveno_core::lang::{self, Lang};
+use zveno_core::t;
 
 use eframe::egui;
 
-use super::{Carnet, theme};
+use super::{Zveno, theme};
 use crate::storage::Store;
 
 /// Préférence : clé d'une langue, vide pour celle du système.
@@ -59,7 +59,7 @@ impl SettingsTab {
     }
 }
 
-impl Carnet {
+impl Zveno {
     /// Rubrique affichée (essais et captures).
     pub(super) fn settings_tab(&self) -> SettingsTab {
         self.settings_tab

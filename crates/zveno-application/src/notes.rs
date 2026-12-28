@@ -56,7 +56,7 @@ fn number(term: &str) -> bool {
 pub fn lines<'a>(blocks: impl Iterator<Item = &'a str>) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for block in blocks {
-        let text = carnet_core::report::without_report(block);
+        let text = zveno_core::report::without_report(block);
         for line in text.lines() {
             let line = line.trim();
             if line.starts_with('#') || line.starts_with("Participants · ") {
@@ -120,7 +120,7 @@ mod tests {
     fn lignes_utiles_sans_compte_rendu_ni_participants() {
         let note = format!(
             "2026-12-22 · 10:00 – 11:00\nParticipants · Alice Martin\n\n## Budget\n- [ ] Relancer  Thomas\n- \n## Compte rendu\n\nBudget validé.\n\n{}\nAprès coup",
-            carnet_core::report::FOOTER
+            zveno_core::report::FOOTER
         );
         assert_eq!(
             lines([note.as_str()].into_iter()),

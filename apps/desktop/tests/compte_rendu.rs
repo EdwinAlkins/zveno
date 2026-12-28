@@ -5,18 +5,18 @@ mod common;
 
 use std::time::Duration;
 
-use carnet_core::NoteId;
 use common::window::{screen, texts};
 use eframe::egui;
 use zveno::storage::Store;
-use zveno::ui::Carnet;
+use zveno::ui::Zveno;
+use zveno_core::NoteId;
 
 fn frame(
     ctx: &egui::Context,
-    carnet: &mut Carnet,
+    zveno: &mut Zveno,
     events: Vec<egui::Event>,
 ) -> Vec<(String, egui::Pos2)> {
-    texts(ctx.run_ui(screen(1200., 800., events), |ui| carnet.frame(ui)))
+    texts(ctx.run_ui(screen(1200., 800., events), |ui| zveno.frame(ui)))
 }
 
 #[test]
@@ -36,22 +36,22 @@ printf '5\\t5\\t5\\t{\"resume\":\"Le client fictif est relancé.\",\"points\":[{
     std::fs::write(&model, b"GGUF").unwrap();
     // SAFETY: seul test de ce binaire, aucun autre fil ne lit l'environnement ici.
     unsafe {
-        std::env::set_var("CARNET_LLAMA", &engine);
-        std::env::set_var("CARNET_LLAMA_MODELE", &model);
+        std::env::set_var("ZVENO_LLAMA", &engine);
+        std::env::set_var("ZVENO_LLAMA_MODELE", &model);
     }
     let (store, book) = Store::open(&dir).unwrap();
-    let mut carnet = Carnet::new(store, book, || {});
-    carnet.open(&NoteId::new("note-A").unwrap());
+    let mut zveno = Zveno::new(store, book, || {});
+    zveno.open(&NoteId::new("note-A").unwrap());
     // Notes tapées juste avant : la première parle du passage, la seconde de rien de dit.
     let typed = "MARQ-REV-A\n- Verbatim entendu ?\n- Salle Neptune";
-    carnet.edit(typed.into(), std::time::Instant::now());
-    carnet.show_review();
+    zveno.edit(typed.into(), std::time::Instant::now());
+    zveno.show_review();
     let ctx = egui::Context::default();
-    click_label(&ctx, &mut carnet, "Rédiger le compte rendu");
+    click_label(&ctx, &mut zveno, "Rédiger le compte rendu");
     let mut text = String::new();
     for _ in 0..250 {
-        frame(&ctx, &mut carnet, vec![]);
-        text = carnet.text().unwrap_or_default().to_owned();
+        frame(&ctx, &mut zveno, vec![]);
+        text = zveno.text().unwrap_or_default().to_owned();
         if text.contains("## Compte rendu") {
             break;
         }
@@ -74,24 +74,24 @@ printf '5\\t5\\t5\\t{\"resume\":\"Le client fictif est relancé.\",\"points\":[{
     assert!(!passages.contains("Verbatim entendu ?"));
     let mine = text.split("### Vos notes dans la réunion").nth(1).unwrap();
     assert!(mine.contains("« Verbatim entendu ? »") && !mine.contains("Neptune"));
-    click_label(&ctx, &mut carnet, "Sources du compte rendu · 2");
-    click_label(&ctx, &mut carnet, "00:00");
+    click_label(&ctx, &mut zveno, "Sources du compte rendu · 2");
+    click_label(&ctx, &mut zveno, "00:00");
     for _ in 0..50 {
-        frame(&ctx, &mut carnet, vec![]);
-        if carnet.selected_passage().is_some() {
+        frame(&ctx, &mut zveno, vec![]);
+        if zveno.selected_passage().is_some() {
             break;
         }
         std::thread::sleep(Duration::from_millis(10));
     }
     assert_eq!(
-        carnet.selected_passage().unwrap().segment,
+        zveno.selected_passage().unwrap().segment,
         common::segment("A")
     );
 }
 
-fn click_label(ctx: &egui::Context, carnet: &mut Carnet, label: &str) {
+fn click_label(ctx: &egui::Context, zveno: &mut Zveno, label: &str) {
     for _ in 0..60 {
-        let labels = frame(ctx, carnet, vec![]);
+        let labels = frame(ctx, zveno, vec![]);
         if let Some((_, pos)) = labels.iter().find(|(t, _)| t == label) {
             let at = *pos + egui::vec2(4., 4.);
             let click = |pressed| egui::Event::PointerButton {
@@ -100,9 +100,9 @@ fn click_label(ctx: &egui::Context, carnet: &mut Carnet, label: &str) {
                 pressed,
                 modifiers: Default::default(),
             };
-            frame(ctx, carnet, vec![egui::Event::PointerMoved(at)]);
-            frame(ctx, carnet, vec![click(true)]);
-            frame(ctx, carnet, vec![click(false)]);
+            frame(ctx, zveno, vec![egui::Event::PointerMoved(at)]);
+            frame(ctx, zveno, vec![click(true)]);
+            frame(ctx, zveno, vec![click(false)]);
             return;
         }
         std::thread::sleep(Duration::from_millis(15));

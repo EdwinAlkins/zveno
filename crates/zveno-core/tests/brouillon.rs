@@ -1,6 +1,6 @@
 //! N02 · accusés de sauvegarde et texte affiché. Ordre des messages imposé, sans délai.
 
-use carnet_core::{Draft, RevisionNumber, SaveStatus};
+use zveno_core::{Draft, RevisionNumber, SaveStatus};
 
 fn rev(n: u64) -> RevisionNumber {
     RevisionNumber::new(n).unwrap()

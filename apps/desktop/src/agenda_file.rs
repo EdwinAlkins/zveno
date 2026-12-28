@@ -4,9 +4,9 @@
 //! archive `.zip` contenant un `.ics` par agenda ; un `.ics` seul est aussi accepté. Les agendas
 //! sont réunis dans une copie privée (`agenda.ics`, mode 600) du dossier de données, relue comme
 //! le lien. Rien n'est mis à jour tout seul : réimporter remplace la copie.
-use carnet_core::t;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
+use zveno_core::t;
 
 use crate::agenda::AgendaError;
 
@@ -329,7 +329,7 @@ mod tests {
     #[test]
     fn import_remplace_la_copie_privee() {
         use std::os::unix::fs::PermissionsExt as _;
-        let dir = std::env::temp_dir().join(format!("carnet-b02-import-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("zveno-b02-import-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let export = dir.join("export avec espace.ical.zip");

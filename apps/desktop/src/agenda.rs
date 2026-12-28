@@ -13,10 +13,10 @@
 //! autre personne ou porte un lien de visio, et si le propriétaire ne l'a pas décliné.
 use crate::sync::Worker;
 use crate::system::now_ms;
-use carnet_core::t;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Read;
 use std::time::Duration;
+use zveno_core::t;
 
 use jiff::civil::{Date, DateTime, Weekday};
 use jiff::tz::TimeZone;
@@ -1225,9 +1225,9 @@ fn watch(
 fn announce(bus: &dbus::blocking::LocalConnection, meeting: &Meeting, now_ms: i64) -> Option<u32> {
     let minutes = ((meeting.start_utc_ms - now_ms) / 60_000).max(0);
     let summary = if minutes == 0 {
-        carnet_core::tf!("{} commence", "{} is starting", meeting.title)
+        zveno_core::tf!("{} commence", "{} is starting", meeting.title)
     } else {
-        carnet_core::tf!(
+        zveno_core::tf!(
             "{} dans {minutes} min",
             "{} in {minutes} min",
             meeting.title

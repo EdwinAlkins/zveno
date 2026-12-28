@@ -16,14 +16,14 @@ chmod -R a+rX "$work"
 cat > "$work/lancer.sh" <<'IN'
 set -eu
 cd "$HOME"
-export XDG_RUNTIME_DIR="$HOME/run" CARNET_ICONE=0 LIBGL_ALWAYS_SOFTWARE=1
+export XDG_RUNTIME_DIR="$HOME/run" ZVENO_ICONE=0 LIBGL_ALWAYS_SOFTWARE=1
 mkdir -p "$XDG_RUNTIME_DIR"; chmod 700 "$XDG_RUNTIME_DIR"
 Xvfb :9 -screen 0 1200x780x24 -nolisten tcp 2>/dev/null & x=$!
 sleep 1
 DISPLAY=:9 dbus-run-session -- sh -c 'zveno & p=$!; sleep 6; kill -0 $p && echo "fenêtre ouverte 6 s"; kill $p' 2>&1 | tail -5
 kill $x
 grep -h "base.ouverte\|application.prete\|ERREUR" "$HOME"/.local/state/zveno/*.log | tail -3
-for m in carnet-whisper carnet-llama carnet-whisper-vk carnet-llama-vk; do
+for m in zveno-whisper zveno-llama zveno-whisper-vk zveno-llama-vk; do
     code=0; "/usr/lib/zveno/$m" >/dev/null 2>&1 || code=$?
     # 2 : aide affichée. 127 : bibliothèque absente. 132 : instruction inconnue.
     echo "$m sort avec $code (2 attendu)"; [ "$code" = 2 ]
@@ -43,7 +43,7 @@ for c in pactl parec pacat xdg-open; do command -v $c >/dev/null || { echo "comm
 apt-get install -qq -y --no-install-recommends xvfb dbus-daemon dbus-x11 >/dev/null 2>&1
 useradd -m essai
 su essai -c "sh /p/lancer.sh"
-base=/home/essai/.local/share/zveno/carnet.sqlite3
+base=/home/essai/.local/share/zveno/zveno.sqlite3
 before=$(sha256sum $base)
 apt-get install -qq -y /p/suivant.deb >/dev/null 2>&1
 echo "mis à niveau : $(dpkg-query -W -f '${Version}' zveno)"

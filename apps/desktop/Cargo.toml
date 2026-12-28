@@ -7,8 +7,8 @@ edition.workspace = true
 publish.workspace = true
 
 [dependencies]
-carnet-application = { path = "../../crates/carnet-application" }
-carnet-core = { path = "../../crates/carnet-core" }
+zveno-application = { path = "../../crates/zveno-application" }
+zveno-core = { path = "../../crates/zveno-core" }
 # A02 · signaux de verrouillage et de veille de logind, déjà résolu pour le trousseau.
 dbus = "0.9.12"
 dbus-secret-service-keyring-store = { version = "1.1.0", features = ["crypto-rust"] }

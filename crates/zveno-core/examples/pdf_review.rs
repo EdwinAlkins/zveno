@@ -1,7 +1,7 @@
 //! Réponse déterministe à partir du cas fictif. Aucun appel réseau.
-use carnet_core::Note;
-use carnet_core::review::{Citation, Origin, Preview, Source};
 use serde_json::Value;
+use zveno_core::Note;
+use zveno_core::review::{Citation, Origin, Preview, Source};
 
 const CASE: &str = include_str!("../../../docs/cas/pdf.json");
 
@@ -123,7 +123,7 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use carnet_core::review::ProofError;
+    use zveno_core::review::ProofError;
 
     #[test]
     fn only_selected_public_sources_can_support_the_simulated_response() {

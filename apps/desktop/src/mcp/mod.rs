@@ -10,9 +10,9 @@ mod tools;
 use std::io::{self, BufRead, Read, Write};
 use std::path::{Path, PathBuf};
 
-use carnet_core::lang::{self, Lang};
-use carnet_core::{t, tf};
 use serde_json::{Value, json};
+use zveno_core::lang::{self, Lang};
+use zveno_core::{t, tf};
 
 use crate::storage::{Reader, Store, StoreError};
 

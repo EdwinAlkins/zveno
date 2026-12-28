@@ -21,30 +21,12 @@ const IFACE: &str = "io.github.zveno.Zveno";
 
 /// Nom de bus propre au dossier : FNV-1a du chemin, en hexadécimal.
 pub fn bus_name(dir: &Path) -> String {
-    bus_name_for(IFACE, dir)
-}
-
-pub(crate) fn bus_name_for(iface: &str, dir: &Path) -> String {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     for byte in dir.as_os_str().as_encoded_bytes() {
         hash ^= u64::from(*byte);
         hash = hash.wrapping_mul(0x0100_0000_01b3);
     }
-    format!("{iface}.d{hash:016x}")
-}
-
-/// Vrai si un programme du bus de session tient ce nom. Faux sans bus.
-pub(crate) fn name_taken(name: &str) -> bool {
-    let Some(conn) = connect(None) else {
-        return false;
-    };
-    conn.with_proxy(
-        "org.freedesktop.DBus",
-        "/org/freedesktop/DBus",
-        Duration::from_secs(2),
-    )
-    .method_call::<(bool,), _, _, _>("org.freedesktop.DBus", "NameHasOwner", (name,))
-    .is_ok_and(|(taken,)| taken)
+    format!("{IFACE}.d{hash:016x}")
 }
 
 /// Ce que la relance demande à l'instance déjà ouverte.

@@ -5,16 +5,16 @@ mod common;
 use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
 
-use carnet_core::lang::{self, Lang, with};
-use carnet_core::{RevisionNumber, SegmentId, SourceRef};
 use zveno::inference::{
     LOCAL_DESTINATION, LocalConfig, LocalTransport, Source, SynthesisRequest, Transport,
     parse_response,
 };
 use zveno::mcp::install::Agent;
 use zveno::storage::Store;
-use zveno::ui::Carnet;
+use zveno::ui::Zveno;
 use zveno::ui::settings::{self, SettingsTab};
+use zveno_core::lang::{self, Lang, with};
+use zveno_core::{RevisionNumber, SegmentId, SourceRef};
 
 use eframe::egui;
 
@@ -72,7 +72,7 @@ fn request(lines: &[&str]) -> SynthesisRequest {
     }
 }
 
-/// `CARNET_LLAMA=… CARNET_LLAMA_MODELE=… cargo test --release --test anglais -- --ignored
+/// `ZVENO_LLAMA=… ZVENO_LLAMA_MODELE=… cargo test --release --test anglais -- --ignored
 /// --nocapture`. Réunion dans une langue, réponses dans l'autre : le cas le plus fragile.
 #[test]
 #[ignore = "moteur et modèle locaux nécessaires"]
@@ -100,7 +100,7 @@ const NOW: i64 = 1_797_938_400_000;
 
 struct Window {
     ctx: egui::Context,
-    carnet: Carnet,
+    zveno: Zveno,
     seen: BTreeSet<String>,
 }
 
@@ -110,7 +110,7 @@ impl Window {
         let deadline = Instant::now() + Duration::from_secs(5);
         loop {
             let input = common::window::screen(1400.0, 2400.0, vec![]);
-            let mut output = self.ctx.run_ui(input, |ui| self.carnet.frame(ui));
+            let mut output = self.ctx.run_ui(input, |ui| self.zveno.frame(ui));
             let mut found = false;
             for shape in std::mem::take(&mut output.shapes) {
                 if let egui::Shape::Text(text) = shape.shape {
@@ -175,41 +175,41 @@ fn ecrans_en_anglais_et_changement_immediat() {
     let ctx = egui::Context::default();
     let wake = ctx.clone();
     let mut w = Window {
-        carnet: Carnet::new(store, book, move || wake.request_repaint()),
+        zveno: Zveno::new(store, book, move || wake.request_repaint()),
         ctx,
         seen: BTreeSet::new(),
     };
     w.until("Recent notes");
-    w.carnet.show_calendar();
+    w.zveno.show_calendar();
     w.until("No calendar connected");
-    w.carnet.open(&note);
+    w.zveno.open(&note);
     w.until("Zveno release plan");
-    w.carnet.show_transcript(None);
+    w.zveno.show_transcript(None);
     w.until("We decided to keep Whisper.");
-    w.carnet.show_review();
+    w.zveno.show_review();
     w.until("Keep Whisper for transcription.");
-    w.carnet.open(&note);
-    let suggested = carnet_core::actions::suggested(None, Some(20_805));
+    w.zveno.open(&note);
+    let suggested = zveno_core::actions::suggested(None, Some(20_805));
     let text = format!(
         "{}\n\n- [ ] Call Marc{suggested}\n",
-        w.carnet.text().unwrap()
+        w.zveno.text().unwrap()
     );
-    w.carnet.edit(text, std::time::Instant::now());
-    w.carnet.show_preview = true;
+    w.zveno.edit(text, std::time::Instant::now());
+    w.zveno.show_preview = true;
     w.until("Who?");
-    w.carnet.check_actions();
+    w.zveno.check_actions();
     w.until("Not an action");
-    w.carnet
+    w.zveno
         .answer_action(zveno::ui::actions::Answer::NotAnAction);
     w.until("Action removed");
-    w.carnet.undo_removal();
-    w.carnet.start_export();
+    w.zveno.undo_removal();
+    w.zveno.start_export();
     w.until("Export as Markdown");
-    w.carnet.export = None;
-    w.carnet.capture_prompt = true;
+    w.zveno.export = None;
+    w.zveno.capture_prompt = true;
     w.until("New recording");
-    w.carnet.capture_prompt = false;
-    w.carnet.settings();
+    w.zveno.capture_prompt = false;
+    w.zveno.settings();
     for (tab, expected) in [
         (SettingsTab::General, "Application language"),
         (SettingsTab::Assistant, "External provider"),
@@ -217,11 +217,11 @@ fn ecrans_en_anglais_et_changement_immediat() {
         (SettingsTab::Privacy, "Tell the participants"),
         (SettingsTab::Audio, "Local transcription"),
     ] {
-        w.carnet.set_settings_tab(tab);
+        w.zveno.set_settings_tab(tab);
         w.until(expected);
     }
-    w.carnet.set_settings_tab(SettingsTab::Assistant);
-    w.carnet.set_mcp(true);
+    w.zveno.set_settings_tab(SettingsTab::Assistant);
+    w.zveno.set_mcp(true);
     w.until("Set up in an agent…");
     for (agent, expected) in [
         (Agent::ClaudeCode, "Open Claude Code."),
@@ -229,17 +229,17 @@ fn ecrans_en_anglais_et_changement_immediat() {
         (Agent::Codex, "new Codex session"),
         (Agent::Hermes, "four tools"),
     ] {
-        w.carnet.open_mcp_guide(agent);
+        w.zveno.open_mcp_guide(agent);
         w.until(expected);
     }
     let left: Vec<_> = w.seen.iter().filter(|t| french(t)).collect();
     assert!(left.is_empty(), "restés en français : {left:#?}");
 
     // Le choix s'applique tout de suite et reste retenu.
-    w.carnet.set_settings_tab(SettingsTab::General);
-    w.carnet.set_language(Some(Lang::Fr));
+    w.zveno.set_settings_tab(SettingsTab::General);
+    w.zveno.set_language(Some(Lang::Fr));
     w.until("Langue de l’application");
-    let (mut store, _) = w.carnet.shutdown().unwrap();
+    let (mut store, _) = w.zveno.shutdown().unwrap();
     assert_eq!(settings::initial_language(&mut store, true), Lang::Fr);
 }
 

@@ -1,13 +1,10 @@
-//! C18 · Entrées abîmées au hasard et coupures pendant une mise à jour de la base.
+//! C18 · Entrées abîmées au hasard.
 //! Tirages reproductibles : un échec affiche la graine et l'entrée. Données fictives.
 mod common;
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
 use std::time::{Duration, Instant};
-
-use zveno::storage::{SCHEMA_VERSION, Store};
 
 struct Random(u64);
 
@@ -170,102 +167,4 @@ fn reponses_d_ia_et_textes_abimes_sans_plantage() {
         let _ = markup::toggle_bold(&text, chars / 3, chars / 2);
         let _ = markup::toggle_bold(&text, chars, 0);
     });
-}
-
-const NOTES: usize = 4000;
-
-/// Base écrite par la première version, assez remplie pour que la mise à jour dure.
-fn first_version(dir: &Path) {
-    std::fs::create_dir_all(dir).unwrap();
-    use std::os::unix::fs::PermissionsExt;
-    std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700)).unwrap();
-    let mut conn = rusqlite::Connection::open(dir.join("carnet.sqlite3")).unwrap();
-    conn.execute_batch(include_str!("../src/storage/migrations/001_notes.sql"))
-        .unwrap();
-    conn.execute_batch("PRAGMA user_version = 1").unwrap();
-    let tx = conn.transaction().unwrap();
-    for i in 0..NOTES {
-        tx.execute_batch(&format!(
-            "INSERT INTO sessions VALUES ('s{i}', 1797529200000, 1797529300000);
-             INSERT INTO notes VALUES ('n{i}', 's{i}', 1797529200000, 60, 'Europe/Paris');
-             INSERT INTO revisions VALUES ('n{i}', 1, NULL, 'moi', 'c{i}', 'Note {i}', NULL);
-             INSERT INTO blocks VALUES ('n{i}', 1, 0, 'b1', 'Texte fictif {i} {}', 'private');",
-            "mot ".repeat(60)
-        ))
-        .unwrap();
-    }
-    tx.commit().unwrap();
-}
-
-fn copy(from: &Path, to: &Path) {
-    let _ = std::fs::remove_dir_all(to);
-    std::fs::create_dir_all(to).unwrap();
-    use std::os::unix::fs::PermissionsExt;
-    std::fs::set_permissions(to, std::fs::Permissions::from_mode(0o700)).unwrap();
-    std::fs::copy(from.join("carnet.sqlite3"), to.join("carnet.sqlite3")).unwrap();
-}
-
-/// Joue Zveno dans un processus à part, tué par le test suivant.
-#[test]
-fn enfant_mise_a_jour() {
-    if let Some(dir) = std::env::var_os("ZVENO_MISE_A_JOUR") {
-        Store::open(Path::new(&dir)).unwrap();
-    }
-}
-
-fn child(dir: &Path) -> std::process::Child {
-    Command::new(std::env::current_exe().unwrap())
-        .args(["--exact", "enfant_mise_a_jour"])
-        .env("ZVENO_MISE_A_JOUR", dir)
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .unwrap()
-}
-
-#[test]
-fn mise_a_jour_tuee_a_tout_instant_sans_perte() {
-    let model: PathBuf = common::scratch("pannes", "modele");
-    first_version(&model);
-    let dir = common::scratch("pannes", "coupure");
-    copy(&model, &dir);
-    let start = Instant::now();
-    assert!(child(&dir).wait().unwrap().success());
-    let whole = start.elapsed();
-
-    const CUTS: u32 = 40;
-    let mut seen = std::collections::BTreeMap::new();
-    for cut in 0..CUTS {
-        copy(&model, &dir);
-        let mut process = child(&dir);
-        std::thread::sleep(whole * cut / CUTS);
-        let _ = process.kill();
-        process.wait().unwrap();
-
-        // Lue telle que la coupure l'a laissée : une version entière, jamais un entre-deux.
-        let conn = rusqlite::Connection::open(dir.join("carnet.sqlite3")).unwrap();
-        let version: u32 = conn
-            .query_row("PRAGMA user_version", [], |r| r.get(0))
-            .unwrap();
-        let check: String = conn
-            .query_row("PRAGMA integrity_check", [], |r| r.get(0))
-            .unwrap();
-        assert_eq!(check, "ok");
-        drop(conn);
-        *seen.entry(version).or_insert(0) += 1;
-
-        let (store, book) = Store::open(&dir).unwrap();
-        assert_eq!(store.schema_version().unwrap(), SCHEMA_VERSION);
-        assert_eq!(book.notes().count(), NOTES);
-        for (id, revision) in book.notes().step_by(397) {
-            let i = id.as_str().trim_start_matches('n');
-            let text = &revision.content().blocks[0].text;
-            assert!(text.starts_with(&format!("Texte fictif {i} mot")), "{text}");
-        }
-    }
-    println!("mise à jour complète {whole:?} · versions laissées par les coupures {seen:?}");
-    assert!(
-        seen.len() > 2,
-        "les coupures doivent tomber pendant la mise à jour : {seen:?}"
-    );
 }

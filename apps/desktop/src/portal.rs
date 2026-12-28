@@ -1,7 +1,7 @@
 //! Portails du bureau (XDG) : sélecteur de fichiers, utilisable sous Wayland et en bac à sable.
-use carnet_core::t;
 use std::path::PathBuf;
 use std::time::Duration;
+use zveno_core::t;
 
 /// Chemin local d'une URI `file://` renvoyée par le portail.
 fn file_uri_path(uri: &str) -> Option<PathBuf> {
@@ -42,7 +42,7 @@ pub fn pick_file(
     };
     let conn = dbus::blocking::LocalConnection::new_session().map_err(|_| unavailable())?;
     let token = format!(
-        "carnet_{}_{}",
+        "zveno_{}_{}",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)

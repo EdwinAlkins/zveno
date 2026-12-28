@@ -1,11 +1,11 @@
 //! Les décisions de relecture forment une chaîne séparée des révisions humaines.
 //! Une purge détruit aussi les reformulations. Aucun texte n'est copié dans la chaîne.
 use super::{Store, StoreError, derived::revision_number, erasure};
-use carnet_core::templates::{Plan, Template};
-use carnet_core::{
+use rusqlite::params;
+use zveno_core::templates::{Plan, Template};
+use zveno_core::{
     Decision, Inspection, NoteId, Notebook, Proposal, ProposalId, Resolver, Review, RevisionNumber,
 };
-use rusqlite::params;
 
 #[derive(Clone, Debug)]
 pub struct ReviewChoice {
@@ -137,7 +137,7 @@ impl Store {
                 .as_str(),
             )
         });
-        let report = if carnet_core::report::generated(revision) {
+        let report = if zveno_core::report::generated(revision) {
             let block = revision
                 .content()
                 .blocks

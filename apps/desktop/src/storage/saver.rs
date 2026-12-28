@@ -7,13 +7,13 @@
 //! plus, elle récupère ses demandes en excès. L'écrivain reste disponible pour le verbatim.
 
 use crate::capture::journal::Incident;
-use carnet_core::t;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver, SyncSender, TrySendError};
 use std::thread::JoinHandle;
+use zveno_core::t;
 
-use carnet_core::{
+use zveno_core::{
     Applied, AuthorId, Change, Command, CommandId, Content, EditSeq, NoteError, NoteId, Notebook,
     RevisionNumber, SessionId,
 };
@@ -136,7 +136,7 @@ pub enum Request {
     /// Aperçu (`dir` absent) ou écriture de l'export de la révision courante, hors affichage.
     Export {
         note: NoteId,
-        choice: carnet_core::export::Choice,
+        choice: zveno_core::export::Choice,
         dir: Option<std::path::PathBuf>,
     },
     /// Effacement transactionnel. Pour une séance, le carnet confirmé l'oublie aussi.
@@ -424,7 +424,7 @@ impl Saver {
         // ne doivent le prendre. Un seul réveil en attente suffit pour les deux.
         let (wake, signals) = mpsc::sync_channel(1);
         let notifier = std::thread::Builder::new()
-            .name("carnet-reveil".into())
+            .name("zveno-reveil".into())
             .spawn(move || {
                 for () in signals {
                     notify();
@@ -438,7 +438,7 @@ impl Saver {
         };
         let launch = launch_id();
         let thread = std::thread::Builder::new()
-            .name("carnet-sauvegarde".into())
+            .name("zveno-sauvegarde".into())
             .spawn(move || run(store, notebook, &launch, inbox, acks))
             .expect("thread de sauvegarde");
         (
@@ -952,9 +952,9 @@ fn handle(store: &mut Store, notebook: &mut Notebook, launch: &str, request: Req
                         .map_err(|e| e.to_string())?
                         .accepted();
                     let text = if choice.follow_up {
-                        carnet_core::export::follow_up(revision, date, &proposals)
+                        zveno_core::export::follow_up(revision, date, &proposals)
                     } else {
-                        carnet_core::export::document(revision, date, &proposals, choice)
+                        zveno_core::export::document(revision, date, &proposals, choice)
                     };
                     Ok((revision.number(), revision.content().title.clone(), text))
                 });

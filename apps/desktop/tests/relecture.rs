@@ -1,8 +1,8 @@
 //! Relecture de réponses fictives, sans fournisseur ni périphérique.
 mod common;
-use carnet_core::{Decision, NoteId, Proposal, Review};
 use common::*;
 use zveno::storage::{Ack, ChangePassage, Request, Saver, Store};
+use zveno_core::{Decision, NoteId, Proposal, Review};
 
 #[test]
 fn relivraison_sans_ecraser_la_revue_et_export_sans_ajout_perime() {

@@ -1,7 +1,7 @@
 mod common;
 use common::*;
 use eframe::egui;
-use zveno::{storage::Store, ui::Carnet};
+use zveno::{storage::Store, ui::Zveno};
 
 #[test]
 fn capture_interrompue_signalee_dans_la_note() {
@@ -11,10 +11,10 @@ fn capture_interrompue_signalee_dans_la_note() {
     store.reopen_session(&sid("A")).unwrap();
     drop(store);
     let (store, book) = Store::open(&dir).unwrap();
-    let mut ui = Carnet::new(store, book, || {});
+    let mut ui = Zveno::new(store, book, || {});
     let ctx = egui::Context::default();
     for name in ["B", "A"] {
-        ui.open(&carnet_core::NoteId::new(format!("note-{name}")).unwrap());
+        ui.open(&zveno_core::NoteId::new(format!("note-{name}")).unwrap());
         let out = ctx.run_ui(common::window::screen(1250., 850., vec![]), |root| {
             ui.frame(root)
         });

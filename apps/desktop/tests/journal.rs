@@ -10,7 +10,7 @@ use eframe::egui;
 use zveno::log::{self, Detail};
 use zveno::speech::{Config, Decoder, Whisper};
 use zveno::storage::Store;
-use zveno::ui::{Carnet, SAVE_DELAY};
+use zveno::ui::{SAVE_DELAY, Zveno};
 
 /// Mot fictif glissé partout où passe du texte. Il ne doit jamais atteindre le journal.
 const SECRET: &str = "Zorglubine";
@@ -29,9 +29,9 @@ fn read(dir: &Path) -> String {
         .collect()
 }
 
-fn frame(ctx: &egui::Context, carnet: &mut Carnet, events: Vec<egui::Event>) {
+fn frame(ctx: &egui::Context, zveno: &mut Zveno, events: Vec<egui::Event>) {
     let input = common::window::screen(1100., 720., events);
-    ctx.run_ui(input, |ui| carnet.frame(ui))
+    ctx.run_ui(input, |ui| zveno.frame(ui))
         .drop_without_applying_deltas();
 }
 
@@ -49,25 +49,25 @@ fn journal_utile_sans_aucun_texte_de_la_personne() {
     // Note, titre, export.
     let (store, book) = Store::open(&data).unwrap();
     let ctx = egui::Context::default();
-    let mut carnet = Carnet::new(store, book, || {});
-    carnet.new_note();
-    frame(&ctx, &mut carnet, vec![]);
+    let mut zveno = Zveno::new(store, book, || {});
+    zveno.new_note();
+    frame(&ctx, &mut zveno, vec![]);
     frame(
         &ctx,
-        &mut carnet,
+        &mut zveno,
         vec![egui::Event::Text(format!("{SECRET} a dit oui"))],
     );
-    assert!(carnet.text().unwrap().contains(SECRET), "saisie reçue");
+    assert!(zveno.text().unwrap().contains(SECRET), "saisie reçue");
     let later = Instant::now() + SAVE_DELAY * 2;
     let end = Instant::now() + Duration::from_secs(5);
-    while carnet.first_save.is_none() && Instant::now() < end {
-        carnet.tick(later);
+    while zveno.first_save.is_none() && Instant::now() < end {
+        zveno.tick(later);
         std::thread::sleep(Duration::from_millis(5));
     }
-    assert!(carnet.first_save.is_some());
-    carnet.start_export();
-    frame(&ctx, &mut carnet, vec![]);
-    carnet.shutdown();
+    assert!(zveno.first_save.is_some());
+    zveno.start_export();
+    frame(&ctx, &mut zveno, vec![]);
+    zveno.shutdown();
 
     // Agenda fictif illisible, dans un dossier dont le nom contient aussi le mot.
     let ics = base.join("agenda.ics");

@@ -7,11 +7,11 @@ mod common;
 use common::window::{screen, texts};
 use eframe::egui;
 use zveno::storage::Store;
-use zveno::ui::Carnet;
+use zveno::ui::Zveno;
 use zveno::ui::settings::SettingsTab;
 
-fn shown(ctx: &egui::Context, carnet: &mut Carnet) -> Vec<String> {
-    let out = ctx.run_ui(screen(1100., 900., vec![]), |ui| carnet.frame(ui));
+fn shown(ctx: &egui::Context, zveno: &mut Zveno) -> Vec<String> {
+    let out = ctx.run_ui(screen(1100., 900., vec![]), |ui| zveno.frame(ui));
     texts(out).into_iter().map(|(text, _)| text).collect()
 }
 
@@ -21,20 +21,20 @@ fn modele_a_installer_puis_reconnu() {
     let elsewhere = common::scratch("s05", "autres-applications");
     // SAFETY: seul test de ce binaire, aucun autre fil ne lit l'environnement ici.
     unsafe {
-        std::env::set_var("CARNET_LLAMA", "/bin/true");
-        std::env::remove_var("CARNET_LLAMA_MODELE");
-        std::env::set_var("CARNET_WHISPER", "/bin/true");
-        std::env::remove_var("CARNET_MODELE");
+        std::env::set_var("ZVENO_LLAMA", "/bin/true");
+        std::env::remove_var("ZVENO_LLAMA_MODELE");
+        std::env::set_var("ZVENO_WHISPER", "/bin/true");
+        std::env::remove_var("ZVENO_MODELE");
         // Aucun modèle d'une autre application (Meetily) ne doit être trouvé.
         std::env::set_var("XDG_DATA_HOME", &elsewhere);
     }
     let (store, book) = Store::open(&dir).unwrap();
-    let mut carnet = Carnet::new(store, book, || {});
-    carnet.attach_data_dir(dir.clone());
-    carnet.settings();
-    carnet.set_settings_tab(SettingsTab::Assistant);
+    let mut zveno = Zveno::new(store, book, || {});
+    zveno.attach_data_dir(dir.clone());
+    zveno.settings();
+    zveno.set_settings_tab(SettingsTab::Assistant);
     let ctx = egui::Context::default();
-    let texts = shown(&ctx, &mut carnet);
+    let texts = shown(&ctx, &mut zveno);
     for expected in ["Installer le modèle Qwen3.5 4B", "Télécharger le modèle"] {
         assert!(
             texts.iter().any(|t| t == expected),
@@ -50,8 +50,8 @@ fn modele_a_installer_puis_reconnu() {
         b"GGUF\x03\x00\x00\x00",
     )
     .unwrap();
-    carnet.attach_data_dir(dir.clone());
-    let texts = shown(&ctx, &mut carnet);
+    zveno.attach_data_dir(dir.clone());
+    let texts = shown(&ctx, &mut zveno);
     assert!(
         texts
             .iter()
@@ -61,8 +61,8 @@ fn modele_a_installer_puis_reconnu() {
     assert!(!texts.iter().any(|t| t == "Télécharger le modèle"));
 
     // Transcription : carte d'installation dans Réglages → Audio, puis modèle reconnu.
-    carnet.set_settings_tab(SettingsTab::Audio);
-    let texts = shown(&ctx, &mut carnet);
+    zveno.set_settings_tab(SettingsTab::Audio);
+    let texts = shown(&ctx, &mut zveno);
     for expected in [
         "Installer le modèle Whisper large-v3-turbo",
         "Télécharger le modèle",
@@ -78,8 +78,8 @@ fn modele_a_installer_puis_reconnu() {
         b"lmgg\x00\x00\x00\x00",
     )
     .unwrap();
-    carnet.attach_data_dir(dir.clone());
-    let texts = shown(&ctx, &mut carnet);
+    zveno.attach_data_dir(dir.clone());
+    let texts = shown(&ctx, &mut zveno);
     assert!(
         texts
             .iter()

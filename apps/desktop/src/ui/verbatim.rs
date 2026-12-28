@@ -1,11 +1,11 @@
 //! Les segments suivent le même écrivain que les notes. Ne publier qu'après accusé.
 //! T05 · Le relais du thread de sauvegarde les écrit ; l'affichage lit son bilan.
-use super::{Carnet, Request, theme};
+use super::{Request, Zveno, theme};
 use crate::capture::journal::Incident;
 use crate::storage::{ChangePassage, Passage};
-use carnet_core::{SegmentId, SessionId, Stability, Track};
-use carnet_core::{t, tf};
 use eframe::egui;
+use zveno_core::{SegmentId, SessionId, Stability, Track};
+use zveno_core::{t, tf};
 
 #[derive(Default)]
 pub(super) struct Verbatim {
@@ -246,7 +246,7 @@ pub(super) fn time(ms: u64) -> String {
     if s >= 3600 {
         format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)
     } else {
-        carnet_core::report::timestamp(ms)
+        zveno_core::report::timestamp(ms)
     }
 }
 
@@ -271,7 +271,7 @@ fn caption(p: &Passage) -> String {
     format!("{} · {source}{state}", time(p.segment.start_ms))
 }
 
-impl Carnet {
+impl Zveno {
     pub(super) fn current_session(&self) -> Option<&SessionId> {
         let id = self.open_note()?;
         self.entries
@@ -513,20 +513,20 @@ mod tests {
         // Seul le premier réveil attend. Les suivants doivent se regrouper sans bloquer.
         let (entered, waiting) = mpsc::channel();
         let (resume, paused) = mpsc::channel::<()>();
-        let mut carnet = Carnet::new(store, book, move || {
+        let mut zveno = Zveno::new(store, book, move || {
             let _ = entered.send(());
             let _ = paused.recv_timeout(Duration::from_secs(30));
         });
-        carnet.new_note();
+        zveno.new_note();
         waiting.recv_timeout(Duration::from_secs(3)).unwrap();
-        let session = carnet.current_session().unwrap().clone();
-        let finals = carnet.recorder.finals();
+        let session = zveno.current_session().unwrap().clone();
+        let finals = zveno.recorder.finals();
         for n in 0..300_u64 {
             let item = Final {
                 session: session.clone(),
-                segment: carnet_core::Segment {
+                segment: zveno_core::Segment {
                     id: SegmentId::new(format!("micro-{n}")).unwrap(),
-                    revision: carnet_core::RevisionNumber::FIRST,
+                    revision: zveno_core::RevisionNumber::FIRST,
                     track: Track::Microphone,
                     start_ms: n * 2000,
                     stability: Stability::Final,
@@ -537,7 +537,7 @@ mod tests {
             finals.push(item).unwrap();
         }
         let start = Instant::now();
-        while carnet.recorder.draining() {
+        while zveno.recorder.draining() {
             assert!(
                 start.elapsed() < Duration::from_secs(20),
                 "verbatim non écrit"
@@ -548,10 +548,10 @@ mod tests {
         drop(resume);
         waiting.recv_timeout(Duration::from_secs(3)).unwrap();
         // Au réveil, l'affichage relit le bilan sans rien réécrire.
-        carnet.tick(Instant::now());
-        assert_eq!(carnet.verbatim.confirmed, 300);
-        assert!(carnet.verbatim.error.is_none());
-        let (store, _) = carnet.shutdown().unwrap();
+        zveno.tick(Instant::now());
+        assert_eq!(zveno.verbatim.confirmed, 300);
+        assert!(zveno.verbatim.error.is_none());
+        let (store, _) = zveno.shutdown().unwrap();
         let rows = store.timeline(&session).unwrap();
         assert_eq!(rows.len(), 300);
         assert!(
@@ -568,10 +568,10 @@ mod tests {
     fn fin_de_reunion_annoncee_apres_son_ecriture() {
         let dir = temp_dir("c19");
         let (store, book) = Store::open(&dir).unwrap();
-        let mut carnet = Carnet::new(store, book, || {});
-        carnet.new_note();
-        let session = carnet.current_session().unwrap().clone();
-        assert!(carnet.send(Request::ReopenSession(session.clone())).is_ok());
+        let mut zveno = Zveno::new(store, book, || {});
+        zveno.new_note();
+        let session = zveno.current_session().unwrap().clone();
+        assert!(zveno.send(Request::ReopenSession(session.clone())).is_ok());
         let base = std::fs::read_dir(&dir)
             .unwrap()
             .filter_map(|f| Some(f.ok()?.path()))
@@ -584,27 +584,27 @@ mod tests {
              BEGIN SELECT RAISE(FAIL,'panne fictive'); END",
         )
         .unwrap();
-        let wait = |carnet: &mut Carnet, done: &dyn Fn(&Carnet) -> bool| {
+        let wait = |zveno: &mut Zveno, done: &dyn Fn(&Zveno) -> bool| {
             let start = Instant::now();
-            while !done(carnet) {
+            while !done(zveno) {
                 assert!(start.elapsed() < Duration::from_secs(5), "fin bloquée");
-                carnet.tick(Instant::now());
+                zveno.tick(Instant::now());
                 std::thread::sleep(Duration::from_millis(5));
             }
         };
-        carnet.capture_session = Some(session.clone());
-        carnet.finish_capture(true);
+        zveno.capture_session = Some(session.clone());
+        zveno.finish_capture(true);
         // Demande partie, pas encore confirmée.
-        assert!(carnet.capturing_into(&session));
+        assert!(zveno.capturing_into(&session));
         assert!(matches!(
-            carnet.closing_status(),
+            zveno.closing_status(),
             Some(crate::ui::Closing::Waiting)
         ));
-        let failed = |c: &Carnet| c.ending.as_ref().is_some_and(|e| e.error.is_some());
-        wait(&mut carnet, &failed);
-        assert!(carnet.capturing_into(&session));
+        let failed = |c: &Zveno| c.ending.as_ref().is_some_and(|e| e.error.is_some());
+        wait(&mut zveno, &failed);
+        assert!(zveno.capturing_into(&session));
         assert!(matches!(
-            carnet.closing_status(),
+            zveno.closing_status(),
             Some(crate::ui::Closing::Failed(_))
         ));
         let ended = || -> Option<i64> {
@@ -617,18 +617,18 @@ mod tests {
         };
         assert_eq!(ended(), None);
         // L'échéance n'est pas atteinte : aucun envoi à chaque image.
-        carnet.tick(Instant::now());
-        assert!(failed(&carnet));
+        zveno.tick(Instant::now());
+        assert!(failed(&zveno));
         sql.execute_batch("DROP TRIGGER panne").unwrap();
         let resumed = crate::ui::now_ms();
         std::thread::sleep(Duration::from_millis(5));
-        carnet.retry_ending();
-        wait(&mut carnet, &|c| c.ending.is_none());
-        assert!(!carnet.capturing_into(&session));
-        assert!(carnet.closing_status().is_none());
+        zveno.retry_ending();
+        wait(&mut zveno, &|c| c.ending.is_none());
+        assert!(!zveno.capturing_into(&session));
+        assert!(zveno.closing_status().is_none());
         assert!(ended().unwrap() <= resumed, "heure d'arrêt déplacée");
         drop(sql);
-        drop(carnet.shutdown().unwrap());
+        drop(zveno.shutdown().unwrap());
         std::fs::remove_dir_all(dir).unwrap();
     }
 
@@ -636,15 +636,15 @@ mod tests {
     fn passage_refuse_visible_et_capture_marquee_incomplete() {
         let dir = temp_dir("c12-refus");
         let (store, book) = Store::open(&dir).unwrap();
-        let mut carnet = Carnet::new(store, book, || {});
-        carnet.new_note();
-        let session = carnet.current_session().unwrap().clone();
-        assert!(carnet.send(Request::ReopenSession(session.clone())).is_ok());
-        carnet.capture_session = Some(session.clone());
+        let mut zveno = Zveno::new(store, book, || {});
+        zveno.new_note();
+        let session = zveno.current_session().unwrap().clone();
+        assert!(zveno.send(Request::ReopenSession(session.clone())).is_ok());
+        zveno.capture_session = Some(session.clone());
         for (n, text) in ["Avant", " ", "Après"].into_iter().enumerate() {
-            let segment = carnet_core::Segment {
+            let segment = zveno_core::Segment {
                 id: SegmentId::new(format!("micro-{n}")).unwrap(),
-                revision: carnet_core::RevisionNumber::FIRST,
+                revision: zveno_core::RevisionNumber::FIRST,
                 track: Track::Microphone,
                 start_ms: n as u64 * 2000,
                 stability: Stability::Final,
@@ -655,36 +655,33 @@ mod tests {
                 end_ms: segment.start_ms + 1500,
                 segment,
             };
-            carnet.recorder.finals().push(item).unwrap();
+            zveno.recorder.finals().push(item).unwrap();
         }
         let start = Instant::now();
-        while carnet.recorder.draining() {
+        while zveno.recorder.draining() {
             assert!(start.elapsed() < Duration::from_secs(5), "file bloquée");
             std::thread::sleep(Duration::from_millis(5));
         }
         // Sans `tick` : la fin de capture lit elle-même le dernier bilan.
-        carnet.finish_capture(false);
-        assert_eq!(
-            (carnet.verbatim.confirmed, carnet.verbatim.rejected),
-            (2, 1)
-        );
-        assert!(carnet.verbatim.error.is_none());
+        zveno.finish_capture(false);
+        assert_eq!((zveno.verbatim.confirmed, zveno.verbatim.rejected), (2, 1));
+        assert!(zveno.verbatim.error.is_none());
         let ctx = egui::Context::default();
         theme::install(&ctx, Some(egui::Theme::Light));
-        let frame = |carnet: &mut Carnet| {
+        let frame = |zveno: &mut Zveno| {
             let input = screen(1200., 780., vec![]);
-            ctx.run_ui(input, |ui| carnet.frame(ui))
+            ctx.run_ui(input, |ui| zveno.frame(ui))
         };
         // La première image ne sert qu'à mesurer les panneaux.
-        frame(&mut carnet).drop_without_applying_deltas();
-        let out = frame(&mut carnet);
+        frame(&mut zveno).drop_without_applying_deltas();
+        let out = frame(&mut zveno);
         let shown = out.shapes.iter().any(|s| {
             matches!(&s.shape, egui::Shape::Text(t)
                 if t.galley.text().contains("refusé(s) par la base"))
         });
         out.drop_without_applying_deltas();
         assert!(shown);
-        let (store, _) = carnet.shutdown().unwrap();
+        let (store, _) = zveno.shutdown().unwrap();
         assert_eq!(store.timeline(&session).unwrap().len(), 2);
         assert!(store.interrupted_captures().unwrap().contains_key(&session));
         drop(store);
@@ -696,11 +693,11 @@ mod tests {
     fn panneau_du_verbatim_ne_grandit_pas_au_defilement() {
         let dir = temp_dir("largeur");
         let (store, book) = Store::open(&dir).unwrap();
-        let mut carnet = Carnet::new(store, book, || {});
-        carnet.new_note();
-        let note = carnet.open_note().unwrap().clone();
-        let session = carnet.current_session().unwrap().clone();
-        let (mut store, book) = carnet.shutdown().unwrap();
+        let mut zveno = Zveno::new(store, book, || {});
+        zveno.new_note();
+        let note = zveno.open_note().unwrap().clone();
+        let session = zveno.current_session().unwrap().clone();
+        let (mut store, book) = zveno.shutdown().unwrap();
         for i in 0..200_u64 {
             let text = "Phrase fictive assez longue pour remplir deux lignes du panneau. "
                 .repeat(1 + (i % 4) as usize)
@@ -712,9 +709,9 @@ mod tests {
             store
                 .record_final(&Final {
                     session: session.clone(),
-                    segment: carnet_core::Segment {
+                    segment: zveno_core::Segment {
                         id: SegmentId::new(format!("p-{i}")).unwrap(),
-                        revision: carnet_core::RevisionNumber::FIRST,
+                        revision: zveno_core::RevisionNumber::FIRST,
                         track: if i % 2 == 0 {
                             Track::Microphone
                         } else {
@@ -728,43 +725,43 @@ mod tests {
                 })
                 .unwrap();
         }
-        let mut carnet = Carnet::new(store, book, || {});
+        let mut zveno = Zveno::new(store, book, || {});
         // Comme sur le poste du porteur : assistant réglé, son champ en tête du panneau.
-        carnet.probe_local_engine(crate::inference::LocalConfig {
+        zveno.probe_local_engine(crate::inference::LocalConfig {
             program: dir.join("moteur-fictif"),
             model: dir.join("modele-fictif"),
             gpu: false,
             gpu_program: None,
         });
-        carnet.open(&note);
-        carnet.show_transcript(None);
+        zveno.open(&note);
+        zveno.show_transcript(None);
         let ctx = egui::Context::default();
         theme::install(&ctx, Some(egui::Theme::Dark));
-        let frame = |carnet: &mut Carnet, events: Vec<egui::Event>| {
+        let frame = |zveno: &mut Zveno, events: Vec<egui::Event>| {
             let input = screen(1200., 780., events);
-            ctx.run_ui(input, |ui| carnet.frame(ui))
+            ctx.run_ui(input, |ui| zveno.frame(ui))
                 .drop_without_applying_deltas();
         };
         let start = Instant::now();
-        while carnet.passages().len() < 200 {
+        while zveno.passages().len() < 200 {
             assert!(start.elapsed() < Duration::from_secs(5));
-            frame(&mut carnet, vec![]);
+            frame(&mut zveno, vec![]);
             std::thread::sleep(Duration::from_millis(5));
         }
         // Sans passage choisi, puis avec le détail ouvert sous la liste.
         for selected in [None, Some(SegmentId::new("p-3").unwrap())] {
             if selected.is_some() {
-                carnet.show_transcript(selected);
+                zveno.show_transcript(selected);
             }
             for _ in 0..5 {
-                frame(&mut carnet, vec![]);
+                frame(&mut zveno, vec![]);
             }
-            let settled = carnet.transcript_width();
+            let settled = zveno.transcript_width();
             let mut widths = vec![];
             for step in 0..120 {
                 let delta = if step < 60 { 120. } else { -120. };
                 frame(
-                    &mut carnet,
+                    &mut zveno,
                     vec![
                         egui::Event::PointerMoved(egui::pos2(
                             1050.,
@@ -780,13 +777,13 @@ mod tests {
                         },
                     ],
                 );
-                widths.push(carnet.transcript_width());
+                widths.push(zveno.transcript_width());
             }
             let max = widths.iter().copied().fold(0., f32::max);
             assert!(settled > 0.0);
             assert!(max <= settled + 0.5, "{settled} → {max} : {widths:?}");
         }
-        drop(carnet.shutdown());
+        drop(zveno.shutdown());
         std::fs::remove_dir_all(dir).unwrap();
     }
 
@@ -798,11 +795,11 @@ mod tests {
         let mut view = Timeline {
             loaded: true,
             rows: vec![Passage {
-                segment: carnet_core::Segment {
+                segment: zveno_core::Segment {
                     id: SegmentId::new("fictif").unwrap(),
                     track: Track::Output,
                     start_ms: 1_124_000,
-                    revision: carnet_core::RevisionNumber::FIRST,
+                    revision: zveno_core::RevisionNumber::FIRST,
                     stability: Stability::Final,
                     text: text.clone(),
                 },
@@ -825,11 +822,11 @@ mod tests {
         let ctx = egui::Context::default();
         theme::install(&ctx, Some(egui::Theme::Light));
         let passage = |id: &str, start_ms| Passage {
-            segment: carnet_core::Segment {
+            segment: zveno_core::Segment {
                 id: SegmentId::new(id).unwrap(),
                 track: Track::Microphone,
                 start_ms,
-                revision: carnet_core::RevisionNumber::FIRST,
+                revision: zveno_core::RevisionNumber::FIRST,
                 stability: Stability::Final,
                 text: format!("Phrase {id}"),
             },
@@ -889,11 +886,11 @@ mod tests {
         theme::install(&ctx, Some(egui::Theme::Light));
         let rows = (0..40)
             .map(|i| Passage {
-                segment: carnet_core::Segment {
+                segment: zveno_core::Segment {
                     id: SegmentId::new(format!("p{i}")).unwrap(),
                     track: Track::Microphone,
                     start_ms: i * 1000,
-                    revision: carnet_core::RevisionNumber::FIRST,
+                    revision: zveno_core::RevisionNumber::FIRST,
                     stability: Stability::Final,
                     text: format!("Ligne fictive {i}"),
                 },
@@ -938,11 +935,11 @@ mod tests {
         let ctx = egui::Context::default();
         theme::install(&ctx, Some(egui::Theme::Light));
         let passage = |id: &str, track, text: &str| Passage {
-            segment: carnet_core::Segment {
+            segment: zveno_core::Segment {
                 id: SegmentId::new(id).unwrap(),
                 track,
                 start_ms: 46_900,
-                revision: carnet_core::RevisionNumber::FIRST,
+                revision: zveno_core::RevisionNumber::FIRST,
                 stability: Stability::Final,
                 text: text.into(),
             },
@@ -998,12 +995,12 @@ mod tests {
         sound.resize(sound.len() + FRAMES * 2 * 40, 0);
         let dir = temp_dir("f04");
         let (store, book) = Store::open(&dir).unwrap();
-        let mut carnet = Carnet::new(store, book, || {});
-        carnet.new_note();
-        let note = carnet.open_note().unwrap().clone();
-        let session = carnet.current_session().unwrap().clone();
+        let mut zveno = Zveno::new(store, book, || {});
+        zveno.new_note();
+        let note = zveno.open_note().unwrap().clone();
+        let session = zveno.current_session().unwrap().clone();
         // La même charge que le banc P04, avec ici la vraie lecture SQLite.
-        let (mut store, book) = carnet.shutdown().unwrap();
+        let (mut store, book) = zveno.shutdown().unwrap();
         const HISTORY_MS: u64 = 90 * 60 * 1000;
         for i in 0..1800 {
             let (track, text) = if i % 2 == 0 {
@@ -1014,9 +1011,9 @@ mod tests {
             store
                 .record_segment(
                     &session,
-                    &carnet_core::Segment {
+                    &zveno_core::Segment {
                         id: SegmentId::new(format!("h-{i}")).unwrap(),
-                        revision: carnet_core::RevisionNumber::FIRST,
+                        revision: zveno_core::RevisionNumber::FIRST,
                         track,
                         start_ms: i * 3000,
                         stability: Stability::Final,
@@ -1025,16 +1022,16 @@ mod tests {
                 )
                 .unwrap();
         }
-        let mut carnet = Carnet::new(store, book, || {});
-        carnet.open(&note);
-        carnet.show_transcript(None);
+        let mut zveno = Zveno::new(store, book, || {});
+        zveno.open(&note);
+        zveno.show_transcript(None);
         let ctx = egui::Context::default();
         theme::install(&ctx, Some(egui::Theme::Light));
         let warm = Instant::now();
-        while carnet.passages().len() < 1800 {
+        while zveno.passages().len() < 1800 {
             assert!(warm.elapsed() < Duration::from_secs(5));
             let input = screen(1100., 720., vec![]);
-            ctx.run_ui(input, |ui| carnet.frame(ui))
+            ctx.run_ui(input, |ui| zveno.frame(ui))
                 .drop_without_applying_deltas();
             std::thread::sleep(Duration::from_millis(5));
         }
@@ -1080,7 +1077,7 @@ mod tests {
                         end = Some(origin + Duration::from_millis(item.end_ms));
                         item.segment.start_ms += HISTORY_MS;
                         item.end_ms += HISTORY_MS;
-                        carnet.recorder.finals().push(item).unwrap();
+                        zveno.recorder.finals().push(item).unwrap();
                     }
                     Err(mpsc::TryRecvError::Disconnected) => panic!("phrase manquante"),
                     _ => {}
@@ -1088,8 +1085,8 @@ mod tests {
             }
             let start = Instant::now();
             let input = screen(1100., 720., vec![egui::Event::Text("x".into())]);
-            let mut out = ctx.run_ui(input, |ui| carnet.frame(ui));
-            let visible = carnet.passages().last().is_some_and(|p| {
+            let mut out = ctx.run_ui(input, |ui| zveno.frame(ui));
+            let visible = zveno.passages().last().is_some_and(|p| {
                 p.segment.start_ms >= HISTORY_MS && rendered(&out, &p.segment.text)
             });
             let _ = ctx.tessellate(std::mem::take(&mut out.shapes), out.pixels_per_point);
@@ -1101,8 +1098,8 @@ mod tests {
             std::thread::sleep(Duration::from_millis(32));
         };
         worker.join().unwrap();
-        assert_eq!(carnet.passages().len(), 1801);
-        assert_eq!(carnet.text().unwrap().len(), timings.len());
+        assert_eq!(zveno.passages().len(), 1801);
+        assert_eq!(zveno.text().unwrap().len(), timings.len());
         timings.sort();
         println!(
             "{} frappes · p95 {:?} · fin détectée → texte visible {:?}",
@@ -1110,7 +1107,7 @@ mod tests {
             timings[(timings.len() * 95).div_ceil(100) - 1],
             delay
         );
-        drop(carnet.shutdown());
+        drop(zveno.shutdown());
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

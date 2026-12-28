@@ -2,10 +2,10 @@
 //! intégrer le bloc privé à une révision, ou comparer les deux versions.
 use super::{Store, StoreError, corrupt, parse};
 use crate::inference::{LocalTransport, Progress, report};
-pub use carnet_application::InsertedReport;
-use carnet_application::{self as service, Insert, Prepare, Ready, Repository};
-use carnet_core::report::{AUTHOR, ambiguous, generated};
-use carnet_core::{NoteId, Notebook, Pending, RevisionNumber, Segment, SessionId};
+pub use zveno_application::InsertedReport;
+use zveno_application::{self as service, Insert, Prepare, Ready, Repository};
+use zveno_core::report::{AUTHOR, ambiguous, generated};
+use zveno_core::{NoteId, Notebook, Pending, RevisionNumber, Segment, SessionId};
 #[derive(Debug)]
 pub enum ReportError {
     Service(service::Error<StoreError>),
@@ -60,7 +60,7 @@ pub enum ReportState {
 pub(super) struct Work {
     generation: String,
     progress: Progress,
-    worker: JoinHandle<Result<carnet_core::report::Document, crate::inference::TransportError>>,
+    worker: JoinHandle<Result<zveno_core::report::Document, crate::inference::TransportError>>,
 }
 
 impl Store {
@@ -153,7 +153,7 @@ impl Store {
 
         let engine = local.scoped(progress.stop.clone()).in_background();
         let counter = progress.clone();
-        let lang = carnet_core::lang::lang();
+        let lang = zveno_core::lang::lang();
         // Les passages sont placés depuis le début de la séance, reprises comprises.
         let heard = passages.last().map_or(0, |p| p.start_ms as i64);
         let started: i64 = self
@@ -182,7 +182,7 @@ impl Store {
         };
         let worker = std::thread::Builder::new()
             .name("compte-rendu".into())
-            .spawn(move || carnet_core::lang::with(lang, write))
+            .spawn(move || zveno_core::lang::with(lang, write))
             .map_err(|e| {
                 let _ = self.interrupt_report(&generation);
                 ReportError::from(StoreError::Io(e))
@@ -375,7 +375,7 @@ pub struct ReportLine {
 }
 #[derive(Debug)]
 pub struct ReportProof {
-    pub citation: carnet_core::report::Citation,
+    pub citation: zveno_core::report::Citation,
     pub end_ms: Option<u64>,
     pub current: bool,
 }
@@ -416,15 +416,15 @@ impl Store {
             // Avant E03, le lien couvrait aussi la ligne « Responsable ».
             let label = label.lines().next().unwrap_or_default();
             let passage = Segment {
-                id: parse(carnet_core::SegmentId::new, row.get(3)?)?,
+                id: parse(zveno_core::SegmentId::new, row.get(3)?)?,
                 revision: super::derived::revision_number(row.get(4)?)?,
                 track: if row.get::<_, String>(5)? == "micro" {
-                    carnet_core::Track::Microphone
+                    zveno_core::Track::Microphone
                 } else {
-                    carnet_core::Track::Output
+                    zveno_core::Track::Output
                 },
                 start_ms: row.get::<_, i64>(6)? as u64,
-                stability: carnet_core::Stability::Final,
+                stability: zveno_core::Stability::Final,
                 text: row.get(7)?,
             };
             match sources.last_mut().filter(|s| s.label == label) {
@@ -477,8 +477,8 @@ impl Store {
                 previous = Some(bounds);
             }
             let proof = ReportProof {
-                citation: carnet_core::report::Citation {
-                    segment: parse(carnet_core::SegmentId::new, row.get(2)?)?,
+                citation: zveno_core::report::Citation {
+                    segment: parse(zveno_core::SegmentId::new, row.get(2)?)?,
                     revision: super::derived::revision_number(row.get(3)?)?,
                     start_ms: u64::try_from(row.get::<_, i64>(4)?)
                         .map_err(|_| StoreError::StaleReview)?,

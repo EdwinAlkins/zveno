@@ -1,13 +1,13 @@
 //! Relecture manuelle. L'original et son curseur appartiennent toujours à l'éditeur.
 use super::provider::{RemoteForm, remote_transport};
-use super::{Carnet, Request};
+use super::{Request, Zveno};
 use crate::storage::{ReviewChoice, ReviewPage};
-use carnet_core::{
+use eframe::egui;
+use zveno_core::{
     Decision, Inspection, NoteId, ProposalId, Review, SaveStatus, SegmentId, SourceRef,
 };
-use carnet_core::{synthesis, templates::Template};
-use carnet_core::{t, tf};
-use eframe::egui;
+use zveno_core::{synthesis, templates::Template};
+use zveno_core::{t, tf};
 
 #[derive(Default)]
 pub(super) struct Reading {
@@ -75,7 +75,7 @@ impl Reading {
     }
 }
 
-impl Carnet {
+impl Zveno {
     pub fn show_review(&mut self) {
         self.flush();
         self.show_home = false;
@@ -118,7 +118,7 @@ impl Carnet {
 
     pub(super) fn synthesis_previewed(
         &mut self,
-        session: carnet_core::SessionId,
+        session: zveno_core::SessionId,
         result: Result<crate::storage::SynthesisPreview, String>,
     ) {
         if self.current_session() != Some(&session) {
@@ -656,7 +656,7 @@ impl Panel<'_> {
             for (e, proof) in proposal.evidence().iter().zip(proofs) {
                 match &e.source {
                     SourceRef::Segment { segment, revision } => {
-                        let at = carnet_core::report::timestamp(proof.start_ms.unwrap_or_default());
+                        let at = zveno_core::report::timestamp(proof.start_ms.unwrap_or_default());
                         let label = tf!("Voir {at} · v{}", "View {at} · v{}", revision.get());
                         if ui.link(label).clicked() {
                             self.jump = Some(segment.clone());
@@ -748,7 +748,7 @@ impl Panel<'_> {
     }
 }
 
-impl Carnet {
+impl Zveno {
     /// Gabarit affiché par la relecture de la note ouverte.
     pub fn review_template(&self) -> Template {
         self.reading.template

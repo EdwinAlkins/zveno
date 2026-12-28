@@ -3,12 +3,12 @@
 //! la note sans décision de la personne.
 use super::{Store, StoreError};
 use crate::inference::{GenerationError, LOCAL_DESTINATION, Preview, Simulation, Transport};
-use carnet_core::synthesis::Selection;
-use carnet_core::{
-    Inspection, Notebook, Proposal, Resolver, Review, SegmentId, SessionId, SourceRef, Stability,
-};
 use std::collections::BTreeSet;
 use std::sync::Arc;
+use zveno_core::synthesis::Selection;
+use zveno_core::{
+    Inspection, Notebook, Proposal, Resolver, Review, SegmentId, SessionId, SourceRef, Stability,
+};
 
 /// Assez de matière pour une tranche, en octets de verbatim.
 const ENOUGH: usize = 1500;
@@ -220,7 +220,7 @@ pub(super) fn repeats(new: &Proposal, old: &Proposal) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use carnet_core::{Evidence, Kind, ProposalId, RevisionNumber};
+    use zveno_core::{Evidence, Kind, ProposalId, RevisionNumber};
 
     fn decision(text: &str, segment: &str) -> Proposal {
         Proposal::new(

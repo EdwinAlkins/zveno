@@ -6,8 +6,8 @@
 //! doublon, dans l'ordre de la réunion.
 use super::{Assistant, TransportError};
 
-use carnet_application::{Provider, draft};
-use carnet_core::{
+use zveno_application::{Provider, draft};
+use zveno_core::{
     Segment,
     report::{Document, compose},
 };
@@ -24,7 +24,7 @@ pub fn write_report(
     day: i64,
     progress: &dyn Fn(usize, usize),
 ) -> Result<Document, TransportError> {
-    use carnet_application::DraftError;
+    use zveno_application::DraftError;
     let report = draft(assistant, notes, passages, progress).map_err(|e| match e {
         DraftError::Provider(e) => e,
         DraftError::InvalidPoint => TransportError::InvalidResponse,
@@ -38,7 +38,7 @@ impl Provider for dyn Assistant + '_ {
         &self,
         notes: &[String],
         passages: &[String],
-    ) -> Result<carnet_application::CatchUp, Self::Error> {
+    ) -> Result<zveno_application::CatchUp, Self::Error> {
         self.catch_up_noted(notes, passages)
     }
 }
@@ -49,11 +49,11 @@ fn segments(lines: Vec<String>) -> Vec<Segment> {
         .into_iter()
         .enumerate()
         .map(|(i, text)| Segment {
-            id: carnet_core::SegmentId::new(i.to_string()).unwrap(),
-            revision: carnet_core::RevisionNumber::FIRST,
+            id: zveno_core::SegmentId::new(i.to_string()).unwrap(),
+            revision: zveno_core::RevisionNumber::FIRST,
             start_ms: i as u64 * 1000,
-            track: carnet_core::Track::Output,
-            stability: carnet_core::Stability::Final,
+            track: zveno_core::Track::Output,
+            stability: zveno_core::Stability::Final,
             text,
         })
         .collect()
@@ -132,21 +132,16 @@ mod tests {
         for (i, link) in report.links.iter().enumerate() {
             assert_eq!(link.evidence[0].start_ms, (i % 3) as u64 * 80_000);
         }
-        assert!(
-            report
-                .text
-                .trim_end()
-                .ends_with(carnet_core::report::FOOTER)
-        );
+        assert!(report.text.trim_end().ends_with(zveno_core::report::FOOTER));
     }
 }
 
-/// Essai réel lancé à la main : `CARNET_LLAMA=… CARNET_LLAMA_MODELE=… cargo test --release
+/// Essai réel lancé à la main : `ZVENO_LLAMA=… ZVENO_LLAMA_MODELE=… cargo test --release
 /// --lib compte_rendu_reel -- --ignored --nocapture`. Réunion fictive de 160 passages.
 #[test]
 #[ignore]
 fn compte_rendu_reel() {
-    let config = super::LocalConfig::from_env().expect("CARNET_LLAMA et CARNET_LLAMA_MODELE");
+    let config = super::LocalConfig::from_env().expect("ZVENO_LLAMA et ZVENO_LLAMA_MODELE");
     let engine = super::LocalTransport::new(config);
     let topics = [
         "Bon, on prépare la fête du quartier, qui veut commencer ?",

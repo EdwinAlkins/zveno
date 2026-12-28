@@ -6,7 +6,7 @@
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
-use carnet_core::synthesis::RawItem;
+use zveno_core::synthesis::RawItem;
 
 use super::{ParseError, parse_response};
 

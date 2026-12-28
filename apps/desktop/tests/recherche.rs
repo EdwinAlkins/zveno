@@ -5,10 +5,10 @@ mod corpus;
 
 use std::time::{Duration, Instant};
 
-use carnet_core::{Command, Notebook, ProjectId, RevisionNumber, SaveStatus};
 use eframe::egui;
 use zveno::storage::{Erasure, Filter, Hit, HitKind, Store};
-use zveno::ui::Carnet;
+use zveno::ui::Zveno;
+use zveno_core::{Command, Notebook, ProjectId, RevisionNumber, SaveStatus};
 
 use common::{DAY, T0, edit, scratch, segment, sid};
 
@@ -141,7 +141,7 @@ fn corrections_purge_suppression_et_reconstruction_ne_ressuscitent_rien() {
     let clear = window.wait_for("Effacer");
     window.click(clear);
     window.wait_for("Rechercher · Ctrl+F");
-    let (mut store, book) = window.carnet.shutdown().unwrap();
+    let (mut store, book) = window.zveno.shutdown().unwrap();
 
     store.erase(&session, Erasure::Verbatim, T0 + DAY).unwrap();
     assert!(hits(&store, "reportee").is_empty());
@@ -165,13 +165,13 @@ fn corrections_purge_suppression_et_reconstruction_ne_ressuscitent_rien() {
     window.search("reportee", "Aucun résultat");
     let pos = window.search("bordereau", "[bordereau]");
     window.click(pos);
-    assert_eq!(window.carnet.title(), Some("Arrivage spécial"));
-    assert_eq!(window.carnet.text(), Some("Nouveau bordereau"));
+    assert_eq!(window.zveno.title(), Some("Arrivage spécial"));
+    assert_eq!(window.zveno.text(), Some("Nouveau bordereau"));
     assert_eq!(
-        window.carnet.status(),
+        window.zveno.status(),
         Some(SaveStatus::Saved(RevisionNumber::new(2).unwrap()))
     );
-    window.carnet.shutdown();
+    window.zveno.shutdown();
 }
 
 fn shortcut(key: egui::Key) -> egui::Event {
@@ -187,7 +187,7 @@ fn shortcut(key: egui::Key) -> egui::Event {
 struct Window {
     width: f32,
     ctx: egui::Context,
-    carnet: Carnet,
+    zveno: Zveno,
 }
 
 impl Window {
@@ -196,7 +196,7 @@ impl Window {
         let wake = ctx.clone();
         let mut window = Self {
             width: 1100.,
-            carnet: Carnet::new(store, book, move || wake.request_repaint()),
+            zveno: Zveno::new(store, book, move || wake.request_repaint()),
             ctx,
         };
         window.frame(vec![shortcut(egui::Key::F)]);
@@ -206,7 +206,7 @@ impl Window {
     /// Conserver les textes dont le rectangle est visible, puis tesseller l'image sans écran.
     fn frame(&mut self, events: Vec<egui::Event>) -> Vec<(String, egui::Pos2)> {
         let input = common::window::screen(self.width, 720., events);
-        let mut output = self.ctx.run_ui(input, |ui| self.carnet.frame(ui));
+        let mut output = self.ctx.run_ui(input, |ui| self.zveno.frame(ui));
         let mut labels = Vec::new();
         for shape in &output.shapes {
             if let egui::Shape::Text(text) = &shape.shape {
@@ -297,38 +297,38 @@ fn f08_de_la_saisie_au_rendu_des_resultats_sur_mille_notes() {
         samples.last().unwrap()
     );
     assert!(p95 < Duration::from_millis(300), "{p95:?}");
-    window.carnet.shutdown();
+    window.zveno.shutdown();
 }
 
 #[test]
 fn ouvrir_un_resultat_apres_changement_de_note_puis_le_corriger() {
     let (store, book) = Store::open(&scratch("d02", "navigation")).unwrap();
     let mut window = Window::new(store, book);
-    window.carnet.new_note();
-    let original = window.carnet.open_note().unwrap().clone();
+    window.zveno.new_note();
+    let original = window.zveno.open_note().unwrap().clone();
     window
-        .carnet
+        .zveno
         .edit("Commande\nColis bleu".into(), Instant::now());
     // Changer avant de lire l'accusé de sauvegarde.
-    window.carnet.new_note();
-    let other = window.carnet.open_note().unwrap().clone();
+    window.zveno.new_note();
+    let other = window.zveno.open_note().unwrap().clone();
     window.frame(vec![shortcut(egui::Key::F)]);
     let pos = window.search("bleu", "[bleu]");
     window.click(pos);
-    assert_eq!(window.carnet.open_note(), Some(&original));
-    assert_eq!(window.carnet.text(), Some("Commande\nColis bleu"));
+    assert_eq!(window.zveno.open_note(), Some(&original));
+    assert_eq!(window.zveno.text(), Some("Commande\nColis bleu"));
     window
-        .carnet
+        .zveno
         .edit("Livraison\nColis vert".into(), Instant::now());
-    window.carnet.open(&other);
+    window.zveno.open(&other);
     window.frame(vec![shortcut(egui::Key::F)]);
     window.search("bleu", "Aucun résultat");
     let pos = window.search("vert", "[vert]");
     window.click(pos);
-    assert_eq!(window.carnet.open_note(), Some(&original));
-    assert_eq!(window.carnet.title(), Some("Livraison"));
-    assert_eq!(window.carnet.text(), Some("Livraison\nColis vert"));
-    let (_, book) = window.carnet.shutdown().unwrap();
+    assert_eq!(window.zveno.open_note(), Some(&original));
+    assert_eq!(window.zveno.title(), Some("Livraison"));
+    assert_eq!(window.zveno.text(), Some("Livraison\nColis vert"));
+    let (_, book) = window.zveno.shutdown().unwrap();
     assert_eq!(book.current(&original).unwrap().number().get(), 3);
 }
 
@@ -340,24 +340,24 @@ fn la_fermeture_signale_un_echec_sur_la_note_que_lon_vient_de_quitter() {
     store.limit_size_to_current(0).unwrap();
     let mut window = Window::new(store, book);
     let other = window
-        .carnet
+        .zveno
         .entries()
         .iter()
-        .find(|e| Some(&e.id) != window.carnet.open_note())
+        .find(|e| Some(&e.id) != window.zveno.open_note())
         .unwrap()
         .id
         .clone();
     window
-        .carnet
+        .zveno
         .edit("Colis bleu ".repeat(20_000), Instant::now());
-    window.carnet.open(&other);
-    assert!(!window.carnet.close_requested());
+    window.zveno.open(&other);
+    assert!(!window.zveno.close_requested());
     window.wait_for("disque plein");
     assert!(matches!(
-        window.carnet.closing,
+        window.zveno.closing,
         Some(zveno::ui::Closing::Failed(_))
     ));
-    window.carnet.shutdown();
+    window.zveno.shutdown();
 }
 
 #[test]
@@ -366,9 +366,9 @@ fn saut_depuis_la_recherche_correction_repli_et_suppression() {
     common::populate(&dir, &["A"]);
     let (mut store, book) = Store::open(&dir).unwrap();
     let mut other = segment("A");
-    other.id = carnet_core::SegmentId::new("S2").unwrap();
+    other.id = zveno_core::SegmentId::new("S2").unwrap();
     other.text = "Hypothèse indépendante".into();
-    other.stability = carnet_core::Stability::Hypothesis;
+    other.stability = zveno_core::Stability::Hypothesis;
     other.start_ms = 75400;
     store.record_segment(&sid("A"), &other).unwrap();
     let mut window = Window::new(store, book);
@@ -398,13 +398,13 @@ fn saut_depuis_la_recherche_correction_repli_et_suppression() {
     window.wait_for("Participants · Corrigé");
     let pos = window.wait_for("Replier");
     window.click(pos);
-    assert!(!window.carnet.show_verbatim);
-    window.carnet.show_transcript(None);
+    assert!(!window.zveno.show_verbatim);
+    window.zveno.show_transcript(None);
     assert_eq!(
-        window.carnet.selected_passage().unwrap().segment.text,
+        window.zveno.selected_passage().unwrap().segment.text,
         "Plan en mémoire"
     );
-    drop(window.carnet.shutdown());
+    drop(window.zveno.shutdown());
     let (store, book) = Store::open(&dir).unwrap();
     let mut window = Window::new(store, book);
     let pos = window.search("memoire", "Verbatim · Participants · A · S1");
@@ -417,8 +417,8 @@ fn saut_depuis_la_recherche_correction_repli_et_suppression() {
     window.click(pos);
     window.wait_for("Aucun résultat");
     window.wait_for("01:15 · Participants · Provisoire");
-    assert!(window.carnet.selected_passage().is_none());
-    assert_eq!(window.carnet.passages().len(), 1);
+    assert!(window.zveno.selected_passage().is_none());
+    assert_eq!(window.zveno.passages().len(), 1);
 }
 
 #[test]
@@ -428,7 +428,7 @@ fn relecture_etroite_preuve_et_version_separee() {
     let (store, book) = Store::open(&dir).unwrap();
     let mut window = Window::new(store, book);
     window.width = 480.;
-    window.carnet.show_review();
+    window.zveno.show_review();
     let pos = window.wait_for("Individuel");
     window.click(pos);
     window.wait_for("Engagements");
@@ -436,13 +436,7 @@ fn relecture_etroite_preuve_et_version_separee() {
     window.click(pos);
     window.wait_for("00:00 · Participants · v1");
     assert_eq!(
-        window
-            .carnet
-            .selected_passage()
-            .unwrap()
-            .segment
-            .id
-            .as_str(),
+        window.zveno.selected_passage().unwrap().segment.id.as_str(),
         "S1"
     );
     let pos = window.wait_for("Replier");
@@ -469,13 +463,13 @@ fn relecture_etroite_preuve_et_version_separee() {
     window.wait_for("première lecture");
     window.wait_for("Individuel");
     window.wait_for("Reformulation");
-    assert_eq!(window.carnet.text(), Some("MARQ-REV-A"));
-    window.carnet.start_export();
+    assert_eq!(window.zveno.text(), Some("MARQ-REV-A"));
+    window.zveno.start_export();
     window.wait_for("Reformulation");
-    window.carnet.shutdown();
+    window.zveno.shutdown();
     let (store, book) = Store::open(&dir).unwrap();
     let page = store
-        .review_page(&book, &carnet_core::NoteId::new("note-A").unwrap())
+        .review_page(&book, &zveno_core::NoteId::new("note-A").unwrap())
         .unwrap();
     assert!(page.accepted().iter().any(|a| a.text() == "Reformulation"));
 }

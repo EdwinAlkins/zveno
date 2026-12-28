@@ -1,12 +1,12 @@
 //! B05 · Visio détectée : quand une autre application ouvre le micro, bandeau « Préparer une
 //! note ». La détection elle-même (lecture des flux du serveur de son) est dans
 //! `capture::meeting_apps` ; ici, seulement l'état affiché et les actions de l'utilisateur.
-use super::Carnet;
-use carnet_core::capture::Phase;
-use carnet_core::{t, tf};
+use super::Zveno;
 use eframe::egui;
+use zveno_core::capture::Phase;
+use zveno_core::{t, tf};
 
-impl Carnet {
+impl Zveno {
     pub fn attach_visio(&mut self, watcher: crate::capture::meeting_apps::Watcher) {
         self.visio = Some(watcher);
     }

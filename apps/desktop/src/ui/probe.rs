@@ -2,12 +2,12 @@
 //!
 //! Ils pilotent ou observent l'interface sans clic ni clavier. Ils ne font rien que
 //! l'utilisateur ne puisse faire lui-même et n'ouvrent aucun périphérique. Regroupés ici et
-//! masqués de la documentation pour ne pas alourdir l'interface publique de `Carnet`.
-use super::Carnet;
+//! masqués de la documentation pour ne pas alourdir l'interface publique de `Zveno`.
+use super::Zveno;
 use super::settings::SettingsTab;
 
 #[doc(hidden)]
-impl Carnet {
+impl Zveno {
     /// Pose une question sur la réunion ouverte, comme tapée puis validée.
     pub fn probe_ask_meeting(&mut self, question: &str) {
         self.ask_meeting(question);

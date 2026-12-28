@@ -6,12 +6,12 @@ use super::{
     sources::{self, Kind, Source},
 };
 use crate::process::Owned;
-use carnet_core::t;
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
 use std::time::{Duration, Instant};
+use zveno_core::t;
 
 #[derive(Default, Clone, Copy)]
 pub(crate) struct Reading {

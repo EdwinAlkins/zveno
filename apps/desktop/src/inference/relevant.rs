@@ -2,7 +2,7 @@
 //! voisins, plus les toutes dernières phrases. Le moteur local lit ainsi quelques dizaines
 //! de passages au lieu de toute la séance, ce qui raccourcit nettement l'attente.
 
-use carnet_application::notes::terms;
+use zveno_application::notes::terms;
 
 /// Passages envoyés au plus pour une question.
 pub const QUESTION_PASSAGES: usize = 60;

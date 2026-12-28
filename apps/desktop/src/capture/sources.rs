@@ -324,7 +324,7 @@ fn similar(a: &str, b: &str) -> bool {
 /// Portée d'un moniteur, à montrer avant tout démarrage (F02).
 pub fn monitor_scope(monitor: &Source) -> Option<String> {
     match &monitor.kind {
-        Kind::Monitor { sink } => Some(carnet_core::tf!(
+        Kind::Monitor { sink } => Some(zveno_core::tf!(
             "« {} » enregistre tout ce qui est joué sur la sortie {sink} : la réunion, mais aussi les notifications, la musique et les autres applications.",
             "“{}” records everything played on the {sink} output: the meeting, but also notifications, music and other applications.",
             monitor.description

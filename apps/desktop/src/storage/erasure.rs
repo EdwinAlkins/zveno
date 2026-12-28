@@ -4,8 +4,8 @@
 //! Après validation, les pages libérées sont écrasées (`secure_delete`) et le journal WAL
 //! est vidé. Cela ne prouve aucun effacement physique sur le support, ni dans les copies.
 
-use carnet_core::SessionId;
 use rusqlite::{Connection, params};
+use zveno_core::SessionId;
 
 use super::{Store, StoreError, parse};
 

@@ -4,13 +4,13 @@ mod common;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use carnet_core::{SessionId, SourceRef, Track, capture::Capture, synthesis::Selection};
 use zveno::{
     capture::pcm::{self, PERIOD},
     inference::{Preview, Simulation},
     speech::{Decoder, Stream},
     storage::{Request, Saver, Store},
 };
+use zveno_core::{SessionId, SourceRef, Track, capture::Capture, synthesis::Selection};
 
 struct Witness;
 impl Decoder for Witness {

@@ -1,4 +1,4 @@
-use carnet_core::Note;
+use zveno_core::Note;
 
 #[test]
 fn saisir_une_note_vide_puis_relire_le_texte() {

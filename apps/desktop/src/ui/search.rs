@@ -1,8 +1,8 @@
 //! Recherche dans les versions enregistrées. Une seule lecture en vol, même pendant la frappe.
 
-use carnet_core::NoteId;
-use carnet_core::{t, tf};
 use eframe::egui;
+use zveno_core::NoteId;
+use zveno_core::{t, tf};
 
 use super::clock::local_day;
 use crate::storage::{Filter, Hit, Request, Saver, SendError};

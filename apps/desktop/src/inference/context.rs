@@ -1,8 +1,8 @@
 //! Seule la sélection validée donne leur identité aux sources. La numérotation
 //! du moteur porte sur les fragments réellement visibles dans chaque fenêtre.
 use super::TransportError;
-use carnet_core::t;
-use carnet_core::{SourceRef, synthesis::MAX_QUOTE_CHARS};
+use zveno_core::t;
+use zveno_core::{SourceRef, synthesis::MAX_QUOTE_CHARS};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Source {
@@ -135,7 +135,7 @@ pub(super) fn windows(
 
 #[cfg(test)]
 pub(super) fn source(label: &str, version: u64, text: &str) -> Source {
-    use carnet_core::{BlockId, NoteId, RevisionNumber, SegmentId};
+    use zveno_core::{BlockId, NoteId, RevisionNumber, SegmentId};
     let revision = RevisionNumber::new(version).unwrap();
     let reference = if label.starts_with('B') {
         SourceRef::Block {

@@ -136,7 +136,7 @@ pub(crate) struct Limits {
     pub line: u64,
 }
 
-/// Moteur C++ piloté par tubes (`tools/whisper_bench.cpp`, `tools/carnet_llama.cpp`) :
+/// Moteur C++ piloté par tubes (`tools/whisper_bench.cpp`, `tools/zveno_llama.cpp`) :
 /// une requête, puis une ligne « a⇥b⇥c⇥texte » où a, b et c sont des durées.
 pub(crate) struct Engine {
     child: Child,

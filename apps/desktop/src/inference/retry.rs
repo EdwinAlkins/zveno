@@ -37,7 +37,7 @@ pub(super) fn seconds(input: &str, now: SystemTime) -> Option<u64> {
     let march = if month <= 2 { month + 9 } else { month - 3 };
     let days =
         365 * y + y / 4 - y / 100 + y / 400 + (153 * march + 2) / 5 + i64::from(day) - 719469;
-    if carnet_core::export::civil(days) != (year, month as u32, day)
+    if zveno_core::export::civil(days) != (year, month as u32, day)
         || ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"][days.rem_euclid(7) as usize] != &s[..3]
     {
         return None;

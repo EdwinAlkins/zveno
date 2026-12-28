@@ -1,13 +1,13 @@
 //! B06 · Note reliée à une réunion de l'agenda, et suppression d'une note. Le lien garde
 //! l'identifiant, le titre et l'heure de la réunion : il est retrouvé après un nouvel import.
-use carnet_core::{t, tf};
 use std::collections::BTreeMap;
+use zveno_core::{t, tf};
 
-use super::{Carnet, Request, theme};
+use super::{Request, Zveno, theme};
 use crate::agenda::{Meeting, MeetingLink, suggestions};
 use crate::storage::Erasure;
-use carnet_core::NoteId;
 use eframe::egui::{self, RichText};
+use zveno_core::NoteId;
 
 #[derive(Default)]
 pub(super) struct State {
@@ -40,7 +40,7 @@ pub(super) fn meeting_label(start_utc_ms: i64, title: &str) -> String {
     )
 }
 
-impl Carnet {
+impl Zveno {
     fn meetings(&self) -> std::sync::Arc<[Meeting]> {
         self.agenda
             .as_ref()

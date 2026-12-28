@@ -7,10 +7,10 @@ use crate::capture::{
     meter::{Meter, Reading},
     sources::{self, Inventory, InventoryError, Kind, Source},
 };
-use carnet_core::{t, tf};
 use eframe::egui::{self, Color32, RichText, Stroke, vec2};
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::time::{Duration, Instant};
+use zveno_core::{t, tf};
 
 #[derive(Default)]
 pub(super) struct Devices {

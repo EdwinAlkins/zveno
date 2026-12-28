@@ -1,13 +1,13 @@
 //! B06 · Vue calendrier de l'agenda : semaine en colonnes, fiche de la réunion choisie
 //! (visio, documents joints comme les notes de Gemini, participants, description).
 use super::icons::Icon;
-use super::{Carnet, clock, theme};
+use super::{Zveno, clock, theme};
 use crate::agenda::Meeting;
-use carnet_core::{t, tf};
 use eframe::egui::{self, Align2, FontId, Rect, RichText, Sense, Stroke, pos2, vec2};
 use jiff::civil::Date;
 use jiff::tz::TimeZone;
 use jiff::{Span, Timestamp, Zoned};
+use zveno_core::{t, tf};
 
 /// Hauteur d'une heure dans la grille.
 const HOUR: f32 = 46.;
@@ -33,7 +33,7 @@ enum Action {
     Select(Option<(String, i64)>),
     Prepare(Meeting),
     Link(String),
-    Open(carnet_core::NoteId),
+    Open(zveno_core::NoteId),
     Connect,
 }
 
@@ -147,7 +147,7 @@ fn lanes(meetings: &[&Meeting]) -> Vec<(usize, usize, usize)> {
     out
 }
 
-impl Carnet {
+impl Zveno {
     pub(super) fn calendar_active(&self) -> bool {
         self.calendar.open && self.browsing() && !self.devices.visible
     }
@@ -671,7 +671,7 @@ fn meeting_card(
     m: &Meeting,
     tz: &TimeZone,
     now: i64,
-    linked: Option<&carnet_core::NoteId>,
+    linked: Option<&zveno_core::NoteId>,
 ) -> Option<Action> {
     let p = theme::palette(ui.ctx());
     let mut action = None;

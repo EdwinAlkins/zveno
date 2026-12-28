@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 use eframe::egui;
 use zveno::{
     storage::Store,
-    ui::{Carnet, settings::SettingsTab},
+    ui::{Zveno, settings::SettingsTab},
 };
 
 const VIEWS: [&str; 11] = [
@@ -28,7 +28,7 @@ const VIEWS: [&str; 11] = [
 ];
 
 struct App {
-    carnet: Carnet,
+    zveno: Zveno,
     out: PathBuf,
     step: usize,
     since: Instant,
@@ -48,15 +48,15 @@ impl App {
     fn show(&mut self, view: &str) {
         match view {
             "note" => {
-                let id = self.carnet.entries().first().map(|e| e.id.clone());
+                let id = self.zveno.entries().first().map(|e| e.id.clone());
                 if let Some(id) = id {
-                    self.carnet.open(&id);
+                    self.zveno.open(&id);
                 }
             }
             "apercu" => {
                 // Compte rendu fictif, lu en mode aperçu à la place de l'éditeur.
-                let mut text = self.carnet.text().unwrap_or_default().to_owned();
-                text.push_str(carnet_core::t!("\n\n## Compte rendu\n\nLe **sondage** part dès lundi.\n\n\
+                let mut text = self.zveno.text().unwrap_or_default().to_owned();
+                text.push_str(zveno_core::t!("\n\n## Compte rendu\n\nLe **sondage** part dès lundi.\n\n\
                      ### Décisions\n\n- Sondage retenu pour choisir la date.\n\n\
                      ### Actions\n\n- **Alex** prévient les bénévoles.\n\
                      - Relire l'affiche avant jeudi.\n\n\
@@ -66,24 +66,24 @@ impl App {
                      ### Actions\n\n- **Alice** writes the install guide by Friday.\n\
                      - **Marc** records the demo video on Monday.\n\n\
                      _Written on this computer from the transcript. Please review._\n"));
-                self.carnet.edit(text, Instant::now());
-                self.carnet.show_preview = true;
+                self.zveno.edit(text, Instant::now());
+                self.zveno.show_preview = true;
             }
-            "verbatim" => self.carnet.show_transcript(None),
-            "relecture" => self.carnet.show_review(),
-            "export" => self.carnet.start_export(),
-            "reglages" => self.carnet.settings(),
-            "assistant" => self.carnet.set_settings_tab(SettingsTab::Assistant),
-            "audio" => self.carnet.set_settings_tab(SettingsTab::Audio),
+            "verbatim" => self.zveno.show_transcript(None),
+            "relecture" => self.zveno.show_review(),
+            "export" => self.zveno.start_export(),
+            "reglages" => self.zveno.settings(),
+            "assistant" => self.zveno.set_settings_tab(SettingsTab::Assistant),
+            "audio" => self.zveno.set_settings_tab(SettingsTab::Audio),
             "barre" => {
-                self.carnet.open_command_bar();
-                self.carnet.probe_type_in_command_bar("sondage");
+                self.zveno.open_command_bar();
+                self.zveno.probe_type_in_command_bar("sondage");
             }
             "question" => {
                 // Retour à la note, verbatim ouvert, puis une question fictive.
-                self.carnet.settings();
-                self.carnet.show_transcript(None);
-                self.carnet
+                self.zveno.settings();
+                self.zveno.show_transcript(None);
+                self.zveno
                     .probe_ask_meeting("Qu'a-t-on décidé pour le sondage ?");
             }
             _ => {}
@@ -93,15 +93,14 @@ impl App {
 
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
-        self.carnet.frame(ui);
+        self.zveno.frame(ui);
         let ctx = ui.ctx().clone();
         if self.step >= VIEWS.len() {
             return;
         }
         ctx.request_repaint_after(Duration::from_millis(50));
         // Laisser chaque vue se charger (lectures de la base) avant la capture.
-        if self.since.elapsed() < Duration::from_millis(1500) || self.carnet.probe_assistant_busy()
-        {
+        if self.since.elapsed() < Duration::from_millis(1500) || self.zveno.probe_assistant_busy() {
             return;
         }
         if !self.shot {
@@ -143,7 +142,7 @@ fn main() -> eframe::Result {
         .unwrap_or(1200.0);
     // Les vues de référence sont en français ; VUES_LANGUE=en montre l'autre version.
     if std::env::var("VUES_LANGUE").as_deref() == Ok("en") {
-        carnet_core::lang::set(carnet_core::lang::Lang::En);
+        zveno_core::lang::set(zveno_core::lang::Lang::En);
     }
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
@@ -152,7 +151,7 @@ fn main() -> eframe::Result {
             .with_decorations(false),
         ..Default::default()
     };
-    let theme = match std::env::var("CARNET_THEME").as_deref() {
+    let theme = match std::env::var("ZVENO_THEME").as_deref() {
         Ok("sombre") => Some(egui::Theme::Dark),
         _ => Some(egui::Theme::Light),
     };
@@ -162,10 +161,10 @@ fn main() -> eframe::Result {
         Box::new(move |cc| {
             zveno::ui::theme::install(&cc.egui_ctx, theme);
             let ctx = cc.egui_ctx.clone();
-            let mut carnet = Carnet::new(store, book, move || ctx.request_repaint());
-            carnet.custom_window = true;
+            let mut zveno = Zveno::new(store, book, move || ctx.request_repaint());
+            zveno.custom_window = true;
             Ok(Box::new(App {
-                carnet,
+                zveno,
                 out,
                 step: 0,
                 since: Instant::now(),

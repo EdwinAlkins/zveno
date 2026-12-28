@@ -1,13 +1,13 @@
 //! Seule une confirmation avec l'option de transcription crée ces travailleurs.
 //! Un modèle local partagé, deux files et deux contextes totalement indépendants.
-use carnet_core::t;
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
+use zveno_core::t;
 
 use super::{State, backlog, finals::Finals, pcm};
 use crate::speech;
-use carnet_core::{SessionId, Track};
+use zveno_core::{SessionId, Track};
 
 /// Une instance par piste et par ouverture. Ne réveiller le décodeur que pour
 /// la parole et ses bords. La conversion et la surveillance voient tous les blocs.
@@ -200,12 +200,12 @@ mod tests {
         };
         let mut item = speech::Final {
             session: SessionId::new("essai").unwrap(),
-            segment: carnet_core::Segment {
-                id: carnet_core::SegmentId::new("micro-1").unwrap(),
-                revision: carnet_core::RevisionNumber::FIRST,
+            segment: zveno_core::Segment {
+                id: zveno_core::SegmentId::new("micro-1").unwrap(),
+                revision: zveno_core::RevisionNumber::FIRST,
                 track: Track::Microphone,
                 start_ms: 0,
-                stability: carnet_core::Stability::Final,
+                stability: zveno_core::Stability::Final,
                 text: "repère".into(),
             },
             end_ms: 1000,

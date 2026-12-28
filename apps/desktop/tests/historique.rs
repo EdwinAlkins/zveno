@@ -5,10 +5,10 @@ mod common;
 
 use std::time::Instant;
 
-use carnet_core::{
+use zveno::storage::{ChangePassage, Filter, Store, create_backup};
+use zveno_core::{
     AuthorId, Change, Command, CommandId, NoteId, RevisionNumber, SegmentId, SessionId,
 };
-use zveno::storage::{ChangePassage, Filter, Store, create_backup};
 
 const SESSIONS: usize = 1_000;
 const REVISIONS: usize = 40;
@@ -31,7 +31,7 @@ fn reset_peak() {
 }
 
 fn fill(dir: &std::path::Path) {
-    let mut db = rusqlite::Connection::open(dir.join("carnet.sqlite3")).unwrap();
+    let mut db = rusqlite::Connection::open(dir.join("zveno.sqlite3")).unwrap();
     db.execute_batch("PRAGMA synchronous=OFF").unwrap();
     let tx = db.transaction().unwrap();
     let words = [
@@ -92,7 +92,7 @@ fn cout_de_mille_seances() {
     drop(Store::open(&dir).unwrap());
     fill(&dir);
     drop(Store::open(&dir).unwrap());
-    let size = std::fs::metadata(dir.join("carnet.sqlite3")).unwrap().len() >> 20;
+    let size = std::fs::metadata(dir.join("zveno.sqlite3")).unwrap().len() >> 20;
     println!("base {size} Mio, {SESSIONS} séances de {REVISIONS} révisions de {BYTES} octets");
     // La mémoire de la préparation est rendue par l'allocateur au mieux : mesurer un écart.
     let mut times = Vec::new();

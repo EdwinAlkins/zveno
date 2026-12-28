@@ -1,12 +1,12 @@
 //! C22 · Journal technique vu par la personne : niveau, export et effacement.
 //! Le contenu et ses garanties sont dans `crate::log`.
-use carnet_core::{t, tf};
 use std::time::{Duration, Instant};
+use zveno_core::{t, tf};
 
-use super::{Carnet, theme};
+use super::{Zveno, theme};
 use crate::log::{self, Detail, Every};
-use carnet_core::capture::Phase;
 use eframe::egui;
+use zveno_core::capture::Phase;
 
 /// Une image plus longue se remarque à l'œil.
 const SLOW_FRAME: Duration = Duration::from_millis(100);
@@ -63,7 +63,7 @@ fn weight(bytes: u64) -> String {
     }
 }
 
-impl Carnet {
+impl Zveno {
     fn view_code(&self) -> &'static str {
         use super::settings::SettingsTab;
         if self.devices.visible {

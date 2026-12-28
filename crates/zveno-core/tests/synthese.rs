@@ -2,12 +2,12 @@
 
 mod common;
 
-use carnet_core::synthesis::{
+use common::{World, rev, session, world};
+use zveno_core::synthesis::{
     Flag, MAX_EVIDENCE, MAX_ITEMS, MAX_TEXT_CHARS, RawEvidence, RawItem, Refusal, Report,
     ResponseError, Selection, validate,
 };
-use carnet_core::{BlockId, EvidenceError, Kind, NoteId, Resolver, SegmentId, SourceRef};
-use common::{World, rev, session, world};
+use zveno_core::{BlockId, EvidenceError, Kind, NoteId, Resolver, SegmentId, SourceRef};
 
 fn selection(w: &World, personal_microphone: bool) -> Selection {
     let mut selection = Selection::new(session(&w.input), personal_microphone);

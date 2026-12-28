@@ -5,14 +5,14 @@ use crate::inference::{
     GenerationError, LOCAL_DESTINATION, LocalTransport, Preview, RemoteConfig, Simulation,
     TokenGauge, Transport, TransportError, generate,
 };
-use carnet_core::{
-    NoteId, Notebook, Resolver, SegmentId, SessionId, SourceRef, Visibility,
-    synthesis::{RawItem, Selection, validate},
-};
-use carnet_core::{t, tf};
 use rusqlite::{OptionalExtension, params};
 use std::sync::Arc;
 use std::thread::JoinHandle;
+use zveno_core::{
+    NoteId, Notebook, Resolver, SegmentId, SessionId, SourceRef, Visibility,
+    synthesis::{RawItem, Selection, validate},
+};
+use zveno_core::{t, tf};
 
 fn uncertain() -> &'static str {
     t!(
@@ -238,7 +238,7 @@ impl Store {
         &mut self,
         book: &Notebook,
         session: &SessionId,
-        note: &carnet_core::NoteId,
+        note: &zveno_core::NoteId,
         profile: Simulation,
     ) -> Result<SynthesisPreview, String> {
         self.pending = None;
@@ -546,7 +546,7 @@ impl Store {
         );
         let worker = std::thread::Builder::new()
             .name("synthese".into())
-            .spawn(move || carnet_core::lang::with(lang, || generate(&*transport, &request)))
+            .spawn(move || zveno_core::lang::with(lang, || generate(&*transport, &request)))
             .map_err(|_| GenerationError::Storage)?;
         self.jobs.insert(
             session.clone(),
@@ -620,7 +620,7 @@ impl Store {
                         for v in report.valid {
                             if matches!(
                                 resolver.inspect(v.proposal.clone()),
-                                carnet_core::Inspection::Unavailable(_)
+                                zveno_core::Inspection::Unavailable(_)
                             ) {
                                 refused += 1;
                                 continue;
@@ -661,7 +661,7 @@ impl Store {
     /// B06 · Relie la note à une réunion de l'agenda, ou la délie (`None`).
     pub fn link_meeting(
         &mut self,
-        note: &carnet_core::NoteId,
+        note: &zveno_core::NoteId,
         link: Option<&crate::agenda::MeetingLink>,
     ) -> Result<(), StoreError> {
         match link {
@@ -680,7 +680,7 @@ impl Store {
     /// Toutes les notes reliées à une réunion.
     pub fn meeting_links(
         &self,
-    ) -> Result<Vec<(carnet_core::NoteId, crate::agenda::MeetingLink)>, StoreError> {
+    ) -> Result<Vec<(zveno_core::NoteId, crate::agenda::MeetingLink)>, StoreError> {
         let mut stmt = self
             .conn
             .prepare("SELECT note, uid, start_utc_ms, title FROM note_meetings ORDER BY note")?;
@@ -696,7 +696,7 @@ impl Store {
         })?;
         rows.map(|r| {
             let (note, link) = r?;
-            Ok((super::parse(carnet_core::NoteId::new, note)?, link))
+            Ok((super::parse(zveno_core::NoteId::new, note)?, link))
         })
         .collect()
     }

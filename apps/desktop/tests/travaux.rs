@@ -1,6 +1,5 @@
 //! S04 · Données fictives, transport en mémoire sans accès réseau.
 mod common;
-use carnet_core::{NoteId, Notebook, SourceRef, synthesis::Selection};
 use common::*;
 use std::sync::{
     Arc, Barrier,
@@ -12,6 +11,7 @@ use zveno::inference::{
     Secret, SecretStore, Simulation, SynthesisRequest, Transport, TransportError,
 };
 use zveno::storage::{Ack, ChangePassage, Erasure, Request, Saver, Store};
+use zveno_core::{NoteId, Notebook, SourceRef, synthesis::Selection};
 
 const RESPONSE: &str = r#"{"propositions":[{"type":"decision","texte":"Décision du double","preuves":[{"source":"S1","revision":1,"extrait":"MARQ-SEG-A"}]}]}"#;
 
@@ -306,7 +306,7 @@ fn verbatim_sans_lecteur(name: &str, synthesis: bool) {
     }
     // Observer le second commit directement en lecture seule, sans vider les accusés.
     let reader = rusqlite::Connection::open_with_flags(
-        dir.join("carnet.sqlite3"),
+        dir.join("zveno.sqlite3"),
         rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
     )
     .unwrap();
@@ -329,7 +329,7 @@ fn verbatim_sans_lecteur(name: &str, synthesis: bool) {
         segment: segment("A"),
         end_ms: 2_000,
     };
-    item.segment.id = carnet_core::SegmentId::new("S2").unwrap();
+    item.segment.id = zveno_core::SegmentId::new("S2").unwrap();
     item.segment.start_ms = 1_000;
     let (reply, written) = mpsc::sync_channel(1);
     saver
@@ -379,7 +379,7 @@ fn verbatim_sans_lecteur(name: &str, synthesis: bool) {
 /// Séance fictive S05 : trois passages dont une hypothèse, un passage révisé, et une note
 /// avec un bloc privé, un bloc vide et un bloc partageable.
 fn seance_s05(name: &str) -> (Store, Notebook) {
-    use carnet_core::{
+    use zveno_core::{
         AuthorId, Block, BlockId, Command, CommandId, Content, NoteDate, RevisionNumber, Segment,
         SegmentId, Stability, Track, Visibility,
     };
@@ -667,7 +667,7 @@ fn voie_distante_consentement_limite_et_tokens_du_mois() {
 
 #[test]
 fn rattrapage_ne_lit_que_la_periode_demandee() {
-    use carnet_core::{RevisionNumber, Segment, SegmentId, Stability, Track};
+    use zveno_core::{RevisionNumber, Segment, SegmentId, Stability, Track};
     let dir = scratch("l01", "periode");
     let (mut store, _book) = Store::open(&dir).unwrap();
     store.begin_session(&sid("A"), T0).unwrap();
@@ -743,14 +743,14 @@ fn gabarits_retenus_par_reunion_relus_par_prefixe() {
     );
     // Un préfixe contenant les jokers de LIKE ne déborde pas.
     assert!(store.preferences_with("gabarit_%").unwrap().is_empty());
-    for t in carnet_core::templates::Template::ALL {
-        assert_eq!(carnet_core::templates::Template::from_key(t.key()), Some(t));
+    for t in zveno_core::templates::Template::ALL {
+        assert_eq!(zveno_core::templates::Template::from_key(t.key()), Some(t));
     }
 }
 
 #[test]
 fn question_sur_toutes_les_reunions_lit_le_verbatim_seulement() {
-    use carnet_core::{RevisionNumber, Segment, SegmentId, Stability, Track};
+    use zveno_core::{RevisionNumber, Segment, SegmentId, Stability, Track};
     let dir = scratch("l06", "corpus");
     let (mut store, _book) = Store::open(&dir).unwrap();
     let passage = |id: &str, text: &str| Segment {
@@ -828,7 +828,7 @@ fn retrait_entre_deux_fenetres() {
         let (dir, mut store, book, _, mut profile) = setup(&format!("fenetres-{mode}"));
         for i in 2..=201 {
             let mut s = segment("A");
-            s.id = carnet_core::SegmentId::new(format!("S{i}")).unwrap();
+            s.id = zveno_core::SegmentId::new(format!("S{i}")).unwrap();
             store.record_segment(&sid("A"), &s).unwrap();
         }
         let mut settings = RemoteSettings {

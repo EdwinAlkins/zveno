@@ -132,8 +132,8 @@ impl Finals {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use carnet_core::{RevisionNumber, Segment, SegmentId, SessionId, Stability, Track};
     use std::sync::Arc;
+    use zveno_core::{RevisionNumber, Segment, SegmentId, SessionId, Stability, Track};
 
     pub(crate) fn item(n: u64) -> Final {
         Final {

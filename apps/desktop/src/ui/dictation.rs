@@ -2,11 +2,11 @@
 //! Ctrl+Z la retire. Indisponible pendant l'enregistrement d'une réunion.
 use std::time::{Duration, Instant};
 
-use carnet_core::capture::Phase;
-use carnet_core::{NoteId, t};
 use eframe::egui;
+use zveno_core::capture::Phase;
+use zveno_core::{NoteId, t};
 
-use super::{Carnet, editor_id, icons, settings::SettingsTab, theme};
+use super::{Zveno, editor_id, icons, settings::SettingsTab, theme};
 use crate::capture::dictation::Dictation;
 
 #[derive(Default)]
@@ -42,7 +42,7 @@ fn insert(text: &str, at: usize, phrase: &str) -> (String, usize) {
     (out, caret)
 }
 
-impl Carnet {
+impl Zveno {
     /// Commence ou termine la dictée dans la note ouverte.
     pub fn toggle_dictation(&mut self) {
         if let Some(active) = &self.dictation.active {
@@ -252,7 +252,7 @@ mod tests {
         }
     }
 
-    fn draw(ui: &mut Carnet, ctx: &egui::Context, events: Vec<egui::Event>) {
+    fn draw(ui: &mut Zveno, ctx: &egui::Context, events: Vec<egui::Event>) {
         let input = egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,
@@ -266,7 +266,7 @@ mod tests {
     }
 
     /// Dessine jusqu'à la condition, le temps que le thread de dictée livre.
-    fn until(ui: &mut Carnet, ctx: &egui::Context, done: impl Fn(&Carnet) -> bool) {
+    fn until(ui: &mut Zveno, ctx: &egui::Context, done: impl Fn(&Zveno) -> bool) {
         let start = Instant::now();
         while !done(ui) {
             assert!(start.elapsed().as_secs() < 5, "{:?}", ui.text());
@@ -285,10 +285,10 @@ mod tests {
         }
     }
 
-    fn notebook() -> (Carnet, egui::Context) {
+    fn notebook() -> (Zveno, egui::Context) {
         let dir = crate::testing::temp_dir("dictee");
         let (store, book) = Store::open(&dir).unwrap();
-        let mut ui = Carnet::new(store, book, || {});
+        let mut ui = Zveno::new(store, book, || {});
         ui.new_note();
         let ctx = egui::Context::default();
         draw(&mut ui, &ctx, vec![]);

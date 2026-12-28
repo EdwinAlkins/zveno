@@ -1,8 +1,8 @@
 //! L10 · Accès des agents IA : l'interrupteur des Réglages et le guide d'installation.
-use carnet_core::t;
 use eframe::egui::{self, RichText};
+use zveno_core::t;
 
-use super::{Carnet, theme};
+use super::{Zveno, theme};
 use crate::mcp::{
     KEY,
     install::{Agent, Launch},
@@ -94,7 +94,7 @@ fn steps(agent: Agent) -> (&'static str, [&'static str; 2]) {
     }
 }
 
-impl Carnet {
+impl Zveno {
     pub(super) fn mcp_settings(&mut self, ui: &mut egui::Ui) {
         theme::section(
             ui,

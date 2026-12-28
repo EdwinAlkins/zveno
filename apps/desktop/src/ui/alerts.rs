@@ -3,10 +3,10 @@
 //! bandeau tant qu'il dure. Les règles de détection sont dans `capture::watchdog`.
 use std::time::Instant;
 
-use super::{Carnet, theme};
+use super::{Zveno, theme};
 use eframe::egui;
 
-impl Carnet {
+impl Zveno {
     /// B03 · Incidents de capture : notification du bureau pour chaque incident nouveau.
     pub(super) fn watch_capture(&mut self, now: Instant) {
         use crate::capture::watchdog::Reading;

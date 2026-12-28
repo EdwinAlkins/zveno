@@ -1,9 +1,9 @@
 //! Protocole local de tools/whisper_bench.cpp. Aucune commande shell, aucun fichier de son.
 //! Le chargement et chaque décodage sont surveillés, y compris si un tube cesse de répondre.
-use carnet_core::t;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant};
+use zveno_core::t;
 
 use crate::inference::{Speed, Stop};
 use crate::process::{Engine, Failure, Limits, Priority};
@@ -35,8 +35,8 @@ impl Config {
         Self::discover(None, None)
     }
 
-    /// Moteur : `CARNET_WHISPER`, à côté de l'exécutable (paquet), ou dans `target/`.
-    /// Modèle : `CARNET_MODELE`, fichier choisi, modèle téléchargé dans le dossier de
+    /// Moteur : `ZVENO_WHISPER`, à côté de l'exécutable (paquet), ou dans `target/`.
+    /// Modèle : `ZVENO_MODELE`, fichier choisi, modèle téléchargé dans le dossier de
     /// données, ou modèle du banc de développement.
     pub fn discover(data_dir: Option<&Path>, chosen: Option<&Path>) -> Option<Self> {
         use crate::inference::model::{
@@ -45,7 +45,7 @@ impl Config {
         let exe = std::env::current_exe().ok();
         let target = exe.as_deref().and_then(development_target);
         let program = find_program()?;
-        let model = match std::env::var_os("CARNET_MODELE") {
+        let model = match std::env::var_os("ZVENO_MODELE") {
             Some(path) => absolute_file(PathBuf::from(path)),
             None => chosen
                 .map(Path::to_path_buf)
@@ -72,10 +72,10 @@ impl Config {
 }
 
 fn find_program() -> Option<PathBuf> {
-    crate::inference::model::installed_engine("CARNET_WHISPER", "carnet-whisper")
+    crate::inference::model::installed_engine("ZVENO_WHISPER", "zveno-whisper")
 }
 
-/// Moteur `carnet-whisper` présent, même sans modèle.
+/// Moteur `zveno-whisper` présent, même sans modèle.
 pub fn program_available() -> bool {
     find_program().is_some()
 }
@@ -197,7 +197,7 @@ pub fn measure_speed(config: &Config) -> Result<Speed, &'static str> {
 fn start(config: &Config) -> Result<Engine, Failure> {
     let gpu_program = config.gpu.then(|| config.gpu_program()).flatten();
     let mut command = Command::new(gpu_program.as_ref().unwrap_or(&config.program));
-    command.arg(&config.model).arg("--carnet");
+    command.arg(&config.model).arg("--zveno");
     if config.gpu {
         command.arg("--gpu");
     }

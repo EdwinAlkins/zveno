@@ -1,21 +1,21 @@
-//! S05 · Transport local : la synthèse tourne sur le poste via tools/carnet_llama.cpp.
+//! S05 · Transport local : la synthèse tourne sur le poste via tools/zveno_llama.cpp.
 //!
 //! Même contrat que la voie distante : le texte exact de l'aperçu entre, une réponse au
 //! format de `parse_response` sort, puis le cœur valide chaque preuve. Rien ne quitte le
 //! poste. Le moteur est un processus séparé : son plantage ne touche pas le carnet.
 use super::Stop;
-use carnet_core::{t, tf};
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
+use zveno_core::{t, tf};
 
 use crate::process::{Engine, Failure, Limits, Priority};
 
-use carnet_core::synthesis::MAX_EVIDENCE;
 use serde::Deserialize;
 use serde_json::json;
+use zveno_core::synthesis::MAX_EVIDENCE;
 
 use super::transport::{SynthesisRequest, Transport, TransportError};
 
@@ -36,9 +36,9 @@ pub struct LocalConfig {
     pub gpu_program: Option<PathBuf>,
 }
 
-/// Moteur voisin compilé pour la carte graphique : `CARNET_LLAMA_VK`, sinon suffixé « -vk ».
+/// Moteur voisin compilé pour la carte graphique : `ZVENO_LLAMA_VK`, sinon suffixé « -vk ».
 fn gpu_sibling(program: &std::path::Path) -> Option<PathBuf> {
-    std::env::var_os("CARNET_LLAMA_VK")
+    std::env::var_os("ZVENO_LLAMA_VK")
         .map(PathBuf::from)
         .or_else(|| {
             let mut name = program.file_name()?.to_os_string();
@@ -69,20 +69,20 @@ impl LocalConfig {
         }
     }
 
-    /// `CARNET_LLAMA` et `CARNET_LLAMA_MODELE`, chemins absolus vers des fichiers existants.
+    /// `ZVENO_LLAMA` et `ZVENO_LLAMA_MODELE`, chemins absolus vers des fichiers existants.
     pub fn from_env() -> Option<Self> {
         let file = |variable| super::model::absolute_file(std::env::var_os(variable)?.into());
         Some(Self::found(
-            file("CARNET_LLAMA")?,
-            file("CARNET_LLAMA_MODELE")?,
+            file("ZVENO_LLAMA")?,
+            file("ZVENO_LLAMA_MODELE")?,
         ))
     }
 }
 
 use super::context::{Window, windows};
-use carnet_core::synthesis::{MAX_ITEMS, MAX_TEXT_CHARS};
+use zveno_core::synthesis::{MAX_ITEMS, MAX_TEXT_CHARS};
 const WINDOW: usize = 60;
-const CONTEXT: usize = carnet_application::CONTEXT_BYTES;
+const CONTEXT: usize = zveno_application::CONTEXT_BYTES;
 
 /// Marques d'engagement, en français et en anglais. Même liste que `ENGAGEMENT` dans
 /// tools/synthesis_window.py : les garder identiques. Une action n'est gardée que si un
@@ -368,7 +368,7 @@ impl LocalTransport {
 /// L01 · Passages au plus envoyés pour un rattrapage : le contexte du moteur est borné.
 const CATCHUP_LINES: usize = 250;
 
-pub use carnet_application::{CatchUp, CatchUpPoint};
+pub use zveno_application::{CatchUp, CatchUpPoint};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -645,7 +645,7 @@ impl LocalTransport {
             None => start(&self.config, stop)?,
         };
         // Langue de la consigne et de la réponse, lue seulement en tête de la demande.
-        let body = &format!("LANGUE {}\n{body}", carnet_core::lang::lang().key());
+        let body = &format!("LANGUE {}\n{body}", zveno_core::lang::lang().key());
         let header = format!("{}\n", body.len());
         let reply = engine.exchange_yielding(
             &[header.as_bytes(), body.as_bytes()],
@@ -959,7 +959,7 @@ mod tests {
 
     #[test]
     fn moteur_factice_repond_puis_plantage_sans_effet_sur_le_carnet() {
-        let dir = std::env::temp_dir().join(format!("carnet-llama-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("zveno-llama-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         // Lit l'en-tête et le corps, répond une proposition, puis s'arrête.
         let ok = fake(
@@ -1095,19 +1095,19 @@ done
         assert!(none.passages.is_empty());
     }
 
-    /// Mesure réelle, lancée à la main : `CARNET_LLAMA=… CARNET_LLAMA_MODELE=… cargo test
+    /// Mesure réelle, lancée à la main : `ZVENO_LLAMA=… ZVENO_LLAMA_MODELE=… cargo test
     /// --release -- --ignored estimation_reelle --nocapture`.
     #[test]
     #[ignore]
     fn estimation_reelle() {
-        let config = LocalConfig::from_env().expect("CARNET_LLAMA et CARNET_LLAMA_MODELE");
+        let config = LocalConfig::from_env().expect("ZVENO_LLAMA et ZVENO_LLAMA_MODELE");
         let speed = measure_speed(&config).unwrap();
         println!("{speed:?} utile={}", speed.worth_it());
     }
 
     #[test]
     fn rattrapage_par_le_moteur_factice() {
-        let dir = std::env::temp_dir().join(format!("carnet-llama-l01-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("zveno-llama-l01-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         // Ne répond que si la requête porte la langue puis le mode rattrapage.
         let config = fake(
@@ -1116,7 +1116,7 @@ done
         );
         let transport = LocalTransport::new(config);
         // Réunion en français, réponse demandée en anglais.
-        let got = carnet_core::lang::with(carnet_core::lang::Lang::En, || {
+        let got = zveno_core::lang::with(zveno_core::lang::Lang::En, || {
             transport.catch_up(&["Bonjour.".into(), "On reste sur l'envoi horaire.".into()])
         })
         .unwrap();
@@ -1128,12 +1128,12 @@ done
     }
 }
 
-/// Mesure réelle lancée à la main : `CARNET_LLAMA=… CARNET_LLAMA_MODELE=… cargo test --lib
+/// Mesure réelle lancée à la main : `ZVENO_LLAMA=… ZVENO_LLAMA_MODELE=… cargo test --lib
 /// duree_d_une_question -- --ignored --nocapture`. Séance fictive de 200 passages.
 #[test]
 #[ignore]
 fn duree_d_une_question() {
-    let config = LocalConfig::from_env().expect("CARNET_LLAMA et CARNET_LLAMA_MODELE");
+    let config = LocalConfig::from_env().expect("ZVENO_LLAMA et ZVENO_LLAMA_MODELE");
     let meeting: Vec<(u64, String)> = (0..200u64)
         .map(|i| {
             let text = match i {
@@ -1172,13 +1172,13 @@ fn duree_d_une_question() {
 }
 
 /// Mesure réelle lancée à la main, moteurs locaux et son fictif en s16le mono 16 kHz :
-/// `CARNET_WHISPER=… CARNET_MODELE=… CARNET_LLAMA=… CARNET_LLAMA_MODELE=… CARNET_ESSAI_PCM=…
+/// `ZVENO_WHISPER=… ZVENO_MODELE=… ZVENO_LLAMA=… ZVENO_LLAMA_MODELE=… ZVENO_ESSAI_PCM=…
 /// cargo test --lib transcription_pendant_une_generation -- --ignored --nocapture`.
 #[test]
 #[ignore]
 fn transcription_pendant_une_generation() {
     use crate::speech::{Config, Decoder, Whisper};
-    let bytes = std::fs::read(std::env::var_os("CARNET_ESSAI_PCM").unwrap()).unwrap();
+    let bytes = std::fs::read(std::env::var_os("ZVENO_ESSAI_PCM").unwrap()).unwrap();
     let pcm: Vec<i16> = bytes
         .as_chunks::<2>()
         .0

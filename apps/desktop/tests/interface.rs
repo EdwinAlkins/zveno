@@ -4,16 +4,16 @@ mod common;
 
 use std::time::{Duration, Instant};
 
-use carnet_core::SaveStatus;
 use common::window::{screen, texts};
 use eframe::egui;
 use zveno::storage::Store;
-use zveno::ui::{Carnet, SAVE_DELAY};
+use zveno::ui::{SAVE_DELAY, Zveno};
+use zveno_core::SaveStatus;
 
 struct Harness {
     start: Instant,
     ctx: egui::Context,
-    carnet: Carnet,
+    zveno: Zveno,
     width: f32,
 }
 
@@ -23,11 +23,11 @@ impl Harness {
         Self::with(store, book)
     }
 
-    fn with(store: Store, book: carnet_core::Notebook) -> Self {
+    fn with(store: Store, book: zveno_core::Notebook) -> Self {
         Self {
             start: Instant::now(),
             ctx: egui::Context::default(),
-            carnet: Carnet::new(store, book, || {}),
+            zveno: Zveno::new(store, book, || {}),
             width: 1100.0,
         }
     }
@@ -38,8 +38,8 @@ impl Harness {
             time: Some(self.start.elapsed().as_secs_f64()),
             ..screen(self.width, 720., events)
         };
-        let carnet = &mut self.carnet;
-        self.ctx.run_ui(input, |ui| carnet.frame(ui))
+        let zveno = &mut self.zveno;
+        self.ctx.run_ui(input, |ui| zveno.frame(ui))
     }
 
     fn render(&mut self, events: Vec<egui::Event>) {
@@ -59,8 +59,8 @@ impl Harness {
             .or_default()
             .events
             .push(egui::ViewportEvent::Close);
-        let carnet = &mut self.carnet;
-        let output = self.ctx.run_ui(input, |ui| carnet.frame(ui));
+        let zveno = &mut self.zveno;
+        let output = self.ctx.run_ui(input, |ui| zveno.frame(ui));
         commands(output)
     }
 
@@ -98,9 +98,9 @@ impl Harness {
     }
 
     /// Images successives jusqu'à la condition, sans dépasser 5 s.
-    fn until(&mut self, mut done: impl FnMut(&Carnet) -> bool) {
+    fn until(&mut self, mut done: impl FnMut(&Zveno) -> bool) {
         let start = Instant::now();
-        while !done(&self.carnet) {
+        while !done(&self.zveno) {
             assert!(start.elapsed() < Duration::from_secs(5), "délai dépassé");
             std::thread::sleep(Duration::from_millis(20));
             self.render(vec![]);
@@ -108,14 +108,14 @@ impl Harness {
     }
 
     fn selection(&self) -> Option<(usize, usize)> {
-        let state = egui::TextEdit::load_state(&self.ctx, egui::Id::unique("carnet-editeur"))?;
+        let state = egui::TextEdit::load_state(&self.ctx, egui::Id::unique("zveno-editeur"))?;
         let range = state.cursor.char_range()?;
         let (a, b) = (range.primary.index.0, range.secondary.index.0);
         Some((a.min(b), a.max(b)))
     }
 
     fn select(&self, start: usize, end: usize) {
-        let id = egui::Id::unique("carnet-editeur");
+        let id = egui::Id::unique("zveno-editeur");
         let mut state = egui::TextEdit::load_state(&self.ctx, id).unwrap();
         state
             .cursor
@@ -128,7 +128,7 @@ impl Harness {
 
     fn focused(&self) -> bool {
         self.ctx
-            .memory(|m| m.has_focus(egui::Id::unique("carnet-editeur")))
+            .memory(|m| m.has_focus(egui::Id::unique("zveno-editeur")))
     }
 }
 
@@ -142,7 +142,7 @@ fn commands(output: egui::FullOutput) -> Vec<egui::ViewportCommand> {
     commands
 }
 
-fn saved(c: &Carnet) -> bool {
+fn saved(c: &Zveno) -> bool {
     matches!(c.status(), Some(SaveStatus::Saved(_)))
 }
 
@@ -155,12 +155,12 @@ fn ctrl_n_ouvre_une_note_saisie_regroupee_puis_relue() {
     h.render(vec![]);
     assert!(h.focused(), "le curseur est dans la nouvelle note");
     h.type_text("# Réunion PDF\nGarder le plan, été");
-    assert_eq!(h.carnet.text(), Some("# Réunion PDF\nGarder le plan, été"));
-    assert_eq!(h.carnet.status(), Some(SaveStatus::Modified));
+    assert_eq!(h.zveno.text(), Some("# Réunion PDF\nGarder le plan, été"));
+    assert_eq!(h.zveno.status(), Some(SaveStatus::Modified));
     std::thread::sleep(SAVE_DELAY);
     h.until(saved);
-    assert_eq!(h.carnet.entries()[0].title, "Réunion PDF");
-    let (_, book) = h.carnet.shutdown().unwrap();
+    assert_eq!(h.zveno.entries()[0].title, "Réunion PDF");
+    let (_, book) = h.zveno.shutdown().unwrap();
 
     // 34 frappes, une seule révision écrite après la création.
     let (id, rev) = book.notes().next().unwrap();
@@ -169,15 +169,15 @@ fn ctrl_n_ouvre_une_note_saisie_regroupee_puis_relue() {
     let mut h = Harness {
         start: Instant::now(),
         ctx: egui::Context::default(),
-        carnet: Carnet::new(Store::open(&dir).unwrap().0, reopened, || {}),
+        zveno: Zveno::new(Store::open(&dir).unwrap().0, reopened, || {}),
         width: 1100.0,
     };
     h.render(vec![]);
-    assert_eq!(h.carnet.entries().len(), 1);
-    let id = h.carnet.entries()[0].id.clone();
-    h.carnet.open(&id);
-    assert_eq!(h.carnet.text(), Some("# Réunion PDF\nGarder le plan, été"));
-    h.carnet.shutdown();
+    assert_eq!(h.zveno.entries().len(), 1);
+    let id = h.zveno.entries()[0].id.clone();
+    h.zveno.open(&id);
+    assert_eq!(h.zveno.text(), Some("# Réunion PDF\nGarder le plan, été"));
+    h.zveno.shutdown();
 }
 
 #[test]
@@ -198,23 +198,23 @@ fn selection_et_focus_survivent_aux_accuses_et_au_redimensionnement() {
     // L'aperçu remplace l'éditeur, fenêtre étroite puis large ; au retour, sélection et
     // focus intacts.
     h.width = 480.0;
-    h.carnet.show_preview = true;
+    h.zveno.show_preview = true;
     h.render(vec![]);
     h.render(vec![]);
     h.width = 1300.0;
     h.render(vec![]);
-    h.carnet.show_preview = false;
+    h.zveno.show_preview = false;
     h.render(vec![]);
     h.render(vec![]);
     assert_eq!(h.selection(), Some((7, 14)));
     assert!(h.focused());
     // La correction s'applique à la sélection conservée.
     h.key(egui::Key::B);
-    assert_eq!(h.carnet.text(), Some("garder **mémoire**"));
+    assert_eq!(h.zveno.text(), Some("garder **mémoire**"));
     assert_eq!(h.selection(), Some((9, 16)));
     h.type_text("!");
-    assert_eq!(h.carnet.text(), Some("garder **!**"));
-    h.carnet.shutdown();
+    assert_eq!(h.zveno.text(), Some("garder **!**"));
+    h.zveno.shutdown();
 }
 
 /// Les puces longues de l'aperçu (compte rendu) passent à la ligne dans la colonne,
@@ -230,7 +230,7 @@ fn apercu_borne_les_lignes_longues_a_la_colonne() {
     h.type_text(&format!(
         "## Actions\n- {long}\n- **Kevin** {long}\n\n{long}\n\n## Questions ouvertes\n- {long}"
     ));
-    h.carnet.show_preview = true;
+    h.zveno.show_preview = true;
     let widest = |h: &mut Harness, width: f32| {
         h.width = width;
         let mut widest = 0.0_f32;
@@ -254,7 +254,7 @@ fn apercu_borne_les_lignes_longues_a_la_colonne() {
     // Plein écran : la colonne s'élargit sans dépasser la largeur maximale.
     let wide = widest(&mut h, 1900.0);
     assert!(wide > 900.0 && wide <= MEASURE_WIDE, "{wide} pt à 1900");
-    h.carnet.shutdown();
+    h.zveno.shutdown();
 }
 
 #[test]
@@ -265,7 +265,7 @@ fn apercu_avec_ressources_distantes_ne_charge_rien() {
     h.key(egui::Key::N);
     h.render(vec![]);
     h.type_text("![plan](https://exemple.invalid/p.png) [lien](http://exemple.invalid)");
-    h.carnet.show_preview = true;
+    h.zveno.show_preview = true;
     let output = h.frame(vec![]);
     // Aucune requête : pas de chargeur d'octets ni d'image, et aucune ouverture d'URL demandée.
     h.ctx
@@ -283,7 +283,7 @@ fn apercu_avec_ressources_distantes_ne_charge_rien() {
             .all(|c| !matches!(c, egui::OutputCommand::OpenUrl(_)))
     );
     output.drop_without_applying_deltas();
-    h.carnet.shutdown();
+    h.zveno.shutdown();
 }
 
 #[test]
@@ -298,7 +298,7 @@ fn changer_de_note_sauvegarde_sans_attendre_la_pause() {
     h.key(egui::Key::N);
     h.render(vec![]);
     h.type_text("Seconde");
-    let (_, book) = h.carnet.shutdown().unwrap();
+    let (_, book) = h.zveno.shutdown().unwrap();
     let mut texts: Vec<String> = book
         .notes()
         .map(|(_, r)| r.content().blocks[0].text.clone())
@@ -319,12 +319,12 @@ fn collage_multiligne_et_annulation_passent_par_la_sauvegarde() {
     std::thread::sleep(Duration::from_millis(1100));
     h.render(vec![]);
     h.render(vec![egui::Event::Paste("\n- ligne collée\n- é à ç".into())]);
-    assert_eq!(h.carnet.text(), Some("Début\n- ligne collée\n- é à ç"));
+    assert_eq!(h.zveno.text(), Some("Début\n- ligne collée\n- é à ç"));
     h.key(egui::Key::Z);
-    assert_eq!(h.carnet.text(), Some("Début"), "Ctrl+Z annule le collage");
+    assert_eq!(h.zveno.text(), Some("Début"), "Ctrl+Z annule le collage");
     std::thread::sleep(SAVE_DELAY);
     h.until(saved);
-    let (_, book) = h.carnet.shutdown().unwrap();
+    let (_, book) = h.zveno.shutdown().unwrap();
     let (_, rev) = book.notes().next().unwrap();
     assert_eq!(rev.content().blocks[0].text, "Début");
 }
@@ -340,28 +340,28 @@ fn exporter_depuis_la_fenetre_previsualise_puis_ecrit_sans_ecraser() {
     h.render(vec![]);
     h.type_text("# Bilan/PDF\nTexte privé");
     // Export immédiat : le brouillon non encore sauvegardé part avant l'aperçu.
-    h.carnet.start_export();
+    h.zveno.start_export();
     h.until(|c| {
         matches!(
             c.export.as_ref().and_then(|p| p.preview.as_ref()),
             Some(Ok(_))
         )
     });
-    let panel = h.carnet.export.as_ref().unwrap();
+    let panel = h.zveno.export.as_ref().unwrap();
     let preview = panel.preview.clone().unwrap().unwrap();
     assert_eq!(panel.revision.map(|r| r.get()), Some(2));
     assert!(preview.starts_with("# Bilan/PDF\n\n*"), "{preview}");
     assert!(!preview.contains("Texte privé"), "privé exclu par défaut");
 
-    let panel = h.carnet.export.as_mut().unwrap();
+    let panel = h.zveno.export.as_mut().unwrap();
     panel.include_private = true;
     panel.dir = dest.display().to_string();
-    h.carnet.request_export(false);
+    h.zveno.request_export(false);
     h.until(|c| {
         matches!(c.export.as_ref().and_then(|p| p.preview.as_ref()), Some(Ok(t)) if t.contains("Texte privé"))
     });
     for expected in ["Créé : ", "Créé sous un autre nom"] {
-        h.carnet.request_export(true);
+        h.zveno.request_export(true);
         h.until(|c| {
             c.export
                 .as_ref()
@@ -375,7 +375,7 @@ fn exporter_depuis_la_fenetre_previsualise_puis_ecrit_sans_ecraser() {
         .collect();
     names.sort();
     assert_eq!(names, ["Bilan-PDF (2).md", "Bilan-PDF.md"]);
-    h.carnet.shutdown();
+    h.zveno.shutdown();
 }
 
 #[test]
@@ -390,17 +390,17 @@ fn deux_notes_capture_refusee_projet_puis_reprise_apres_redemarrage() {
     h.render(vec![]);
     h.type_text("# Point PDF\nGarder le plan");
     // Capture refusée : aucun périphérique, la note reste ouverte et modifiable.
-    h.carnet.capture_prompt = true;
+    h.zveno.capture_prompt = true;
     h.render(vec![]);
-    assert!(h.carnet.capture_prompt);
-    h.carnet.refuse_capture();
+    assert!(h.zveno.capture_prompt);
+    h.zveno.refuse_capture();
     h.render(vec![]);
-    assert_eq!(h.carnet.captures_refused, 1);
+    assert_eq!(h.zveno.captures_refused, 1);
     assert!(h.focused(), "la saisie reprend dans la note");
     h.type_text(" sans capture");
     let now = Instant::now();
-    h.carnet.set_project("pdf".into(), now);
-    h.carnet.set_title("Point PDF · décembre".into(), now);
+    h.zveno.set_project("pdf".into(), now);
+    h.zveno.set_title("Point PDF · décembre".into(), now);
     h.type_text(".");
     std::thread::sleep(SAVE_DELAY);
     h.until(saved);
@@ -408,23 +408,23 @@ fn deux_notes_capture_refusee_projet_puis_reprise_apres_redemarrage() {
         h.request_close().is_empty(),
         "tout est sauvegardé : fermeture libre"
     );
-    let (_, book) = h.carnet.shutdown().unwrap();
+    let (_, book) = h.zveno.shutdown().unwrap();
     assert_eq!(book.notes().count(), 2);
 
     // Redémarrage : la dernière note modifiée est rouverte, avec titre, projet et texte.
     let mut h = Harness::open(&dir);
     h.render(vec![]);
-    assert_eq!(h.carnet.title(), Some("Point PDF · décembre"));
-    assert_eq!(h.carnet.project(), Some("pdf"));
+    assert_eq!(h.zveno.title(), Some("Point PDF · décembre"));
+    assert_eq!(h.zveno.project(), Some("pdf"));
     assert_eq!(
-        h.carnet.text(),
+        h.zveno.text(),
         Some("# Point PDF\nGarder le plan sans capture.")
     );
-    assert!(h.carnet.entries().iter().any(|e| e.project == "pdf"));
+    assert!(h.zveno.entries().iter().any(|e| e.project == "pdf"));
     // Le titre manuel ne suit plus la première ligne.
     h.type_text("!");
-    assert_eq!(h.carnet.title(), Some("Point PDF · décembre"));
-    h.carnet.shutdown();
+    assert_eq!(h.zveno.title(), Some("Point PDF · décembre"));
+    h.zveno.shutdown();
 }
 
 #[test]
@@ -432,18 +432,18 @@ fn la_confirmation_audio_ne_suit_pas_un_changement_de_note() {
     let dir = common::scratch("a02", "confirmation");
     let mut h = Harness::open(&dir);
     h.key(egui::Key::N);
-    let first = h.carnet.open_note().unwrap().clone();
-    h.carnet.capture_prompt = true;
+    let first = h.zveno.open_note().unwrap().clone();
+    h.zveno.capture_prompt = true;
     h.key(egui::Key::N);
-    assert_ne!(h.carnet.open_note(), Some(&first));
-    assert!(!h.carnet.capture_prompt);
-    h.carnet.capture_prompt = true;
-    h.carnet.open(&first);
-    assert!(!h.carnet.capture_prompt);
-    h.carnet.capture_prompt = true;
+    assert_ne!(h.zveno.open_note(), Some(&first));
+    assert!(!h.zveno.capture_prompt);
+    h.zveno.capture_prompt = true;
+    h.zveno.open(&first);
+    assert!(!h.zveno.capture_prompt);
+    h.zveno.capture_prompt = true;
     h.request_close();
-    assert!(!h.carnet.capture_prompt);
-    h.carnet.shutdown();
+    assert!(!h.zveno.capture_prompt);
+    h.zveno.shutdown();
 }
 
 #[test]
@@ -460,7 +460,7 @@ fn fermeture_attend_la_sauvegarde_en_cours() {
         first.contains(&egui::ViewportCommand::CancelClose),
         "{first:?}"
     );
-    assert_eq!(h.carnet.closing, Some(zveno::ui::Closing::Waiting));
+    assert_eq!(h.zveno.closing, Some(zveno::ui::Closing::Waiting));
     let start = Instant::now();
     let mut closed = false;
     while start.elapsed() < Duration::from_secs(5) && !closed {
@@ -470,8 +470,8 @@ fn fermeture_attend_la_sauvegarde_en_cours() {
             .contains(&egui::ViewportCommand::Close);
     }
     assert!(closed, "fermeture envoyée après l'accusé");
-    assert!(saved(&h.carnet));
-    let (_, book) = h.carnet.shutdown().unwrap();
+    assert!(saved(&h.zveno));
+    let (_, book) = h.zveno.shutdown().unwrap();
     assert_eq!(
         book.notes().next().unwrap().1.content().blocks[0].text,
         "Dernier mot"
@@ -496,21 +496,21 @@ fn sauvegarde_en_echec_a_la_fermeture_est_explicite() {
     let commands = h.request_close();
     assert!(commands.contains(&egui::ViewportCommand::CancelClose));
     assert!(
-        matches!(h.carnet.closing, Some(zveno::ui::Closing::Failed(_))),
+        matches!(h.zveno.closing, Some(zveno::ui::Closing::Failed(_))),
         "{:?}",
-        h.carnet.closing
+        h.zveno.closing
     );
     // Toujours refusée tant que l'utilisateur n'a pas choisi.
     assert!(
         h.request_close()
             .contains(&egui::ViewportCommand::CancelClose)
     );
-    h.carnet.shutdown();
+    h.zveno.shutdown();
 }
 
 #[test]
 fn historique_classe_par_jour_local_autour_de_minuit() {
-    use carnet_core::{AuthorId, Command, CommandId, Content, NoteDate, NoteId, SessionId};
+    use zveno_core::{AuthorId, Command, CommandId, Content, NoteDate, NoteId, SessionId};
     let dir = common::scratch("n04", "jours");
     let (mut store, mut book) = Store::open(&dir).unwrap();
     // 23:30 et 00:30 à Paris (UTC+1) : deux jours différents, même jour en UTC.
@@ -530,7 +530,7 @@ fn historique_classe_par_jour_local_autour_de_minuit() {
                 blocks: vec![],
             },
         };
-        let carnet_core::Change::New(pending) = book.prepare(command).unwrap() else {
+        let zveno_core::Change::New(pending) = book.prepare(command).unwrap() else {
             panic!()
         };
         store.write(&pending).unwrap();
@@ -539,7 +539,7 @@ fn historique_classe_par_jour_local_autour_de_minuit() {
     let mut h = Harness::with(store, book);
     h.render(vec![]);
     let days: Vec<(String, String)> = h
-        .carnet
+        .zveno
         .entries()
         .iter()
         .map(|e| (e.title.clone(), e.day()))
@@ -551,7 +551,7 @@ fn historique_classe_par_jour_local_autour_de_minuit() {
             ("avant".to_owned(), "2026-12-17".to_owned())
         ]
     );
-    h.carnet.shutdown();
+    h.zveno.shutdown();
 }
 
 #[test]
@@ -559,10 +559,10 @@ fn resultat_de_relecture_sans_deplacement_du_curseur() {
     let dir = common::scratch("r03", "curseur");
     common::populate(&dir, &["A"]);
     let mut h = Harness::open(&dir);
-    h.carnet.open(&carnet_core::NoteId::new("note-A").unwrap());
+    h.zveno.open(&zveno_core::NoteId::new("note-A").unwrap());
     h.render(vec![]);
     h.select(2, 6);
-    h.carnet.show_review();
+    h.zveno.show_review();
     for _ in 0..10 {
         std::thread::sleep(Duration::from_millis(5));
         h.render(vec![]);
@@ -570,8 +570,8 @@ fn resultat_de_relecture_sans_deplacement_du_curseur() {
     assert_eq!(h.selection(), Some((2, 6)));
     assert!(h.focused());
     h.type_text("ici");
-    assert_eq!(h.carnet.text(), Some("MAiciEV-A"));
-    h.carnet.shutdown();
+    assert_eq!(h.zveno.text(), Some("MAiciEV-A"));
+    h.zveno.shutdown();
 }
 
 #[test]
@@ -579,15 +579,15 @@ fn fermeture_avec_retours_en_attente_et_derniere_frappe() {
     let dir = common::scratch("s04", "fermeture-charge");
     let mut h = Harness::open(&dir);
     for _ in 0..(zveno::storage::QUEUE_CAPACITY * 3) {
-        h.carnet.new_note();
-        if !h.carnet.errors().is_empty() {
+        h.zveno.new_note();
+        if !h.zveno.errors().is_empty() {
             break;
         }
     }
-    let count = h.carnet.entries().len();
-    let note = h.carnet.open_note().unwrap().clone();
-    h.carnet.edit("Dernière frappe".into(), Instant::now());
-    let (_, book) = h.carnet.shutdown().unwrap();
+    let count = h.zveno.entries().len();
+    let note = h.zveno.open_note().unwrap().clone();
+    h.zveno.edit("Dernière frappe".into(), Instant::now());
+    let (_, book) = h.zveno.shutdown().unwrap();
     assert_eq!(book.notes().count(), count);
     assert_eq!(
         book.current(&note).unwrap().content().blocks[0].text,
@@ -603,11 +603,11 @@ fn reunion_de_l_agenda_prepare_une_note_et_icone_sans_demarrage() {
     let mut h = Harness::open(&dir);
     h.render(vec![]);
     // Aucune note ouverte : l'icône ne propose pas d'enregistrer et le clic ne fait rien.
-    let state = h.carnet.tray_state();
+    let state = h.zveno.tray_state();
     assert_eq!(state.phase, TrayPhase::Idle);
     if !state.note {
-        h.carnet.tray_command(TrayCommand::Record, &h.ctx.clone());
-        assert!(!h.carnet.capture_prompt);
+        h.zveno.tray_command(TrayCommand::Record, &h.ctx.clone());
+        assert!(!h.zveno.capture_prompt);
     }
     let meeting = Meeting {
         uid: "hebdo@fictif".into(),
@@ -618,17 +618,17 @@ fn reunion_de_l_agenda_prepare_une_note_et_icone_sans_demarrage() {
         attendees: vec!["Alice Fictive".into()],
         ..Default::default()
     };
-    h.carnet.prepare_meeting(&meeting);
+    h.zveno.prepare_meeting(&meeting);
     h.render(vec![]);
-    assert_eq!(h.carnet.title(), Some("Hebdo programme"));
+    assert_eq!(h.zveno.title(), Some("Hebdo programme"));
     // La fenêtre de choix des sources est ouverte, rien n'est démarré.
-    assert!(h.carnet.capture_prompt);
-    assert_eq!(h.carnet.tray_state().phase, TrayPhase::Idle);
-    assert!(h.carnet.tray_state().note);
+    assert!(h.zveno.capture_prompt);
+    assert_eq!(h.zveno.tray_state().phase, TrayPhase::Idle);
+    assert!(h.zveno.tray_state().note);
     // Pause et arrêt sans capture en cours sont sans effet.
-    h.carnet.tray_command(TrayCommand::Pause, &h.ctx.clone());
-    h.carnet.tray_command(TrayCommand::Stop, &h.ctx.clone());
-    assert_eq!(h.carnet.tray_state().phase, TrayPhase::Idle);
+    h.zveno.tray_command(TrayCommand::Pause, &h.ctx.clone());
+    h.zveno.tray_command(TrayCommand::Stop, &h.ctx.clone());
+    assert_eq!(h.zveno.tray_state().phase, TrayPhase::Idle);
 }
 
 #[test]
@@ -655,18 +655,18 @@ fn participants_copies_dans_la_note_seulement_si_choisi() {
             drop(store);
             let mut h = Harness::open(&dir);
             h.render(vec![]);
-            h.carnet.prepare_meeting(&meeting);
+            h.zveno.prepare_meeting(&meeting);
             h.render(vec![]);
-            assert_eq!(h.carnet.title(), Some("Point fictif"));
+            assert_eq!(h.zveno.title(), Some("Point fictif"));
             for _ in 0..200 {
                 h.render(vec![]);
-                if saved(&h.carnet) {
+                if saved(&h.zveno) {
                     break;
                 }
                 std::thread::sleep(Duration::from_millis(20));
             }
-            assert!(saved(&h.carnet));
-            h.carnet.entries()[0].clone()
+            assert!(saved(&h.zveno));
+            h.zveno.entries()[0].clone()
         };
         let (store, book) = Store::open(&dir).unwrap();
         let blocks = &book.current(&session.id).unwrap().content().blocks;
@@ -689,27 +689,27 @@ fn participants_copies_dans_la_note_seulement_si_choisi() {
 fn avec_l_icone_fermer_masque_et_quitter_ferme() {
     let dir = common::scratch("b01", "arriere-plan");
     let mut h = Harness::open(&dir);
-    h.carnet.keep_in_background = true;
+    h.zveno.keep_in_background = true;
     h.render(vec![]);
     h.key(egui::Key::N);
     h.render(vec![]);
     h.type_text("Brouillon");
-    assert_eq!(h.carnet.status(), Some(SaveStatus::Modified));
+    assert_eq!(h.zveno.status(), Some(SaveStatus::Modified));
     let hidden = h.request_close();
     assert!(hidden.contains(&egui::ViewportCommand::CancelClose));
     assert!(hidden.contains(&egui::ViewportCommand::Visible(false)));
     // Fenêtre masquée : la logique d'arrière-plan sauvegarde sans dessiner.
     let ctx = h.ctx.clone();
     for _ in 0..100 {
-        h.carnet.background(&ctx);
-        if saved(&h.carnet) {
+        h.zveno.background(&ctx);
+        if saved(&h.zveno) {
             break;
         }
         std::thread::sleep(Duration::from_millis(20));
     }
-    assert!(saved(&h.carnet), "brouillon sauvegardé en arrière-plan");
+    assert!(saved(&h.zveno), "brouillon sauvegardé en arrière-plan");
     // « Quitter » dans l'icône : la fermeture suit son cours normal.
-    h.carnet.quit();
+    h.zveno.quit();
     let closing = h.request_close();
     assert!(!closing.contains(&egui::ViewportCommand::Visible(false)));
 }
@@ -722,24 +722,24 @@ fn visio_detectee_propose_une_note_sans_demarrer() {
     let mut h = Harness::open(&dir);
     let (tx, found) = std::sync::mpsc::channel();
     let capturing = Arc::new(AtomicBool::new(true));
-    h.carnet.attach_visio(Watcher {
+    h.zveno.attach_visio(Watcher {
         capturing: capturing.clone(),
         found,
     });
     h.render(vec![]);
     // L'interface publie l'état de la capture : aucune en cours.
     assert!(!capturing.load(std::sync::atomic::Ordering::Relaxed));
-    assert_eq!(h.carnet.visio_prompt(), None);
+    assert_eq!(h.zveno.visio_prompt(), None);
     tx.send("Zoom".into()).unwrap();
     h.render(vec![]);
-    assert_eq!(h.carnet.visio_prompt(), Some("Zoom"));
-    assert!(!h.carnet.capture_prompt);
-    h.carnet.prepare_visio();
+    assert_eq!(h.zveno.visio_prompt(), Some("Zoom"));
+    assert!(!h.zveno.capture_prompt);
+    h.zveno.prepare_visio();
     h.render(vec![]);
-    assert_eq!(h.carnet.visio_prompt(), None);
-    assert!(h.carnet.capture_prompt, "choix des sources ouvert");
+    assert_eq!(h.zveno.visio_prompt(), None);
+    assert!(h.zveno.capture_prompt, "choix des sources ouvert");
     assert_eq!(
-        h.carnet.tray_state().phase,
+        h.zveno.tray_state().phase,
         zveno::tray::TrayPhase::Idle,
         "rien ne démarre"
     );
@@ -747,8 +747,8 @@ fn visio_detectee_propose_une_note_sans_demarrer() {
 
 #[test]
 fn gabarits_du_poste_gardes_d_une_note_a_l_autre() {
-    use carnet_core::templates::Template;
     use zveno::agenda::Meeting;
+    use zveno_core::templates::Template;
     let dir = common::scratch("l04", "gabarits");
     {
         let (mut store, _) = Store::open(&dir).unwrap();
@@ -762,7 +762,7 @@ fn gabarits_du_poste_gardes_d_une_note_a_l_autre() {
     for _ in 0..2 {
         h.key(egui::Key::N);
         h.render(vec![]);
-        assert_eq!(h.carnet.review_template(), Template::Free);
+        assert_eq!(h.zveno.review_template(), Template::Free);
     }
     let meeting = |uid: &str| Meeting {
         uid: uid.into(),
@@ -773,11 +773,11 @@ fn gabarits_du_poste_gardes_d_une_note_a_l_autre() {
         attendees: vec![],
         ..Default::default()
     };
-    h.carnet.prepare_meeting(&meeting("hebdo@fictif"));
-    assert_eq!(h.carnet.review_template(), Template::Individual);
-    h.carnet.capture_prompt = false;
-    h.carnet.prepare_meeting(&meeting("autre@fictif"));
-    assert_eq!(h.carnet.review_template(), Template::Free);
+    h.zveno.prepare_meeting(&meeting("hebdo@fictif"));
+    assert_eq!(h.zveno.review_template(), Template::Individual);
+    h.zveno.capture_prompt = false;
+    h.zveno.prepare_meeting(&meeting("autre@fictif"));
+    assert_eq!(h.zveno.review_template(), Template::Free);
 }
 
 #[test]
@@ -786,7 +786,7 @@ fn panneau_du_verbatim_garde_sa_largeur() {
     let mut h = Harness::open(&dir);
     // Avec un moteur réglé, le champ « Poser une question » s'affiche : c'est lui qui
     // faisait grandir le panneau. Le moteur fictif n'est jamais lancé.
-    h.carnet.probe_local_engine(zveno::inference::LocalConfig {
+    h.zveno.probe_local_engine(zveno::inference::LocalConfig {
         program: dir.join("moteur-fictif"),
         model: dir.join("modele-fictif"),
         gpu: false,
@@ -795,8 +795,8 @@ fn panneau_du_verbatim_garde_sa_largeur() {
     h.render(vec![]);
     h.key(egui::Key::N);
     h.render(vec![]);
-    h.carnet.show_transcript(None);
-    let width = |h: &Harness| h.carnet.probe_transcript_width();
+    h.zveno.show_transcript(None);
+    let width = |h: &Harness| h.zveno.probe_transcript_width();
     for _ in 0..10 {
         h.render(vec![]);
     }
@@ -819,17 +819,17 @@ fn barre_centrale_trouve_une_note_et_l_ouvre_au_clavier() {
     h.type_text("# Salon\nMARQBARRE budget validé");
     std::thread::sleep(SAVE_DELAY);
     h.until(saved);
-    let wanted = h.carnet.open_note().unwrap().clone();
+    let wanted = h.zveno.open_note().unwrap().clone();
     h.key(egui::Key::N);
     h.render(vec![]);
     h.type_text("# Autre note");
     std::thread::sleep(SAVE_DELAY);
     h.until(saved);
-    assert_ne!(h.carnet.open_note(), Some(&wanted));
+    assert_ne!(h.zveno.open_note(), Some(&wanted));
 
     // Ctrl+Espace ouvre la barre, le curseur y est déjà.
     h.key(egui::Key::Space);
-    assert!(h.carnet.probe_command_bar_open());
+    assert!(h.zveno.probe_command_bar_open());
     h.render(vec![]);
     h.type_text("MARQBARRE");
     // Laisser revenir la recherche, puis Entrée ouvre le premier résultat.
@@ -840,11 +840,11 @@ fn barre_centrale_trouve_une_note_et_l_ouvre_au_clavier() {
     }
     h.type_text("\n");
     h.until(|c| c.open_note() == Some(&wanted));
-    assert!(!h.carnet.probe_command_bar_open());
+    assert!(!h.zveno.probe_command_bar_open());
 
     // Ctrl+K rouvre, Échap ferme sans rien changer.
     h.key(egui::Key::K);
-    assert!(h.carnet.probe_command_bar_open());
+    assert!(h.zveno.probe_command_bar_open());
     h.render(vec![egui::Event::Key {
         key: egui::Key::Escape,
         physical_key: None,
@@ -853,8 +853,8 @@ fn barre_centrale_trouve_une_note_et_l_ouvre_au_clavier() {
         modifiers: egui::Modifiers::NONE,
     }]);
     h.render(vec![]);
-    assert!(!h.carnet.probe_command_bar_open());
-    assert_eq!(h.carnet.open_note(), Some(&wanted));
+    assert!(!h.zveno.probe_command_bar_open());
+    assert_eq!(h.zveno.open_note(), Some(&wanted));
 }
 
 #[test]
@@ -884,8 +884,8 @@ DESCRIPTION:Ordre du jour fictif\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
     let mut h = Harness::open(&dir);
     let file = zveno::agenda_file::path(&dir);
     std::fs::write(&file, ics).unwrap();
-    h.carnet.data_dir = Some(dir.clone());
-    h.carnet.attach_agenda(Watcher::start(
+    h.zveno.data_dir = Some(dir.clone());
+    h.zveno.attach_agenda(Watcher::start(
         // Lien refusé d'abord (non HTTPS, sans réseau) : l'export importé prend le relais.
         move || {
             vec![
@@ -895,7 +895,7 @@ DESCRIPTION:Ordre du jour fictif\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
         },
         || {},
     ));
-    h.carnet.show_calendar();
+    h.zveno.show_calendar();
     let mut block = None;
     for _ in 0..100 {
         let out = h.frame(vec![]);
@@ -909,7 +909,7 @@ DESCRIPTION:Ordre du jour fictif\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
         std::thread::sleep(Duration::from_millis(20));
     }
     block.expect("réunion dessinée dans la semaine");
-    let view = h.carnet.agenda_view().expect("agenda branché");
+    let view = h.zveno.agenda_view().expect("agenda branché");
     assert!(view.link && view.error.is_none());
     assert_eq!(view.link_error, Some(zveno::agenda::AgendaError::Link));
     // Position relue sur une image stable.

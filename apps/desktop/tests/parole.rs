@@ -4,9 +4,9 @@ use std::collections::VecDeque;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use carnet_core::Track;
 use zveno::capture::pcm::{Block, FRAMES, PERIOD, Stamp};
 use zveno::speech::{Config, Decoder, Stream, Whisper};
+use zveno_core::Track;
 
 struct Double {
     answers: VecDeque<Result<&'static str, &'static str>>,

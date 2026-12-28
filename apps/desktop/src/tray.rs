@@ -7,13 +7,13 @@
 //! jamais une capture seule : « Enregistrer… » et « Reprendre… » ouvrent la fenêtre de
 //! confirmation des sources.
 use crate::sync::Worker;
-use carnet_core::lang::{Lang, lang};
-use carnet_core::t;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
+use zveno_core::lang::{Lang, lang};
+use zveno_core::t;
 
 use dbus::arg::{PropMap, RefArg, Variant};
 use dbus::blocking::LocalConnection;

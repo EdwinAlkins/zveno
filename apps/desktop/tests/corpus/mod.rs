@@ -2,10 +2,10 @@
 
 use std::path::Path;
 
-use carnet_core::{
+use zveno::storage::Store;
+use zveno_core::{
     AuthorId, Change, Command, CommandId, NoteDate, NoteId, Notebook, ProjectId, SegmentId,
 };
-use zveno::storage::Store;
 
 use crate::common::{DAY, T0, content, segment, sid};
 

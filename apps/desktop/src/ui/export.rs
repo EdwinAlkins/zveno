@@ -1,7 +1,7 @@
 //! Export Markdown et mail de suivi (L05) : feuille modale, aperçu relu par le thread de
 //! sauvegarde, écriture du fichier sur demande seulement.
 use super::*;
-use carnet_core::{t, tf};
+use zveno_core::{t, tf};
 
 /// Panneau d'export : aperçu exact de la révision sauvegardée, puis écriture sur demande.
 pub struct ExportPanel {
@@ -24,7 +24,7 @@ pub(super) fn default_export_dir() -> String {
         .unwrap_or_default()
 }
 
-impl Carnet {
+impl Zveno {
     /// Ouvre le panneau d'export de la note ouverte, après avoir sauvegardé le brouillon.
     pub fn start_export(&mut self) {
         let Some(note) = self.open_note().cloned() else {
@@ -50,7 +50,7 @@ impl Carnet {
         };
         let request = Request::Export {
             note: panel.note.clone(),
-            choice: carnet_core::export::Choice {
+            choice: zveno_core::export::Choice {
                 include_private: panel.include_private && !panel.follow_up,
                 follow_up: panel.follow_up,
             },
@@ -89,7 +89,7 @@ impl Carnet {
         };
         let p = theme::palette(ctx);
         let (mut open, mut refresh, mut write) = (true, false, false);
-        let modal = egui::Modal::new(egui::Id::unique("carnet-export"))
+        let modal = egui::Modal::new(egui::Id::unique("zveno-export"))
             .frame(
                 egui::Frame::new()
                     .fill(p.paper)

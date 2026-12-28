@@ -4,8 +4,8 @@ use std::path::PathBuf;
 use std::process::{Command as Process, Stdio};
 use std::time::Duration;
 
-use carnet_core::{NoteId, SegmentId};
 use zveno::storage::{Erasure, Filter, Inventory, Saver, Store, StoreError};
+use zveno_core::{NoteId, SegmentId};
 
 mod common;
 

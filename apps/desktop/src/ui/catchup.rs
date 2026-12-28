@@ -1,13 +1,13 @@
 //! L01 · « Qu'ai-je manqué ? » : résumé des dernières minutes de verbatim définitif.
 //! La génération tourne hors de la boucle egui ; la capture continue pendant ce temps.
-use carnet_core::{t, tf};
 use std::sync::mpsc::{Receiver, channel};
+use zveno_core::{t, tf};
 
-use super::{Carnet, Request, theme};
+use super::{Request, Zveno, theme};
 use crate::inference::{Answer, Assistant, CatchUp, TokenGauge, TransportError, local_place};
-use carnet_core::{SessionId, report::timestamp};
 use eframe::egui::{self, RichText};
 use std::sync::Arc;
+use zveno_core::{SessionId, report::timestamp};
 
 /// Périodes proposées, en minutes.
 const PERIODS: [u32; 3] = [5, 10, 15];
@@ -94,7 +94,7 @@ fn kind_label(kind: &str) -> &'static str {
     }
 }
 
-impl Carnet {
+impl Zveno {
     /// Pose une question sur la réunion ouverte, comme si elle était tapée puis validée
     /// (captures et essais). Le verbatim doit être affiché.
     pub(super) fn ask_meeting(&mut self, question: &str) {

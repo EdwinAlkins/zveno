@@ -1,10 +1,10 @@
 //! L06 · Questions sur toutes les réunions : recherche locale des passages de verbatim, puis
 //! réponse courte du moteur local, citée avec la note et le jour de chaque source. Les blocs
 //! de note ne sont jamais lus ici ; rien ne part chez un fournisseur.
-use carnet_core::{t, tf};
 use std::sync::mpsc::{Receiver, channel};
+use zveno_core::{t, tf};
 
-use super::{Carnet, Request, clock::local_day, theme};
+use super::{Request, Zveno, clock::local_day, theme};
 use crate::inference::Answer;
 use crate::storage::CorpusPassage;
 use eframe::egui::{self, RichText};
@@ -41,7 +41,7 @@ pub fn engine_text(p: &CorpusPassage) -> String {
     format!("[{} · {}] {}", title, local_day(p.utc_ms, 0), p.text)
 }
 
-impl Carnet {
+impl Zveno {
     /// Bouton sous la recherche : la saisie devient la question.
     pub(super) fn corpus_button(&mut self, ui: &mut egui::Ui, question: &str) {
         let question = question.trim();

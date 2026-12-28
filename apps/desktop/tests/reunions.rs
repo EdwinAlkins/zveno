@@ -5,12 +5,12 @@ mod common;
 
 use std::time::Duration;
 
-use carnet_core::NoteId;
 use common::window::{screen, texts};
 use eframe::egui;
 use zveno::agenda::MeetingLink;
 use zveno::storage::{Erasure, Store};
-use zveno::ui::Carnet;
+use zveno::ui::Zveno;
+use zveno_core::NoteId;
 
 fn link() -> MeetingLink {
     MeetingLink {
@@ -48,13 +48,13 @@ fn lien_garde_puis_efface_avec_la_seance() {
 
 struct Window {
     ctx: egui::Context,
-    carnet: Carnet,
+    zveno: Zveno,
 }
 
 impl Window {
     fn frame(&mut self, events: Vec<egui::Event>) -> Vec<(String, egui::Pos2)> {
         let input = screen(1100., 760., events);
-        texts(self.ctx.run_ui(input, |ui| self.carnet.frame(ui)))
+        texts(self.ctx.run_ui(input, |ui| self.zveno.frame(ui)))
     }
 
     /// Position d'un texte affiché, attendue quelques images.
@@ -94,9 +94,9 @@ fn clic_droit_supprime_la_note_apres_confirmation() {
     let (store, book) = Store::open(&dir).unwrap();
     let mut w = Window {
         ctx: egui::Context::default(),
-        carnet: Carnet::new(store, book, || {}),
+        zveno: Zveno::new(store, book, || {}),
     };
-    let title = w.carnet.entries()[0].title.clone();
+    let title = w.zveno.entries()[0].title.clone();
     let row = w.find(&title);
     w.click(row, egui::PointerButton::Secondary);
     let item = w.find("Supprimer la note…");
@@ -105,13 +105,13 @@ fn clic_droit_supprime_la_note_apres_confirmation() {
     w.click(confirm, egui::PointerButton::Primary);
     for _ in 0..100 {
         w.frame(vec![]);
-        if w.carnet.entries().is_empty() {
+        if w.zveno.entries().is_empty() {
             break;
         }
         std::thread::sleep(Duration::from_millis(20));
     }
-    assert!(w.carnet.entries().is_empty(), "note toujours listée");
-    let (_, book) = w.carnet.shutdown().unwrap();
+    assert!(w.zveno.entries().is_empty(), "note toujours listée");
+    let (_, book) = w.zveno.shutdown().unwrap();
     assert_eq!(book.notes().count(), 0);
     let (store, book) = Store::open(&dir).unwrap();
     assert_eq!(book.notes().count(), 0);

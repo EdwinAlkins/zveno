@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use carnet_core::t;
+use zveno_core::t;
 
 use dbus::arg::{PropMap, prop_cast};
 use dbus::blocking::{Connection, stdintf::org_freedesktop_dbus::Properties};

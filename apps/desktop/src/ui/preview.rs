@@ -3,8 +3,8 @@
 //! Le texte est découpé en lignes typées. Images et liens deviennent du texte : rien n'est
 //! chargé, aucun chargeur d'image n'est installé dans egui (N03).
 
-use carnet_core::actions::Action;
-use carnet_core::tf;
+use zveno_core::actions::Action;
+use zveno_core::tf;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Line {
     Heading { level: u8, text: String },

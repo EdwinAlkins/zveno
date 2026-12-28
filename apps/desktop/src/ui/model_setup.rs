@@ -1,11 +1,11 @@
 //! Mise en place des modèles locaux depuis les réglages : moteur trouvé tout seul, modèle
 //! trouvé, choisi ou téléchargé sur un clic (progression, pause, reprise). S05 pour la
 //! synthèse, T02 pour la transcription.
-use carnet_core::{t, tf};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::Receiver;
+use zveno_core::{t, tf};
 
-use super::{Carnet, theme};
+use super::{Zveno, theme};
 use crate::inference::model::{self, Download, ModelSpec, Phase, SYNTHESIS, TRANSCRIPTION};
 use crate::inference::{LocalConfig, LocalTransport};
 use eframe::egui::{self, RichText};
@@ -211,7 +211,7 @@ fn poll(state: &mut State) -> Vec<Event> {
     out
 }
 
-/// Choix d'accélération enregistré : il l'emporte sur `CARNET_VULKAN`.
+/// Choix d'accélération enregistré : il l'emporte sur `ZVENO_VULKAN`.
 pub(super) fn with_acceleration(mut config: LocalConfig, pref: Option<&str>) -> LocalConfig {
     match pref {
         Some("gpu") => config.gpu = config.gpu_program.is_some() || config.gpu,
@@ -221,7 +221,7 @@ pub(super) fn with_acceleration(mut config: LocalConfig, pref: Option<&str>) -> 
     config
 }
 
-impl Carnet {
+impl Zveno {
     /// Dossier de données connu : cherche le moteur et le modèle de synthèse locale.
     pub fn attach_data_dir(&mut self, dir: PathBuf) {
         self.data_dir = Some(dir);
@@ -365,8 +365,8 @@ impl Carnet {
             theme::muted(
                 ui,
                 t!(
-                    "Moteur de transcription absent de cette installation. Réinstallez Zveno, ou compilez carnet-whisper (README).",
-                    "The transcription engine is missing from this installation. Reinstall Zveno, or build carnet-whisper (README)."
+                    "Moteur de transcription absent de cette installation. Réinstallez Zveno, ou compilez zveno-whisper (README).",
+                    "The transcription engine is missing from this installation. Reinstall Zveno, or build zveno-whisper (README)."
                 ),
                 theme::UI,
             );
@@ -448,8 +448,8 @@ impl Carnet {
             theme::muted(
                 ui,
                 t!(
-                    "Moteur de synthèse absent de cette installation. Réinstallez Zveno, ou compilez carnet-llama (README, « Synthèse locale sur le poste »).",
-                    "The summary engine is missing from this installation. Reinstall Zveno, or build carnet-llama (README)."
+                    "Moteur de synthèse absent de cette installation. Réinstallez Zveno, ou compilez zveno-llama (README, « Synthèse locale sur le poste »).",
+                    "The summary engine is missing from this installation. Reinstall Zveno, or build zveno-llama (README)."
                 ),
                 theme::UI,
             );

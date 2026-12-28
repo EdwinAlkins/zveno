@@ -8,18 +8,18 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use carnet_core::{AuthorId, Draft, NoteId, RevisionNumber, SegmentId, SessionId};
 use common::*;
 use zveno::storage::{
     Ack, Erasure, Fingerprint, Inventory, Request, SCHEMA_VERSION, Saver, SendError, Store,
     StoreError, create_backup, stage_restore,
 };
+use zveno_core::{AuthorId, Draft, NoteId, RevisionNumber, SessionId};
 
 fn scratch(name: &str) -> PathBuf {
     common::scratch("d04", name)
 }
 
-fn text(book: &carnet_core::Notebook, session: &str) -> String {
+fn text(book: &zveno_core::Notebook, session: &str) -> String {
     book.current(&NoteId::new(format!("note-{session}")).unwrap())
         .unwrap()
         .content()
@@ -88,7 +88,7 @@ fn copie_coherente_pendant_l_ecriture() {
         let check = scratch(&format!("pendant-ouverture-{i}"));
         std::fs::create_dir(&check).unwrap();
         std::fs::set_permissions(&check, std::fs::Permissions::from_mode(0o700)).unwrap();
-        std::fs::copy(&dest, check.join("carnet.sqlite3")).unwrap();
+        std::fs::copy(&dest, check.join("zveno.sqlite3")).unwrap();
         let (store, book) = Store::open(&check).unwrap();
         store.integrity_check().unwrap();
         lengths.push(text(&book, "A").len());
@@ -158,7 +158,7 @@ fn un_lecteur_du_wal_interdit_le_remplacement() {
     let staged = stage_restore(&dir, &backup).unwrap();
     store.set_preference("etat", "avant").unwrap();
     let reader = rusqlite::Connection::open_with_flags(
-        dir.join("carnet.sqlite3"),
+        dir.join("zveno.sqlite3"),
         rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
     )
     .unwrap();
@@ -172,7 +172,7 @@ fn un_lecteur_du_wal_interdit_le_remplacement() {
         "checkpoint occupé ignoré"
     );
     assert!(!dir.join(format!("remplacee-{T0}.sqlite3")).exists());
-    assert!(dir.join("carnet.sqlite3-wal").exists());
+    assert!(dir.join("zveno.sqlite3-wal").exists());
     drop(reader);
     let (store, _) = Store::open(&dir).unwrap();
     assert_eq!(store.preference("etat").unwrap().as_deref(), Some("après"));
@@ -183,7 +183,7 @@ fn un_lecteur_du_wal_interdit_le_remplacement() {
 fn ancienne_interruption_ne_cree_pas_un_carnet_vide() {
     let dir = scratch("ancienne-coupure");
     populate(&dir, &["A"]);
-    let path = dir.join("carnet.sqlite3");
+    let path = dir.join("zveno.sqlite3");
     let old = dir.join(format!("remplacee-{T0}.sqlite3"));
     // État laissé par l'ancien protocole entre les deux renommages.
     std::fs::rename(&path, &old).unwrap();
@@ -269,7 +269,7 @@ fn une_copie_corrompue_ne_touche_pas_la_base_active() {
     create_backup(&dir, &good).unwrap();
     let (store, _) = Store::open(&dir).unwrap();
     drop(store);
-    let before = file_bytes(&dir.join("carnet.sqlite3"));
+    let before = file_bytes(&dir.join("zveno.sqlite3"));
 
     let mut cases: Vec<(&str, Vec<u8>)> = Vec::new();
     let mut bytes = file_bytes(&good);
@@ -330,7 +330,7 @@ fn une_copie_corrompue_ne_touche_pas_la_base_active() {
     assert_eq!(text(&book, "A"), "MARQ-REV-A");
     store.integrity_check().unwrap();
     drop(store);
-    assert_eq!(file_bytes(&dir.join("carnet.sqlite3")).len(), before.len());
+    assert_eq!(file_bytes(&dir.join("zveno.sqlite3")).len(), before.len());
 }
 
 #[test]
@@ -373,8 +373,8 @@ fn les_suppressions_posterieures_a_la_copie_sont_rejouees() {
     }
     let b = store.inventory(&SessionId::new("B").unwrap()).unwrap();
     assert_eq!((b.notes, b.segments), (1, 0));
-    assert!(!contains(&dir.join("carnet.sqlite3"), "MARQ-NOTE-A"));
-    assert!(!contains(&dir.join("carnet.sqlite3"), "MARQ-SEG-B"));
+    assert!(!contains(&dir.join("zveno.sqlite3"), "MARQ-NOTE-A"));
+    assert!(!contains(&dir.join("zveno.sqlite3"), "MARQ-SEG-B"));
 
     // Limite documentée : la copie elle-même garde les données effacées depuis.
     assert!(contains(&backup, "MARQ-NOTE-A"));
@@ -383,42 +383,34 @@ fn les_suppressions_posterieures_a_la_copie_sont_rejouees() {
 }
 
 #[test]
-fn copie_en_version_1_migree_et_seances_ouvertes_signalees() {
-    let dir = scratch("v1");
+fn seances_ouvertes_signalees_et_copie_trop_ancienne_refusee() {
+    let dir = scratch("ouverte");
     populate(&dir, &["A"]);
-    let v1 = scratch("v1-copies").join("v1.sqlite3");
-    std::fs::create_dir_all(v1.parent().unwrap()).unwrap();
-    let conn = rusqlite::Connection::open(&v1).unwrap();
-    conn.execute_batch(include_str!("../src/storage/migrations/001_notes.sql"))
-        .unwrap();
-    conn.execute_batch(
-        "PRAGMA user_version = 1;
-         INSERT INTO sessions VALUES ('ouverte', 1797529200000, NULL);
-         INSERT INTO notes VALUES ('note-ouverte', 'ouverte', 1797529200000, 60, 'Europe/Paris');
-         INSERT INTO revisions VALUES ('note-ouverte', 1, NULL, 'moi', 'c-o', 'Ancienne', NULL);
-         INSERT INTO blocks VALUES ('note-ouverte', 1, 0, 'b1', 'Écrit en v1', 'shareable');",
-    )
-    .unwrap();
-    drop(conn);
-    let (store, _) = Store::open(&dir).unwrap();
-
-    let staged = stage_restore(&dir, &v1).unwrap();
-    assert_eq!(staged.report().backup_schema, 1);
+    let copy = scratch("ouverte-copies").join("copie.sqlite3");
+    create_backup(&dir, &copy).unwrap();
+    let edit = |sql: &str| {
+        let conn = rusqlite::Connection::open(&copy).unwrap();
+        conn.execute_batch(sql).unwrap();
+        // Copie modifiée exprès : son empreinte ne vaut plus.
+        let _ = std::fs::remove_file(format!("{}.empreinte", copy.display()));
+    };
+    edit("UPDATE sessions SET ended_utc_ms = NULL");
+    let staged = stage_restore(&dir, &copy).unwrap();
+    assert_eq!(staged.report().backup_schema, SCHEMA_VERSION);
     assert_eq!(
         staged.report().unfinished_sessions,
-        vec![SessionId::new("ouverte").unwrap()],
+        vec![sid("A")],
         "séance ouverte signalée, rien n'est relancé"
     );
-    let (store, book, _) = staged.commit(store, T0).unwrap();
-    assert_eq!(store.schema_version().unwrap(), SCHEMA_VERSION);
-    assert_eq!(text(&book, "ouverte"), "Écrit en v1");
-    assert!(
-        store
-            .load_transcript(&SessionId::new("ouverte").unwrap())
-            .unwrap()
-            .current(&SegmentId::new("S1").unwrap())
-            .is_none()
-    );
+    staged.abandon();
+
+    edit("PRAGMA user_version = 17");
+    assert!(matches!(
+        stage_restore(&dir, &copy),
+        Err(StoreError::OlderSchema(17))
+    ));
+    let (_, book) = Store::open(&dir).unwrap();
+    assert!(book.current(&NoteId::new("note-A").unwrap()).is_ok());
 }
 
 #[test]
@@ -463,7 +455,7 @@ fn passage_corrige_puis_retire_meme_sur_une_ancienne_copie() {
         Err(StoreError::StalePassage)
     ));
     store.record_segment(&session, &s).unwrap();
-    s.stability = carnet_core::Stability::Hypothesis;
+    s.stability = zveno_core::Stability::Hypothesis;
     s.revision = RevisionNumber::new(3).unwrap();
     assert!(matches!(
         store.record_segment(&session, &s),

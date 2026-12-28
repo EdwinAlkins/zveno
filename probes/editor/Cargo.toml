@@ -10,5 +10,5 @@ edition = "2024"
 publish = false
 
 [dependencies]
-carnet-core = { path = "../../crates/carnet-core" }
+zveno-core = { path = "../../crates/zveno-core" }
 eframe = { version = "=0.38.1", default-features = false, features = ["default_fonts", "clipboard", "glow", "wayland", "x11"] }

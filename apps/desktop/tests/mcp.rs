@@ -5,7 +5,6 @@ use std::io::{BufRead, BufReader, Cursor, Write};
 use std::path::Path;
 use std::process::{Command as Process, Stdio};
 
-use carnet_core::{RevisionNumber, Segment, SegmentId, Stability, Track};
 use eframe::egui;
 use serde_json::{Value, json};
 use zveno::mcp::{
@@ -14,7 +13,8 @@ use zveno::mcp::{
     serve,
 };
 use zveno::storage::{ChangePassage, Erasure, Store, create_backup, stage_restore};
-use zveno::ui::{Carnet, settings::SettingsTab};
+use zveno::ui::{Zveno, settings::SettingsTab};
+use zveno_core::{RevisionNumber, Segment, SegmentId, Stability, Track};
 
 use common::{T0, populate, raw_contains, scratch, sid};
 
@@ -357,26 +357,26 @@ fn interrupteur_et_guide_dans_les_reglages() {
     let dir = scratch("l10", "reglages");
     let (store, book) = Store::open(&dir).unwrap();
     let ctx = egui::Context::default();
-    let mut carnet = Carnet::new(store, book, || {});
-    carnet.data_dir = Some(dir.clone());
-    carnet.settings();
-    carnet.set_settings_tab(SettingsTab::Assistant);
-    let draw = |carnet: &mut Carnet| -> String {
+    let mut zveno = Zveno::new(store, book, || {});
+    zveno.data_dir = Some(dir.clone());
+    zveno.settings();
+    zveno.set_settings_tab(SettingsTab::Assistant);
+    let draw = |zveno: &mut Zveno| -> String {
         let mut all = Vec::new();
         for _ in 0..4 {
             let input = common::window::screen(1200., 2400., vec![]);
-            all = common::window::texts(ctx.run_ui(input, |ui| carnet.frame(ui)));
+            all = common::window::texts(ctx.run_ui(input, |ui| zveno.frame(ui)));
         }
         all.into_iter().map(|(t, _)| t + "\n").collect()
     };
-    let text = draw(&mut carnet);
+    let text = draw(&mut zveno);
     assert!(
         text.contains("Activer le MCP (notes et verbatim)"),
         "{text}"
     );
     assert!(!text.contains("Installer dans un agent"));
-    carnet.set_mcp(true);
-    assert!(draw(&mut carnet).contains("Installer dans un agent…"));
+    zveno.set_mcp(true);
+    assert!(draw(&mut zveno).contains("Installer dans un agent…"));
     // Chaque onglet montre sa commande, avec le dossier de ce carnet, et ses étapes.
     let launch = Launch::current(Some(&dir));
     for (agent, step) in [
@@ -385,12 +385,12 @@ fn interrupteur_et_guide_dans_les_reglages() {
         (Agent::Codex, "nouvelle session Codex"),
         (Agent::Hermes, "quatre outils"),
     ] {
-        carnet.open_mcp_guide(agent);
-        let text = draw(&mut carnet);
+        zveno.open_mcp_guide(agent);
+        let text = draw(&mut zveno);
         let command = launch.text(agent);
         assert!(command.contains("--dossier"), "{command}");
         assert!(text.contains(&command) && text.contains(step), "{text}");
     }
-    let (store, _) = carnet.shutdown().unwrap();
+    let (store, _) = zveno.shutdown().unwrap();
     assert_eq!(store.preference(KEY).unwrap().as_deref(), Some("oui"));
 }

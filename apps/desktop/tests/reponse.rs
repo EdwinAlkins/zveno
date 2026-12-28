@@ -58,8 +58,8 @@ fn une_reponse_trop_grosse_est_refusee_avant_decodage() {
 
 #[test]
 fn chaine_complete_decodage_puis_validation_par_le_coeur() {
-    use carnet_core::synthesis::{Selection, validate};
-    use carnet_core::{
+    use zveno_core::synthesis::{Selection, validate};
+    use zveno_core::{
         Notebook, Resolver, RevisionNumber, Segment, SegmentId, SessionId, SourceRef, Stability,
         Track, Transcript,
     };

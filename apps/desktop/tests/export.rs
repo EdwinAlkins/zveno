@@ -4,12 +4,12 @@ mod common;
 
 use std::os::unix::fs::PermissionsExt;
 
-use carnet_core::export::{Choice, document};
-use carnet_core::{
+use zveno::export::{ExportError, write, write_with};
+use zveno_core::export::{Choice, document};
+use zveno_core::{
     AuthorId, Block, BlockId, Command, CommandId, Content, NoteDate, NoteId, Notebook, ProjectId,
     SessionId, Visibility,
 };
-use zveno::export::{ExportError, write, write_with};
 
 fn manual_note(title: &str, private: bool) -> (Notebook, NoteId) {
     let mut book = Notebook::default();

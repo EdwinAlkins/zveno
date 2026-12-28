@@ -8,8 +8,8 @@
 //!   "responsable": null, "echeance": null}]}
 //! ```
 
-use carnet_core::synthesis::{RawEvidence, RawItem};
 use serde::Deserialize;
+use zveno_core::synthesis::{RawEvidence, RawItem};
 
 /// Taille maximale lue avant tout décodage.
 pub const MAX_RESPONSE_BYTES: usize = 64 * 1024;

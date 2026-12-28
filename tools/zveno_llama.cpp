@@ -1,4 +1,4 @@
-// S05 · Moteur local de synthèse, programme séparé du carnet comme carnet-whisper.
+// S05 · Moteur local de synthèse, programme séparé du carnet comme zveno-whisper.
 // Lié aux bibliothèques statiques de llama.cpp. Aucun réseau, aucun fichier écrit.
 // Entrée par requête : nombre d'octets, LF, puis le verbatim numéroté en UTF-8.
 // Sortie par ligne : µs murales, µs CPU cumulées, pic RSS en Kio, tabulation, JSON.
@@ -143,7 +143,7 @@ int main(int argc, char **argv) {
         else argc = 0;
     }
     if (argc < 2) {
-        std::cerr << "Usage : carnet_llama modele.gguf [--gpu]\n";
+        std::cerr << "Usage : zveno_llama modele.gguf [--gpu]\n";
         return 2;
     }
     auto start = Clock::now();

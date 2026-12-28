@@ -1,15 +1,15 @@
 //! Préparation sans flux. Seul le bouton de confirmation peut ouvrir les deux lecteurs.
 
-use carnet_core::lang::{self, Lang};
-use carnet_core::report::timestamp;
-use carnet_core::{t, tf};
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::time::{Duration, Instant};
+use zveno_core::lang::{self, Lang};
+use zveno_core::report::timestamp;
+use zveno_core::{t, tf};
 
-use carnet_core::capture::Phase;
 use eframe::egui;
+use zveno_core::capture::Phase;
 
-use super::{Carnet, Request, theme};
+use super::{Request, Zveno, theme};
 use crate::capture::{
     Selection, Status, Totals, pcm,
     sources::{self, Inventory, InventoryError, Kind, Source, Warning},
@@ -285,12 +285,12 @@ fn device(source: &Source) -> &str {
     name.strip_prefix("Monitor of ").unwrap_or(name)
 }
 
-impl Carnet {
+impl Zveno {
     pub(super) fn transcription_settings(&mut self, ui: &mut egui::Ui) {
         let hint = if !self.transcription.gpu_available {
             t!(
-                "Le moteur carnet-whisper-vk manque à côté de carnet-whisper. La transcription reste disponible sur le processeur.",
-                "The carnet-whisper-vk engine is missing next to carnet-whisper. Transcription still works on the processor."
+                "Le moteur zveno-whisper-vk manque à côté de zveno-whisper. La transcription reste disponible sur le processeur.",
+                "The zveno-whisper-vk engine is missing next to zveno-whisper. Transcription still works on the processor."
             )
         } else {
             t!(
@@ -685,7 +685,7 @@ impl Carnet {
     /// ou un changement de note pendant l'attente annule le démarrage.
     pub(super) fn capture_marked(
         &mut self,
-        session: carnet_core::SessionId,
+        session: zveno_core::SessionId,
         result: Result<u64, String>,
     ) {
         let Some(start) = self.starting.take() else {
@@ -789,7 +789,7 @@ impl Carnet {
     /// La réunion n'est terminée, et son compte rendu lancé, qu'une fois la fin écrite.
     pub(super) fn capture_finished(
         &mut self,
-        session: &carnet_core::SessionId,
+        session: &zveno_core::SessionId,
         result: Result<(), String>,
         now: Instant,
     ) {
@@ -818,7 +818,7 @@ impl Carnet {
     }
 
     /// Une capture écrit encore dans cette séance.
-    pub(super) fn capturing_into(&self, session: &carnet_core::SessionId) -> bool {
+    pub(super) fn capturing_into(&self, session: &zveno_core::SessionId) -> bool {
         self.capture_session.as_ref() == Some(session)
     }
 
@@ -833,7 +833,7 @@ impl Carnet {
 
 /// C19 · Fin de capture en attente de confirmation par la base.
 pub(super) struct Ending {
-    session: carnet_core::SessionId,
+    session: zveno_core::SessionId,
     ended_utc_ms: i64,
     incomplete: bool,
     generate: bool,
@@ -1052,7 +1052,7 @@ pub(super) fn indicators(ui: &mut egui::Ui, status: &Status, recorder: &crate::c
     }
 }
 
-impl Carnet {
+impl Zveno {
     pub(super) fn recovery_banner(&self, ui: &mut egui::Ui) {
         let Some(info) = self.current_session().and_then(|s| self.recovered.get(s)) else {
             return;
@@ -1105,18 +1105,18 @@ mod tests {
         let dir = crate::testing::temp_dir("vulkan");
         let (mut store, book) = Store::open(&dir).unwrap();
         store.set_preference("acceleration", "cpu").unwrap();
-        let mut carnet = Carnet::new(store, book, || {});
-        carnet.set_settings_tab(SettingsTab::Audio);
+        let mut zveno = Zveno::new(store, book, || {});
+        zveno.set_settings_tab(SettingsTab::Audio);
         let ctx = egui::Context::default();
         theme::install(&ctx, Some(egui::Theme::Light));
-        let frame = |carnet: &mut Carnet, events| {
+        let frame = |zveno: &mut Zveno, events| {
             let out = ctx.run_ui(
                 egui::RawInput {
                     events,
                     ..Default::default()
                 },
                 |ui| {
-                    carnet.settings_page(ui, true);
+                    zveno.settings_page(ui, true);
                 },
             );
             let pos = out.shapes.iter().find_map(|s| match &s.shape {
@@ -1128,8 +1128,8 @@ mod tests {
             out.drop_without_applying_deltas();
             pos.expect("case Vulkan dans Audio, même sans modèle")
         };
-        carnet.transcription = Transcription::new(None, None, None);
-        frame(&mut carnet, vec![]);
+        zveno.transcription = Transcription::new(None, None, None);
+        frame(&mut zveno, vec![]);
         let config = Config {
             program: dir.join("whisper"),
             model: dir.join("modele"),
@@ -1137,11 +1137,11 @@ mod tests {
             english: false,
         };
         std::fs::write(dir.join("whisper-vk"), []).unwrap();
-        carnet.transcription = Transcription::new(Some(config.clone()), None, None);
-        let pos = frame(&mut carnet, vec![]);
+        zveno.transcription = Transcription::new(Some(config.clone()), None, None);
+        let pos = frame(&mut zveno, vec![]);
         for pressed in [true, false] {
             frame(
-                &mut carnet,
+                &mut zveno,
                 vec![
                     egui::Event::PointerMoved(pos),
                     egui::Event::PointerButton {
@@ -1153,9 +1153,9 @@ mod tests {
                 ],
             );
         }
-        assert!(carnet.transcription.setup().config.unwrap().gpu);
-        assert_eq!(carnet.recorder.status().phase, Phase::Idle);
-        drop(carnet.shutdown());
+        assert!(zveno.transcription.setup().config.unwrap().gpu);
+        assert_eq!(zveno.recorder.status().phase, Phase::Idle);
+        drop(zveno.shutdown());
         let (store, _) = Store::open(&dir).unwrap();
         assert_eq!(
             store.preference("acceleration").unwrap().as_deref(),

@@ -3,8 +3,8 @@
 //! Toute écriture passe par le thread de sauvegarde. L'affichage ne touche jamais la base et
 //! ne bloque pas : les demandes sont non bloquantes et les accusés lus à chaque image.
 
-use carnet_core::lang::{self, Lang};
-use carnet_core::t;
+use zveno_core::lang::{self, Lang};
+use zveno_core::t;
 mod acceleration;
 mod acks;
 pub mod actions;
@@ -49,12 +49,12 @@ use std::collections::BTreeMap;
 use std::sync::mpsc::TryRecvError;
 use std::time::{Duration, Instant};
 
-use carnet_core::templates::Template;
-use carnet_core::{
+use eframe::egui;
+use zveno_core::templates::Template;
+use zveno_core::{
     AuthorId, Block, BlockId, Command, CommandId, Content, Draft, EditSeq, NoteId, Notebook,
     ProjectId, RevisionNumber, SaveStatus, SessionId, Visibility,
 };
-use eframe::egui;
 
 use crate::storage::{Ack, Acks, Erasure, Request, Saver, SendError, Store};
 use crate::system::now_ms;
@@ -68,7 +68,7 @@ pub const BODY: &str = "corps";
 pub const AUTHOR: &str = "moi";
 
 fn editor_id() -> egui::Id {
-    egui::Id::unique("carnet-editeur")
+    egui::Id::unique("zveno-editeur")
 }
 
 fn project_of(project: &Option<ProjectId>) -> String {
@@ -205,7 +205,7 @@ impl Editor {
     }
 }
 
-pub struct Carnet {
+pub struct Zveno {
     saver: Option<Saver>,
     acks: Acks,
     entries: Vec<Entry>,
@@ -245,17 +245,17 @@ pub struct Carnet {
     command_bar: palette::CommandBar,
     /// L04 · Gabarit par défaut et gabarits retenus par réunion.
     templates: reading::TemplatePrefs,
-    /// S05 · Moteur de synthèse local, si `CARNET_LLAMA` et `CARNET_LLAMA_MODELE` sont définis.
+    /// S05 · Moteur de synthèse local, si `ZVENO_LLAMA` et `ZVENO_LLAMA_MODELE` sont définis.
     local: Option<std::sync::Arc<crate::inference::LocalTransport>>,
     /// B02 · Agenda lu en arrière-plan, et lien en cours de saisie dans les réglages.
     agenda: Option<crate::agenda::Watcher>,
     agenda_link: String,
     /// Séance qui reçoit la capture en cours : terminée quand tout est transcrit et écrit.
-    capture_session: Option<carnet_core::SessionId>,
+    capture_session: Option<zveno_core::SessionId>,
     /// C19 · Fin de capture demandée, pas encore confirmée par la base.
     ending: Option<recording::Ending>,
     starting: Option<recording::Starting>,
-    recovered: BTreeMap<carnet_core::SessionId, crate::storage::Recovery>,
+    recovered: BTreeMap<zveno_core::SessionId, crate::storage::Recovery>,
     /// Compte rendu de fin de réunion, et contexte pour réveiller l'affichage.
     report: report::State,
     /// B06 · Notes reliées aux réunions, suppression en attente de confirmation.
@@ -314,7 +314,7 @@ pub struct Carnet {
     quitting: bool,
 }
 
-impl Carnet {
+impl Zveno {
     /// `notify` réveille l'affichage après une ou plusieurs écritures, par exemple `ctx.request_repaint`.
     /// La dernière note modifiée est rouverte.
     pub fn new(store: Store, book: Notebook, notify: impl Fn() + Send + 'static) -> Self {
@@ -351,7 +351,7 @@ impl Carnet {
         // Préférences du poste, lues avant que la base ne parte au fil de sauvegarde. Une
         // préférence illisible vaut absente.
         let pref = |key: &str| store.preference(key).ok().flatten();
-        // Choix d'accélération enregistré : il l'emporte sur CARNET_VULKAN.
+        // Choix d'accélération enregistré : il l'emporte sur ZVENO_VULKAN.
         let acceleration = pref(acceleration::KEY);
         // Chemin vide : choix effacé.
         let local_choice = pref(crate::inference::model::CHOSEN_KEY)
@@ -396,7 +396,7 @@ impl Carnet {
         let (mut saver, acks) = Saver::spawn(store, book, notify);
         let recorder = crate::capture::Recorder::default();
         saver.relay_voice(recorder.finals());
-        let mut carnet = Self {
+        let mut zveno = Self {
             saver: Some(saver),
             acks,
             entries,
@@ -475,22 +475,22 @@ impl Carnet {
             quitting: false,
         };
         match recovered {
-            Ok(rows) => carnet.recovered = rows,
-            Err(e) => carnet.errors.push(e.to_string()),
+            Ok(rows) => zveno.recovered = rows,
+            Err(e) => zveno.errors.push(e.to_string()),
         }
         match reports {
             Ok(rows) => {
                 for (note, state) in rows {
-                    carnet.report_received(note, Ok(state));
+                    zveno.report_received(note, Ok(state));
                 }
             }
-            Err(e) => carnet.errors.push(e.to_string()),
+            Err(e) => zveno.errors.push(e.to_string()),
         }
         if let Some(last) = last {
-            carnet.open(&last);
-            carnet.focus = false;
+            zveno.open(&last);
+            zveno.focus = false;
         }
-        carnet
+        zveno
     }
 
     pub fn title(&self) -> Option<&str> {
@@ -709,7 +709,7 @@ impl Carnet {
         self.agenda_events(ctx);
         // Après l'arrêt, continuer tant que des passages restent à transcrire ou à écrire :
         // la fenêtre masquée ne demande plus d'images d'elle-même.
-        let capturing = self.recorder.status().phase != carnet_core::capture::Phase::Idle;
+        let capturing = self.recorder.status().phase != zveno_core::capture::Phase::Idle;
         if capturing
             || self.recorder.draining()
             || self.ending.is_some()

@@ -3,13 +3,13 @@
 //! Activé seulement par `--essai-a05` sur un dossier jetable : le carnet ouvre une note
 //! « Essai A05 », prend le micro et le moniteur par défaut, transcrit les deux pistes, puis
 //! s'arrête quand le fichier `arreter` apparaît dans le dossier. Le bilan par piste est écrit
-//! dans `bilan-carnet.json` du même dossier. Aucun audio n'est écrit.
+//! dans `bilan-zveno.json` du même dossier. Aucun audio n'est écrit.
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use super::Carnet;
-use carnet_core::capture::Phase;
+use super::Zveno;
 use eframe::egui;
+use zveno_core::capture::Phase;
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 enum Step {
@@ -43,7 +43,7 @@ impl Trial {
     }
 }
 
-impl Carnet {
+impl Zveno {
     /// Avance l'essai d'un pas ; renvoie vrai quand le bilan est écrit.
     pub fn drive_trial(&mut self, trial: &mut Trial, ctx: &egui::Context) -> bool {
         ctx.request_repaint_after(Duration::from_millis(200));
@@ -67,7 +67,7 @@ impl Carnet {
                 if let Some(selection) = self.setup.selection() {
                     if self.setup.config.is_none() {
                         eprintln!(
-                            "A05 · modèle de transcription absent (CARNET_WHISPER, CARNET_MODELE)"
+                            "A05 · modèle de transcription absent (ZVENO_WHISPER, ZVENO_MODELE)"
                         );
                         std::process::exit(3);
                     }
@@ -98,7 +98,7 @@ impl Carnet {
                     && self.capture_session.is_none()
                 {
                     let report = report(&status);
-                    let _ = std::fs::write(trial.dir.join("bilan-carnet.json"), &report);
+                    let _ = std::fs::write(trial.dir.join("bilan-zveno.json"), &report);
                     println!("{report}");
                     trial.step = Step::Done;
                     return true;

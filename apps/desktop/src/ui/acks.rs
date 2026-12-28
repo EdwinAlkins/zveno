@@ -1,9 +1,9 @@
 //! Aiguillage des accusés du thread de sauvegarde vers chaque partie de l'interface.
-//! Lus à chaque image sans attendre (`Carnet::tick`).
+//! Lus à chaque image sans attendre (`Zveno::tick`).
 use super::*;
-use carnet_core::{t, tf};
+use zveno_core::{t, tf};
 
-impl Carnet {
+impl Zveno {
     pub(super) fn on_ack(&mut self, ack: Ack, now: Instant) {
         match ack {
             Ack::JobChanged { session, result } => {

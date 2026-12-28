@@ -1,5 +1,5 @@
-use carnet_application::*;
-use carnet_core::{
+use zveno_application::*;
+use zveno_core::{
     AuthorId, Block, BlockId, Command, CommandId, Content, NoteDate, NoteId, Notebook, Pending,
     RevisionNumber, Segment, SegmentId, SessionId, Stability, Track, Visibility,
 };
@@ -190,11 +190,11 @@ fn notes_personnelles_rapprochees_sans_devenir_des_propos() {
     assert!(calls.iter().any(|n| n == &["Relancer Thomas"]));
     assert!(calls.last().unwrap().is_empty());
     assert!(calls.iter().flatten().all(|n| n != "Appeler Zoé"));
-    let plain = carnet_core::report::compose(&result.summary, result.points.clone(), false, 0);
+    let plain = zveno_core::report::compose(&result.summary, result.points.clone(), false, 0);
     assert!(plain.text.contains(
         "### Vos notes dans la réunion\n\n- « Budget à vérifier »\n\n- « Relancer Thomas »\n\n"
     ));
-    let doc = carnet_core::report::compose(&result.summary, result.points, true, 0);
+    let doc = zveno_core::report::compose(&result.summary, result.points, true, 0);
     assert_eq!(plain.links.len(), doc.links.len());
     assert!(doc.text.contains(
         "### Vos notes dans la réunion\n\n- « Budget à vérifier »\n  Verbatim · 00:05\n\n- « Relancer Thomas »\n  Verbatim · 01:30"

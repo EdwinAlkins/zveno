@@ -7,12 +7,12 @@ pub mod window;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use carnet_core::{
+use zveno::storage::{Ack, Acks, Erasure, Inventory, Request, Saver, Store};
+use zveno_core::{
     AuthorId, Block, BlockId, Command, CommandId, Content, Decision, Evidence, Kind, NoteDate,
     NoteId, Proposal, ProposalId, RevisionNumber, Segment, SegmentId, SessionId, SourceRef,
     Stability, Track, Visibility,
 };
-use zveno::storage::{Ack, Acks, Erasure, Inventory, Request, Saver, Store};
 
 pub const T0: i64 = 1_797_529_200_000;
 pub const DAY: i64 = 86_400_000;
@@ -166,7 +166,7 @@ pub fn populate(dir: &Path, sessions: &[&str]) {
 
 /// Octets des fichiers de la base, y compris le journal WAL s'il existe.
 pub fn raw_contains(dir: &Path, marker: &str) -> bool {
-    ["carnet.sqlite3", "carnet.sqlite3-wal"].iter().any(|name| {
+    ["zveno.sqlite3", "zveno.sqlite3-wal"].iter().any(|name| {
         std::fs::read(dir.join(name))
             .map(|bytes| bytes.windows(marker.len()).any(|w| w == marker.as_bytes()))
             .unwrap_or(false)

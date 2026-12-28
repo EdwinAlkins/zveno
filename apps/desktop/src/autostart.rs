@@ -64,7 +64,7 @@ mod tests {
 
     #[test]
     fn ecrit_puis_retire_le_lanceur() {
-        let dir = std::env::temp_dir().join(format!("carnet-autostart-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("zveno-autostart-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         assert!(!enabled_in(&dir));
         set_in(&dir, true, "/opt/mon carnet/zveno").unwrap();

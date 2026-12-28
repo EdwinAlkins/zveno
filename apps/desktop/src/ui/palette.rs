@@ -2,12 +2,12 @@
 //! une question à la réunion ouverte ou à toutes les réunions. Elle assemble des briques
 //! existantes : une recherche indépendante de celle de la barre latérale, la question sur la
 //! réunion (L02) et la question sur toutes les réunions (L06). Rien n'est envoyé sans Entrée.
-use carnet_core::NoteId;
-use carnet_core::{t, tf};
 use eframe::egui;
+use zveno_core::NoteId;
+use zveno_core::{t, tf};
 
 use super::search::Search;
-use super::{Carnet, theme};
+use super::{Zveno, theme};
 use crate::storage::Hit;
 
 /// Numéros de génération réservés aux recherches de la barre centrale.
@@ -65,7 +65,7 @@ fn looks_like_question(query: &str) -> bool {
         })
 }
 
-impl Carnet {
+impl Zveno {
     /// Ouvre la barre centrale, vide et prête à la saisie.
     pub fn open_command_bar(&mut self) {
         let bar = &mut self.command_bar;
@@ -204,7 +204,7 @@ impl Carnet {
         bar.selected = bar.selected.min(entries.len().saturating_sub(1));
         let mut chosen = enter.then(|| entries.get(bar.selected).cloned()).flatten();
         let width = ctx.content_rect().width().clamp(340., 640.) - 40.;
-        let id = egui::Id::unique("carnet-barre-centrale");
+        let id = egui::Id::unique("zveno-barre-centrale");
         let modal = egui::Modal::new(id)
             .area(
                 egui::Modal::default_area(id)
@@ -221,7 +221,7 @@ impl Carnet {
                 ui.set_width(width);
                 let field = ui.add(
                     egui::TextEdit::singleline(&mut bar.query)
-                        .id(egui::Id::unique("carnet-barre-centrale-champ"))
+                        .id(egui::Id::unique("zveno-barre-centrale-champ"))
                         .hint_text(t!("Rechercher dans les notes ou poser une question…", "Search notes or ask a question…"))
                         .font(egui::FontId::proportional(20.))
                         .frame(egui::Frame::NONE)

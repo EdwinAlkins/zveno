@@ -1,8 +1,8 @@
 //! Heure locale de la note : décalage et nom du fuseau, pour dater et classer (N04).
-use carnet_core::t;
+use zveno_core::t;
 
-use carnet_core::NoteDate;
-use carnet_core::export::civil;
+use zveno_core::NoteDate;
+use zveno_core::export::civil;
 
 /// Décalage local en minutes à cet instant, selon la base de fuseaux du système.
 pub fn local_offset_minutes(utc_ms: i64) -> i16 {

@@ -197,7 +197,7 @@ fn copie_videe_apres_le_rapport_et_dossier_etranger_preserve() {
     let backup = prepare(&dir);
     let staged = stage_restore(&dir, &backup).unwrap();
     fs::write(staged.workspace.path.join(DATABASE), []).unwrap();
-    let other = dir.join(STAGING).join("edwin-1-2");
+    let other = dir.join(STAGING).join("zveno-1-2");
     private_dir(&other).unwrap();
     fs::write(other.join(DATABASE), "témoin").unwrap();
     let (store, _) = Store::open(&dir).unwrap();

@@ -11,17 +11,17 @@ use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use carnet_core::synthesis::{Selection, validate};
-use carnet_core::{
-    AuthorId, Block, BlockId, Command, CommandId, Content, Decision, EditSeq, NoteDate, NoteId,
-    Resolver, RevisionNumber, Segment, SegmentId, SessionId, SourceRef, Stability, Track, export,
-};
 use serde_json::Value;
 use zveno::inference::{
     GenerationError, LOCAL_DESTINATION, LocalConfig, LocalTransport, Preview, SimulatedTransport,
     Simulation, SynthesisRequest,
 };
 use zveno::storage::{Ack, Acks, Request, Saver, Store};
+use zveno_core::synthesis::{Selection, validate};
+use zveno_core::{
+    AuthorId, Block, BlockId, Command, CommandId, Content, Decision, EditSeq, NoteDate, NoteId,
+    Resolver, RevisionNumber, Segment, SegmentId, SessionId, SourceRef, Stability, Track, export,
+};
 
 const CASE: &str = include_str!("../../../docs/cas/pdf.json");
 
@@ -63,12 +63,12 @@ fn content(input: &Value, shared: &str) -> Content {
             Block {
                 id: BlockId::new(n3["id"].as_str().unwrap()).unwrap(),
                 text: n3["texte"].as_str().unwrap().into(),
-                visibility: carnet_core::Visibility::Private,
+                visibility: zveno_core::Visibility::Private,
             },
             Block {
                 id: BlockId::new(SHARED_BLOCK).unwrap(),
                 text: shared.into(),
-                visibility: carnet_core::Visibility::Shareable,
+                visibility: zveno_core::Visibility::Shareable,
             },
         ],
     }
@@ -377,7 +377,7 @@ fn scenario(
     )
     .unwrap();
     let (saver, acks) = Saver::spawn(store, book, || {});
-    let mut draft = carnet_core::Draft::restored(
+    let mut draft = zveno_core::Draft::restored(
         "Décisions à relire après la réunion.",
         RevisionNumber::FIRST,
     );
@@ -458,7 +458,7 @@ fn main() {
     }
     if std::env::args().nth(1).as_deref() == Some("--relecture-locale") {
         let Some(config) = LocalConfig::from_env() else {
-            println!("Définir CARNET_LLAMA et CARNET_LLAMA_MODELE (chemins absolus).");
+            println!("Définir ZVENO_LLAMA et ZVENO_LLAMA_MODELE (chemins absolus).");
             return;
         };
         scenario(&dir, &mut std::io::stdout(), None, true, Some(config));
@@ -574,8 +574,8 @@ mod tests {
 
 #[test]
 fn f06_trois_generations_avec_saisie_et_preuves_modifiees() {
-    use carnet_core::{Inspection, Proposal, ProposalId, Review};
     use zveno::storage::{ChangePassage, Erasure, ReviewChoice};
+    use zveno_core::{Inspection, Proposal, ProposalId, Review};
     let dir = std::env::temp_dir().join(format!(
         "f06-{}",
         std::time::SystemTime::now()
