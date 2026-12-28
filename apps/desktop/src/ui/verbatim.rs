@@ -579,6 +579,20 @@ mod tests {
             .unwrap();
         let sql = rusqlite::Connection::open(base).unwrap();
         sql.busy_timeout(Duration::from_secs(5)).unwrap();
+        // La réouverture écrit la même colonne : la panne ne doit toucher que la fin.
+        let start = Instant::now();
+        while !sql
+            .prepare("SELECT 1 FROM capture_marks WHERE session=?1")
+            .unwrap()
+            .exists([session.as_str()])
+            .unwrap()
+        {
+            assert!(
+                start.elapsed() < Duration::from_secs(5),
+                "réouverture bloquée"
+            );
+            std::thread::sleep(Duration::from_millis(5));
+        }
         sql.execute_batch(
             "CREATE TRIGGER panne BEFORE UPDATE OF ended_utc_ms ON sessions
              BEGIN SELECT RAISE(FAIL,'panne fictive'); END",
