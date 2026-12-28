@@ -1,4 +1,14 @@
-# Zveno
+<p align="center">
+  <a href="https://edwinalkins.github.io/zveno/"><img src="packaging/deb/zveno.svg" width="96" height="96" alt="Zveno logo"></a>
+</p>
+
+<h1 align="center">Zveno</h1>
+
+<p align="center">
+  <a href="https://edwinalkins.github.io/zveno/"><strong>Website</strong></a> ·
+  <a href="https://github.com/EdwinAlkins/zveno/releases">Download</a> ·
+  <a href="#install">Install</a>
+</p>
 
 A local-first AI meeting notebook for Linux, built with Rust and [egui](https://github.com/emilk/egui). Zveno takes your notes, transcribes the meeting and drafts a summary, all on your computer.
 
