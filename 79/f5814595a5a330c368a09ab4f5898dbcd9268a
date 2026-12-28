@@ -1,0 +1,86 @@
+README.md
+  h_6b94330157977f 12-13,15,26,71-85
+apps/desktop/src/capture/dictation.rs
+  h_6b94330157977f 1-325
+apps/desktop/src/capture/mod.rs
+  h_6b94330157977f 5
+apps/desktop/src/inference/report.rs
+  h_6b94330157977f 18,24,32,107-116,179-191,215,228,266
+apps/desktop/src/lib.rs
+  h_6b94330157977f 12
+apps/desktop/src/main.rs
+  h_6b94330157977f 145-149
+apps/desktop/src/mcp/install.rs
+  h_6b94330157977f 1-136
+apps/desktop/src/mcp/mod.rs
+  h_6b94330157977f 1-303
+apps/desktop/src/mcp/tools.rs
+  h_6b94330157977f 1-370
+apps/desktop/src/storage/jobs.rs
+  h_6b94330157977f 344
+apps/desktop/src/storage/mod.rs
+  h_6b94330157977f 15-17,26,37,94-95,118,187-194,587-591,605-613
+apps/desktop/src/storage/passages.rs
+  h_6b94330157977f 52-85,111
+apps/desktop/src/storage/reader.rs
+  h_6b94330157977f 1-199
+apps/desktop/src/storage/reports.rs
+  h_6b94330157977f 157-168,171,383-390,392-440
+apps/desktop/src/storage/saver.rs
+  h_6b94330157977f 104-105,183,214-217,303,646,658,740-743,773
+apps/desktop/src/storage/search.rs
+  h_6b94330157977f 181-245,256-260
+apps/desktop/src/storage/tokens.rs
+  h_6b94330157977f 143-147
+apps/desktop/src/ui/acks.rs
+  h_6b94330157977f 40,47-52,55
+apps/desktop/src/ui/actions.rs
+  h_6b94330157977f 1-682
+apps/desktop/src/ui/closing.rs
+  h_6b94330157977f 11,55
+apps/desktop/src/ui/dictation.rs
+  h_6b94330157977f 1-367
+apps/desktop/src/ui/editor.rs
+  h_6b94330157977f 102,113-115,174-175,177-178,187,210,212-215,277
+apps/desktop/src/ui/mcp.rs
+  h_6b94330157977f 1-240
+apps/desktop/src/ui/mod.rs
+  h_6b94330157977f 10,22,29,296-298,373,458-460,683,694,713-718,744,751,753,756-761,784-808,811-812,815,819,826-828,843,910-912,983-984,986-987,1002,1057-1058
+apps/desktop/src/ui/preview.rs
+  h_6b94330157977f 6,12,18-31
+apps/desktop/src/ui/settings.rs
+  h_6b94330157977f 154-155
+apps/desktop/src/ui/verbatim.rs
+  h_6b94330157977f 244
+apps/desktop/tests/anglais.rs
+  h_6b94330157977f 14,191-205,223-234
+apps/desktop/tests/compte_rendu.rs
+  h_6b94330157977f 67
+apps/desktop/tests/mcp.rs
+  h_6b94330157977f 1-396
+apps/desktop/tests/rapports.rs
+  h_6b94330157977f 337-339,427-555
+crates/carnet-application/tests/report.rs
+  h_6b94330157977f 193,197
+crates/carnet-core/src/actions.rs
+  h_6b94330157977f 1-752
+crates/carnet-core/src/export.rs
+  h_6b94330157977f 48-61,70-74,79,99,115-123
+crates/carnet-core/src/lib.rs
+  h_6b94330157977f 27
+crates/carnet-core/src/report.rs
+  h_6b94330157977f 60-79
+crates/carnet-core/src/report/claims.rs
+  h_6b94330157977f 3,32,34-35,54,69-73,76-96,99,101-102,210,242-244,302-306,315-316,318-320,413,422-433,435-436,440,442-444,447-451,453-456,458-464,466-467,469-471,477-479,481
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "79f5814595a5a330c368a09ab4f5898dbcd9268a",
+  "prompts": {},
+  "humans": {
+    "h_6b94330157977f": {
+      "author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    }
+  }
+}
