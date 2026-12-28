@@ -8,6 +8,7 @@ impl Carnet {
     pub fn close_requested(&mut self) -> bool {
         self.devices.close();
         self.stop_capture(false);
+        self.stop_dictation();
         if matches!(self.closing, Some(Closing::Failed(_))) {
             return false;
         }
@@ -51,6 +52,7 @@ impl Carnet {
         let mut status = (self.reading.saving
             || self.verbatim.view.saving
             || self.recorder.draining()
+            || self.dictating()
             || self.capture_session.is_some())
         .then_some(Closing::Waiting);
         for editor in self.open.iter().chain(self.others.values()) {

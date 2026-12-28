@@ -142,6 +142,11 @@ impl eframe::App for App {
 fn main() -> eframe::Result {
     let launch = Instant::now();
     lang::set(Lang::system());
+    // L10 · Avant la fenêtre, le verrou et l'instance unique : l'agent lit pendant que le carnet
+    // est ouvert. La sortie standard ne porte alors que le protocole.
+    if std::env::args().nth(1).as_deref() == Some(zveno::mcp::COMMAND) {
+        std::process::exit(zveno::mcp::run(std::env::args().skip(2)));
+    }
     let mut args = std::env::args().skip(1);
     let (mut dir, mut new_note, mut f01, mut trial) = (None, false, false, false);
     let (mut hidden, mut palette, mut calendar) = (false, false, false);

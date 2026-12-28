@@ -151,6 +151,8 @@ impl Carnet {
                 self.live_settings(ui);
                 ui.add_space(gap);
                 self.remote_settings(ui);
+                ui.add_space(gap);
+                self.mcp_settings(ui);
             }
             SettingsTab::Agenda => self.agenda_settings(ui),
             SettingsTab::Privacy => self.consent_settings(ui),

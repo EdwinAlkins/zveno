@@ -99,6 +99,7 @@ impl Carnet {
                     })
                 });
                 self.meeting_chip(ui, &note);
+                self.actions_chip(ui);
             });
             ui.add_space(22.);
             self.set_title(title, now);
@@ -109,7 +110,9 @@ impl Carnet {
                         .and_then(|s| s.cursor.char_range());
                     self.reading_view = Some(kept);
                 }
-                self.preview(ui);
+                if let Some(event) = self.preview(ui) {
+                    self.action_event(event, now);
+                }
                 return;
             }
             // Retour de l'aperçu : l'éditeur reprend le focus et la sélection d'avant.
@@ -168,9 +171,11 @@ impl Carnet {
     }
 
     /// Mode lecture : la note mise en forme à la place de l'éditeur, comme une page.
-    pub(super) fn preview(&self, ui: &mut egui::Ui) {
+    pub(super) fn preview(&mut self, ui: &mut egui::Ui) -> Option<actions::Event> {
+        let actions = self.note_actions();
         let p = theme::palette(ui.ctx());
-        let Some(text) = self.text() else { return };
+        let text = self.text()?;
+        let mut event = None;
         if text.trim().is_empty() {
             ui.label(
                 egui::RichText::new(t!(
@@ -179,7 +184,7 @@ impl Carnet {
                 ))
                 .color(p.muted),
             );
-            return;
+            return None;
         }
         let body = egui::FontId::proportional(theme::BODY);
         let strong = egui::FontId::new(theme::BODY, theme::strong_family());
@@ -202,8 +207,12 @@ impl Carnet {
                 ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
                 ui.spacing_mut().item_spacing.y = 5.0;
                 let mut first = true;
-                for line in preview::lines(text) {
+                for line in preview::with_actions(text, &actions) {
                     match line {
+                        preview::Line::Action(action) => {
+                            event = actions::row(ui, &action, rich(&action.text, p.ink))
+                                .or(event.take());
+                        }
                         preview::Line::Heading { level, text } => {
                             let size = match level {
                                 1 => 26.0,
@@ -265,5 +274,6 @@ impl Carnet {
                 }
                 ui.add_space(24.0);
             });
+        event
     }
 }

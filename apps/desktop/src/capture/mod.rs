@@ -2,6 +2,7 @@
 
 use carnet_core::t;
 pub mod backlog;
+pub(crate) mod dictation;
 pub(crate) mod finals;
 mod graph;
 pub mod journal;

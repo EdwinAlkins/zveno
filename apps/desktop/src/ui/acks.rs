@@ -37,15 +37,22 @@ impl Carnet {
                 remote,
                 ..
             } => self.recent_received(session, result, stop, remote),
+            Ack::ActionSources { note, result } => self.action_sources_received(note, result),
             Ack::Report { note, result } => self.report_received(note, result),
             Ack::InsertedReport { note, result } => self.report_inserted(note, result),
             Ack::CaptureMarked { session, result } => self.capture_marked(session, result),
             Ack::CaptureFinished { session, result } => {
                 self.capture_finished(&session, result, now)
             }
+            Ack::PreferenceSaved { key, result } if key == crate::mcp::KEY => {
+                self.mcp_saved(result.is_ok());
+                if let Err(e) = result {
+                    self.errors.push(e);
+                }
+            }
             Ack::MeetingLinked { result }
             | Ack::SessionMarked { result }
-            | Ack::PreferenceSaved { result } => {
+            | Ack::PreferenceSaved { result, .. } => {
                 if let Err(e) = result {
                     self.errors.push(e);
                 }

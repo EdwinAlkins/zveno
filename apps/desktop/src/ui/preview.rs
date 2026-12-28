@@ -3,14 +3,30 @@
 //! Le texte est découpé en lignes typées. Images et liens deviennent du texte : rien n'est
 //! chargé, aucun chargeur d'image n'est installé dans egui (N03).
 
+use carnet_core::actions::Action;
 use carnet_core::tf;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Line {
     Heading { level: u8, text: String },
     Item(String),
+    Action(Box<Action>),
     Code(String),
     Paragraph(String),
     Blank,
+}
+
+/// Comme [`lines`], avec les actions reconnues à leur place.
+pub fn with_actions(markdown: &str, actions: &[Action]) -> Vec<Line> {
+    let mut out = Vec::new();
+    let mut from = 0;
+    for action in actions {
+        out.extend(lines(&markdown[from..action.range.start]));
+        out.push(Line::Action(Box::new(action.clone())));
+        let rest = &markdown[action.range.end..];
+        from = action.range.end + rest.find('\n').map_or(rest.len(), |at| at + 1);
+    }
+    out.extend(lines(&markdown[from..]));
+    out
 }
 
 /// Découpe la note en lignes d'aperçu. Les blocs de code ``` sont rendus tels quels.

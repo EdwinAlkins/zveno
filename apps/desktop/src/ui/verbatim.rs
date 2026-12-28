@@ -241,7 +241,7 @@ impl Timeline {
 }
 
 /// Temps écoulé depuis le début de la séance : « 18:12 », ou « 1:05:09 » au-delà d'une heure.
-fn time(ms: u64) -> String {
+pub(super) fn time(ms: u64) -> String {
     let s = ms / 1000;
     if s >= 3600 {
         format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)

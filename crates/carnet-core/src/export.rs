@@ -45,8 +45,20 @@ pub fn document(
 
 type KindFilter = fn(&Kind) -> bool;
 
-/// L05 · Brouillon de mail de suivi : seulement les propositions **acceptées**, rangées par
-/// type, sans bloc de la note (privé par défaut) ni référence technique. Rien n'est envoyé.
+fn action_line(action: &crate::actions::Action) -> String {
+    let owner = action.owner.as_ref().map(|f| f.value.clone());
+    let due = action.due.as_ref().map(|f| crate::actions::iso(f.value));
+    let extra: Vec<String> = [owner, due].into_iter().flatten().collect();
+    if extra.is_empty() {
+        format!("- {}", action.text)
+    } else {
+        format!("- {} ({})", action.text, extra.join(", "))
+    }
+}
+
+/// L05 · Brouillon de mail de suivi : seulement les propositions **acceptées** et les actions du
+/// compte rendu **confirmées** (E03), rangées par type. Ni le reste de la note, privé par défaut,
+/// ni une action encore marquée « ? », ni référence technique. Rien n'est envoyé.
 pub fn follow_up(revision: &Revision, date: &NoteDate, proposals: &[Proposal]) -> String {
     let title = revision.content().title.trim();
     let day = date_label(date);
@@ -55,11 +67,16 @@ pub fn follow_up(revision: &Revision, date: &NoteDate, proposals: &[Proposal]) -
         .iter()
         .filter(|p| p.review() == Review::Accepted)
         .collect();
+    let report = crate::report::only_report(&revision.content().text());
+    let confirmed: Vec<_> = crate::actions::parse(&report, 0)
+        .into_iter()
+        .filter(|a| !a.pending())
+        .collect();
     let mut out = tf!(
         "Objet : Suivi · {title} ({day})\n\nBonjour,\n\n",
         "Subject: Follow-up · {title} ({day})\n\nHello,\n\n"
     );
-    if accepted.is_empty() {
+    if accepted.is_empty() && confirmed.is_empty() {
         out.push_str(t!(
             "Merci pour la réunion. Aucune décision ni action n'a été retenue.\n",
             "Thank you for the meeting. No decisions or actions were recorded.\n"
@@ -79,7 +96,7 @@ pub fn follow_up(revision: &Revision, date: &NoteDate, proposals: &[Proposal]) -
             }),
         ];
         for (heading, keep) in sections {
-            let items: Vec<String> = accepted
+            let mut items: Vec<String> = accepted
                 .iter()
                 .filter(|p| keep(p.kind()))
                 .map(|p| match p.kind() {
@@ -95,6 +112,15 @@ pub fn follow_up(revision: &Revision, date: &NoteDate, proposals: &[Proposal]) -
                     _ => format!("- {}", p.text()),
                 })
                 .collect();
+            if heading == "Actions" {
+                for action in &confirmed {
+                    let line = action_line(action);
+                    // La même action a pu être acceptée aussi dans la relecture.
+                    if !accepted.iter().any(|p| p.text() == action.text) && !items.contains(&line) {
+                        items.push(line);
+                    }
+                }
+            }
             if !items.is_empty() {
                 out.push_str(&format!("\n{heading}\n{}\n", items.join("\n")));
             }

@@ -154,9 +154,21 @@ impl Store {
         let engine = local.scoped(progress.stop.clone()).in_background();
         let counter = progress.clone();
         let lang = carnet_core::lang::lang();
+        // Les passages sont placés depuis le début de la séance, reprises comprises.
+        let heard = passages.last().map_or(0, |p| p.start_ms as i64);
+        let started: i64 = self
+            .conn
+            .query_row(
+                "SELECT started_utc_ms FROM sessions WHERE id=?1",
+                [session.as_str()],
+                |r| r.get(0),
+            )
+            .map_err(StoreError::from)?;
+        let offset = i64::from(book.date(note).map_err(corrupt)?.offset_minutes()) * 60_000;
+        let day = (started + heard + offset).div_euclid(86_400_000);
         let stamps = self.preference(report::STAMPS_KEY)?.as_deref() == Some("oui");
         let write = move || {
-            report::write_report(&engine, &notes, &passages, stamps, &|done, total| {
+            report::write_report(&engine, &notes, &passages, stamps, day, &|done, total| {
                 if done == 0 {
                     counter.start(total)
                 } else {
@@ -368,7 +380,64 @@ pub struct ReportProof {
     pub current: bool,
 }
 
+/// E03 · Passages d'où vient une ligne de compte rendu, dans leur version actuelle.
+#[derive(Clone, Debug)]
+pub struct ActionSource {
+    /// Texte de la ligne quand le compte rendu a été écrit.
+    pub label: String,
+    pub passages: Vec<Segment>,
+}
+
 impl Store {
+    /// Sources de tous les comptes rendus de la note. La note a pu changer depuis : les liens
+    /// tiennent à la révision qui les a écrits, pas à la version affichée.
+    pub(super) fn action_sources(&self, note: &NoteId) -> Result<Vec<ActionSource>, StoreError> {
+        let mut stmt = self.conn.prepare(
+            "SELECT b.text,l.first_byte,l.last_byte,s.id,s.revision,s.track,s.start_ms,s.text
+             FROM revisions r
+             JOIN report_links l ON l.published=r.command
+             JOIN blocks b ON b.note=r.note AND b.revision=r.number AND b.id=r.command
+             JOIN segments s ON s.session=l.session AND s.id=l.segment
+              AND s.revision=(SELECT max(revision) FROM segments
+                              WHERE session=l.session AND id=l.segment)
+             WHERE r.note=?1 AND s.stability='final'
+             ORDER BY r.number DESC,l.first_byte,s.start_ms,s.id",
+        )?;
+        let mut rows = stmt.query([note.as_str()])?;
+        let mut sources: Vec<ActionSource> = Vec::new();
+        while let Some(row) = rows.next()? {
+            let offset = |i: usize| -> Result<usize, StoreError> {
+                usize::try_from(row.get::<_, i64>(i)?).map_err(|_| StoreError::StaleReview)
+            };
+            let text = row.get_ref(0)?.as_str().map_err(rusqlite::Error::from)?;
+            let label = text
+                .get(offset(1)?..offset(2)?)
+                .ok_or(StoreError::StaleReview)?;
+            // Avant E03, le lien couvrait aussi la ligne « Responsable ».
+            let label = label.lines().next().unwrap_or_default();
+            let passage = Segment {
+                id: parse(carnet_core::SegmentId::new, row.get(3)?)?,
+                revision: super::derived::revision_number(row.get(4)?)?,
+                track: if row.get::<_, String>(5)? == "micro" {
+                    carnet_core::Track::Microphone
+                } else {
+                    carnet_core::Track::Output
+                },
+                start_ms: row.get::<_, i64>(6)? as u64,
+                stability: carnet_core::Stability::Final,
+                text: row.get(7)?,
+            };
+            match sources.last_mut().filter(|s| s.label == label) {
+                Some(source) => source.passages.push(passage),
+                None => sources.push(ActionSource {
+                    label: label.to_owned(),
+                    passages: vec![passage],
+                }),
+            }
+        }
+        Ok(sources)
+    }
+
     /// La preuve s'ouvre uniquement sur la version citée. Une correction rend
     /// cette référence obsolète, une suppression la retire par clé étrangère.
     pub(super) fn report_lines(

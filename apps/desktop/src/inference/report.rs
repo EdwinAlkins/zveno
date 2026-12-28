@@ -15,11 +15,13 @@ use carnet_core::{
 /// Préférence « oui » : heures des passages cités écrites dans la note. Absente : non.
 pub const STAMPS_KEY: &str = "heures_sources";
 
+/// `day` est le jour de la réunion, pour dater « demain ».
 pub fn write_report(
     assistant: &dyn Assistant,
     notes: &[String],
     passages: &[Segment],
     stamps: bool,
+    day: i64,
     progress: &dyn Fn(usize, usize),
 ) -> Result<Document, TransportError> {
     use carnet_application::DraftError;
@@ -27,7 +29,7 @@ pub fn write_report(
         DraftError::Provider(e) => e,
         DraftError::InvalidPoint => TransportError::InvalidResponse,
     })?;
-    Ok(compose(&report.summary, report.points, stamps))
+    Ok(compose(&report.summary, report.points, stamps, day))
 }
 
 impl Provider for dyn Assistant + '_ {
@@ -102,9 +104,16 @@ mod tests {
             calls: Mutex::new(Vec::new()),
         };
         let seen = Mutex::new(Vec::new());
-        let report = write_report(&fake, &[], &segments(passages), false, &|done, total| {
-            seen.lock().unwrap().push((done, total));
-        })
+        let report = write_report(
+            &fake,
+            &[],
+            &segments(passages),
+            false,
+            20_805,
+            &|done, total| {
+                seen.lock().unwrap().push((done, total));
+            },
+        )
         .unwrap();
         // Trois tranches de 80, 80 et 40, puis la condensation des trois résumés.
         assert_eq!(*fake.calls.lock().unwrap(), [80, 80, 40, 3]);
@@ -167,12 +176,19 @@ fn compte_rendu_reel() {
         })
         .collect();
     let started = std::time::Instant::now();
-    let report = write_report(&engine, &[], &segments(passages), false, &|done, total| {
-        println!(
-            "étape {done}/{total} à {:.0} s",
-            started.elapsed().as_secs_f64()
-        );
-    })
+    let report = write_report(
+        &engine,
+        &[],
+        &segments(passages),
+        false,
+        20_805,
+        &|done, total| {
+            println!(
+                "étape {done}/{total} à {:.0} s",
+                started.elapsed().as_secs_f64()
+            );
+        },
+    )
     .unwrap();
     println!(
         "--- {:.0} s ---\n{}",
@@ -196,7 +212,7 @@ fn decisions_inversees_modele_local() {
         .map(String::from)
         .to_vec(),
     );
-    let report = write_report(&engine, &[], &lines, false, &|_, _| {}).unwrap();
+    let report = write_report(&engine, &[], &lines, false, 20_805, &|_, _| {}).unwrap();
     println!("{}", report.text);
     for source in &lines {
         assert!(
@@ -209,11 +225,7 @@ fn decisions_inversees_modele_local() {
         );
     }
     assert!(report.text.contains("Décisions divergentes"));
-    assert!(
-        report
-            .text
-            .contains("Responsable · Alice · Échéance · vendredi")
-    );
+    assert!(report.text.contains(" · Alice ? · 2026-12-25 ?"));
     for link in &report.links {
         assert!(link.evidence.iter().all(|proof| {
             lines
@@ -251,7 +263,7 @@ fn notes_personnelles_modele_local() {
     .map(String::from);
     for notes in [&notes[..], &[]] {
         let started = std::time::Instant::now();
-        let report = write_report(&engine, notes, &lines, false, &|_, _| {}).unwrap();
+        let report = write_report(&engine, notes, &lines, false, 20_805, &|_, _| {}).unwrap();
         println!(
             "--- {} note(s), {:.0} s\n{}",
             notes.len(),

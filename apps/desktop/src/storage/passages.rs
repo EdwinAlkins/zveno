@@ -49,6 +49,40 @@ pub(super) fn remove(tx: &Transaction, session: &str, id: &str) -> Result<(), St
     search::index_segment(tx, session, id)
 }
 
+/// Dernière version de chaque passage, dans l'ordre de la réunion.
+pub(super) fn timeline(conn: &Connection, session: &SessionId) -> Result<Vec<Passage>, StoreError> {
+    let mut stmt = conn.prepare(
+        "SELECT id,revision,track,start_ms,stability,text,end_ms,corrected FROM segments s
+         WHERE session=?1 AND revision=(SELECT MAX(revision) FROM segments
+             WHERE session=?1 AND id=s.id) ORDER BY start_ms,id",
+    )?;
+    let mut rows = stmt.query([session.as_str()])?;
+    let mut items = Vec::new();
+    while let Some(row) = rows.next()? {
+        items.push(Passage {
+            segment: Segment {
+                id: parse(SegmentId::new, row.get(0)?)?,
+                revision: super::derived::revision_number(row.get(1)?)?,
+                track: if row.get::<_, String>(2)? == "micro" {
+                    Track::Microphone
+                } else {
+                    Track::Output
+                },
+                start_ms: row.get::<_, i64>(3)? as u64,
+                stability: if row.get::<_, String>(4)? == "final" {
+                    Stability::Final
+                } else {
+                    Stability::Hypothesis
+                },
+                text: row.get(5)?,
+            },
+            end_ms: row.get::<_, Option<i64>>(6)?.map(|t| t as u64),
+            corrected: row.get(7)?,
+        });
+    }
+    Ok(items)
+}
+
 impl Store {
     /// L01 · Passages définitifs des `minutes` dernières minutes de la séance, comptées
     /// depuis le dernier passage : `(début en ms depuis le début de la séance, texte)`.
@@ -74,36 +108,7 @@ impl Store {
     }
 
     pub fn timeline(&self, session: &SessionId) -> Result<Vec<Passage>, StoreError> {
-        let mut stmt = self.conn.prepare(
-            "SELECT id,revision,track,start_ms,stability,text,end_ms,corrected FROM segments s
-             WHERE session=?1 AND revision=(SELECT MAX(revision) FROM segments
-                 WHERE session=?1 AND id=s.id) ORDER BY start_ms,id",
-        )?;
-        let mut rows = stmt.query([session.as_str()])?;
-        let mut items = Vec::new();
-        while let Some(row) = rows.next()? {
-            items.push(Passage {
-                segment: Segment {
-                    id: parse(SegmentId::new, row.get(0)?)?,
-                    revision: super::derived::revision_number(row.get(1)?)?,
-                    track: if row.get::<_, String>(2)? == "micro" {
-                        Track::Microphone
-                    } else {
-                        Track::Output
-                    },
-                    start_ms: row.get::<_, i64>(3)? as u64,
-                    stability: if row.get::<_, String>(4)? == "final" {
-                        Stability::Final
-                    } else {
-                        Stability::Hypothesis
-                    },
-                    text: row.get(5)?,
-                },
-                end_ms: row.get::<_, Option<i64>>(6)?.map(|t| t as u64),
-                corrected: row.get(7)?,
-            });
-        }
-        Ok(items)
+        timeline(&self.conn, session)
     }
 
     pub fn change_passage(&mut self, change: &ChangePassage) -> Result<(), StoreError> {

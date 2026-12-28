@@ -178,6 +178,71 @@ pub(super) fn unindex_session(
     Ok(())
 }
 
+/// Exécute une requête FTS5 déjà préparée, ou parcourt par date sans requête. Partagée par le
+/// carnet ouvert et l'accès en lecture seule (L10).
+pub(super) fn find(
+    conn: &Connection,
+    query: Option<&str>,
+    filter: &Filter,
+    limit: usize,
+) -> Result<Vec<Hit>, StoreError> {
+    let (excerpt, condition, order) = match query {
+        Some(_) => (
+            "snippet(search, -1, '[', ']', '…', 12)",
+            "search MATCH ?1",
+            "bm25(search, 10.0, 1.0)",
+        ),
+        None => ("substr(body, 1, 100)", "?1 IS NULL", "utc_ms DESC"),
+    };
+    // Seuls les fragments SQL constants ci-dessus varient. Toutes les saisies sont liées.
+    let mut stmt = conn.prepare_cached(&format!(
+        "SELECT kind, ref, session,
+                CASE WHEN kind = 'segment' THEN coalesce(?2, '') ELSE project END,
+                utc_ms, revision, title, {excerpt},
+                CASE WHEN kind = 'segment' THEN body END,
+                CASE WHEN kind = 'segment' THEN
+                    (SELECT track FROM segments g WHERE g.session = search.session
+                     AND g.id = search.ref ORDER BY g.revision DESC LIMIT 1) END
+         FROM search
+         WHERE {condition}
+           AND (?2 IS NULL OR (kind = 'note' AND project = ?2)
+                OR (kind = 'segment' AND session IN
+                    (SELECT session FROM search WHERE kind = 'note' AND project = ?2)))
+           AND (?3 IS NULL OR utc_ms >= ?3)
+           AND (?4 IS NULL OR utc_ms <= ?4)
+         ORDER BY {order}, session, ref
+         LIMIT ?5",
+    ))?;
+    let rows = stmt.query_map(
+        params![
+            query,
+            filter.project,
+            filter.from_utc_ms,
+            filter.to_utc_ms,
+            limit as i64
+        ],
+        |row| {
+            Ok(Hit {
+                kind: if row.get::<_, String>(0)? == "note" {
+                    HitKind::Note
+                } else {
+                    HitKind::Segment
+                },
+                reference: row.get(1)?,
+                session: row.get(2)?,
+                project: row.get(3)?,
+                utc_ms: row.get(4)?,
+                revision: row.get::<_, i64>(5)? as u64,
+                title: row.get(6)?,
+                snippet: row.get(7)?,
+                segment_text: row.get(8)?,
+                track: row.get(9)?,
+            })
+        },
+    )?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}
+
 impl Store {
     /// Recherche classée par pertinence (titre pondéré), ou par date si seuls les filtres
     /// sont renseignés. Un segment appartient aux projets actuels des notes de sa séance.
@@ -188,64 +253,11 @@ impl Store {
         limit: usize,
     ) -> Result<Vec<Hit>, StoreError> {
         let query = fts_query(input);
-        let (excerpt, condition, order) = match &query {
-            Some(_) => (
-                "snippet(search, -1, '[', ']', '…', 12)",
-                "search MATCH ?1",
-                "bm25(search, 10.0, 1.0)",
-            ),
-            None if input.trim().is_empty() && filter != &Filter::default() => {
-                ("substr(body, 1, 100)", "?1 IS NULL", "utc_ms DESC")
-            }
-            None => return Ok(Vec::new()),
-        };
-        // Seuls les fragments SQL constants ci-dessus varient. Toutes les saisies sont liées.
-        let mut stmt = self.conn.prepare_cached(&format!(
-            "SELECT kind, ref, session,
-                    CASE WHEN kind = 'segment' THEN coalesce(?2, '') ELSE project END,
-                    utc_ms, revision, title, {excerpt},
-                    CASE WHEN kind = 'segment' THEN body END,
-                    CASE WHEN kind = 'segment' THEN
-                        (SELECT track FROM segments g WHERE g.session = search.session
-                         AND g.id = search.ref ORDER BY g.revision DESC LIMIT 1) END
-             FROM search
-             WHERE {condition}
-               AND (?2 IS NULL OR (kind = 'note' AND project = ?2)
-                    OR (kind = 'segment' AND session IN
-                        (SELECT session FROM search WHERE kind = 'note' AND project = ?2)))
-               AND (?3 IS NULL OR utc_ms >= ?3)
-               AND (?4 IS NULL OR utc_ms <= ?4)
-             ORDER BY {order}, session, ref
-             LIMIT ?5",
-        ))?;
-        let rows = stmt.query_map(
-            params![
-                query,
-                filter.project,
-                filter.from_utc_ms,
-                filter.to_utc_ms,
-                limit as i64
-            ],
-            |row| {
-                Ok(Hit {
-                    kind: if row.get::<_, String>(0)? == "note" {
-                        HitKind::Note
-                    } else {
-                        HitKind::Segment
-                    },
-                    reference: row.get(1)?,
-                    session: row.get(2)?,
-                    project: row.get(3)?,
-                    utc_ms: row.get(4)?,
-                    revision: row.get::<_, i64>(5)? as u64,
-                    title: row.get(6)?,
-                    snippet: row.get(7)?,
-                    segment_text: row.get(8)?,
-                    track: row.get(9)?,
-                })
-            },
-        )?;
-        Ok(rows.collect::<Result<_, _>>()?)
+        let browse = input.trim().is_empty() && filter != &Filter::default();
+        if query.is_none() && !browse {
+            return Ok(Vec::new());
+        }
+        find(&self.conn, query.as_deref(), filter, limit)
     }
 
     /// Reconstruit l'index depuis les tables, par exemple après une restauration.

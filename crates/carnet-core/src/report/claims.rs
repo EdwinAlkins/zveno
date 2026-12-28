@@ -1,5 +1,6 @@
 //! Les affirmations restent distinctes par nature et par source. Une divergence
 //! invite à comparer les passages. Elle ne tranche jamais à la place du lecteur.
+use crate::actions::{self, When, dates};
 use crate::{RevisionNumber, Segment, SegmentId, Stability};
 use crate::{t, tf};
 use std::collections::{BTreeMap, BTreeSet};
@@ -28,13 +29,14 @@ pub struct Claim {
     pub nature: Nature,
     pub text: String,
     pub evidence: Vec<Citation>,
+    /// Personne proposée, jamais attribuée sans confirmation.
     pub owner: Option<String>,
-    pub due: Option<String>,
+    /// Jours dits, dans la phrase et dans le passage cité.
+    pub due: BTreeSet<When>,
     pub divergence: bool,
 }
 
 impl Claim {
-    /// Un champ n'est proposé que s'il figure aussi dans le passage cité.
     /// Ne pas déduire une identité d'une piste, d'un prénom isolé ou de « je ».
     pub fn from_sources(
         nature: Nature,
@@ -49,7 +51,7 @@ impl Claim {
         let (owner, due) = if nature == Nature::Action {
             action_fields(&text, &sources)
         } else {
-            (None, None)
+            (None, BTreeSet::new())
         };
         let mut evidence = sources.into_iter().map(|(c, _)| c).collect::<Vec<_>>();
         evidence.dedup();
@@ -64,127 +66,40 @@ impl Claim {
     }
 }
 
-/// Verbe qui confie une tâche. `true` en français, `false` en anglais.
-fn duty(verb: &str) -> Option<bool> {
-    match verb {
-        "doit" | "préparera" | "enverra" | "relancera" => Some(true),
-        "will" | "must" => Some(false),
-        _ => None,
-    }
-}
-
-/// Même jour dit en français ou en anglais.
-fn due_day(word: &str) -> Option<usize> {
-    const DAYS: [(&str, &str); 9] = [
-        ("lundi", "Monday"),
-        ("mardi", "Tuesday"),
-        ("mercredi", "Wednesday"),
-        ("jeudi", "Thursday"),
-        ("vendredi", "Friday"),
-        ("samedi", "Saturday"),
-        ("dimanche", "Sunday"),
-        ("demain", "tomorrow"),
-        ("today", "today"),
-    ];
-    DAYS.iter().position(|(fr, en)| word == *fr || word == *en)
-}
-
-fn action_fields(text: &str, sources: &[(Citation, &str)]) -> (Option<String>, Option<String>) {
-    let words = |s: &str| {
-        s.split(|c: char| !c.is_alphanumeric() && !matches!(c, '-' | '/'))
-            .filter(|s| !s.is_empty())
-            .map(str::to_owned)
-            .collect::<Vec<_>>()
-    };
-    let tokens = words(text);
-    // Une date niée, une alternative ou une attribution incertaine exige une relecture.
+/// La personne vient de la phrase elle-même, une échéance doit aussi figurer dans le passage
+/// cité. Les deux restent des propositions, écrites avec un « ? ».
+fn action_fields(text: &str, sources: &[(Citation, &str)]) -> (Option<String>, BTreeSet<When>) {
+    let owner = actions::owner(text);
+    // Une date niée ou une alternative exige une relecture.
     let uncertain = |s: &str| {
         s.contains('?')
-            || words(s).iter().any(|w| {
-                matches!(
-                    w.to_lowercase().as_str(),
-                    "pas"
-                        | "jamais"
-                        | "sans"
-                        | "peut-être"
-                        | "ou"
-                        | "not"
-                        | "never"
-                        | "or"
-                        | "maybe"
-                        | "perhaps"
-                        | "without"
-                        | "don"
-                        | "doesn"
-                        | "won"
-                )
-            })
+            || s.to_lowercase()
+                .split(|c: char| !c.is_alphanumeric() && c != '-')
+                .any(|w| {
+                    matches!(
+                        w,
+                        "pas"
+                            | "jamais"
+                            | "sans"
+                            | "peut-être"
+                            | "ou"
+                            | "not"
+                            | "never"
+                            | "or"
+                            | "maybe"
+                            | "perhaps"
+                            | "without"
+                            | "don"
+                            | "doesn"
+                            | "won"
+                    )
+                })
     };
     if uncertain(text) || sources.iter().any(|(_, s)| uncertain(s)) {
-        return (None, None);
+        return (owner, BTreeSet::new());
     }
-
-    let originals = sources.iter().map(|(_, s)| words(s)).collect::<Vec<_>>();
-    let mut owners = BTreeSet::new();
-    let mut dates = BTreeSet::new();
-    for pair in tokens.windows(2) {
-        let who = &pair[0];
-        if duty(&pair[1]).is_some()
-            && who.chars().next().is_some_and(char::is_uppercase)
-            && !matches!(
-                who.as_str(),
-                "Il" | "Elle"
-                    | "On"
-                    | "Je"
-                    | "Qui"
-                    | "He"
-                    | "She"
-                    | "I"
-                    | "We"
-                    | "They"
-                    | "You"
-                    | "It"
-                    | "Who"
-                    | "This"
-                    | "That"
-                    | "There"
-            )
-            && originals.iter().any(|s| {
-                s.windows(2).any(|p| {
-                    p[0] == *who
-                        && (p[1] == pair[1]
-                            // Réponse rédigée dans l'autre langue que la réunion.
-                            || duty(&p[1]).is_some_and(|fr| Some(fr) != duty(&pair[1])))
-                })
-            })
-        {
-            owners.insert(who.clone());
-        }
-    }
-    for word in &tokens {
-        let parts: Vec<_> = word.split(['/', '-']).collect();
-        let numeric = parts.len() == 3
-            && parts
-                .iter()
-                .all(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()));
-        let date = due_day(word);
-        if (numeric || date.is_some())
-            && originals
-                .iter()
-                .flatten()
-                .any(|s| s == word || date.is_some() && due_day(s) == date)
-        {
-            dates.insert(word.clone());
-        }
-    }
-    let unique = |set: BTreeSet<String>| {
-        if set.len() == 1 {
-            set.into_iter().next()
-        } else {
-            None
-        }
-    };
-    (unique(owners), unique(dates))
+    let said: BTreeSet<When> = sources.iter().flat_map(|(_, s)| dates(s)).collect();
+    (owner, dates(text).intersection(&said).copied().collect())
 }
 
 /// Indices lexicaux français et anglais. Une inversion sur le même sujet
@@ -292,7 +207,7 @@ pub fn compare_sources(points: &mut Vec<Claim>, sources: &[Segment]) {
                         p.text
                     ),
                     owner: None,
-                    due: None,
+                    due: BTreeSet::new(),
                     divergence: false,
                     evidence: vec![Citation {
                         segment: s.id.clone(),
@@ -324,8 +239,9 @@ pub struct Document {
 }
 
 /// `stamps` écrit l'heure des passages cités sous chaque point. Les liens vers les sources
-/// sont gardés à part dans tous les cas.
-pub fn compose(summary: &str, mut points: Vec<Claim>, stamps: bool) -> Document {
+/// sont gardés à part dans tous les cas. `day` est le jour de la réunion (jours depuis le
+/// 1970-01-01) : « demain » devient une date.
+pub fn compose(summary: &str, mut points: Vec<Claim>, stamps: bool, day: i64) -> Document {
     let mut seen = BTreeSet::new();
     points.retain(|p| {
         !p.evidence.is_empty()
@@ -383,7 +299,11 @@ pub fn compose(summary: &str, mut points: Vec<Claim>, stamps: bool) -> Document 
         {
             point.divergence |= positions.get(&topic) == Some(&(true, true));
         }
-        out.push_str("- ");
+        out.push_str(if point.nature == Nature::Action {
+            "- [ ] "
+        } else {
+            "- "
+        });
         let start = out.len();
         out.push_str(&point.text);
         if point.divergence {
@@ -392,21 +312,13 @@ pub fn compose(summary: &str, mut points: Vec<Claim>, stamps: bool) -> Document 
                 "\n  ⚠ Conflicting decisions, please compare"
             ));
         }
-        if point.nature == Nature::Action {
-            out.push_str(&tf!(
-                "\n  Responsable · {} · Échéance · {} · À confirmer",
-                "\n  Owner · {} · Due · {} · To confirm",
-                point
-                    .owner
-                    .as_deref()
-                    .unwrap_or(t!("non précisé", "not specified")),
-                point
-                    .due
-                    .as_deref()
-                    .unwrap_or(t!("non précisée", "not specified"))
-            ));
-        }
+        // Le lien couvre le texte seul : il reste valable quand les champs sont confirmés.
         let end = out.len();
+        if point.nature == Nature::Action {
+            // Plusieurs jours dits (« demain et après-demain ») : le dernier.
+            let due = point.due.iter().filter_map(|w| w.day(day)).max();
+            out.push_str(&actions::suggested(point.owner.as_deref(), due));
+        }
         if stamps {
             let times = point
                 .evidence
@@ -498,6 +410,7 @@ mod tests {
                 claim(&first, Nature::Decision, &first.text),
             ],
             false,
+            DAY,
         );
         assert_eq!(doc.links.len(), 3);
         assert!(!doc.text.contains("Verbatim"));
@@ -506,65 +419,66 @@ mod tests {
         assert_eq!(doc.links[1].evidence[0].segment, last.id);
     }
 
-    #[test]
-    fn aucune_attribution_sur_voix_ambigue_date_niee_ou_nom_invente() {
-        for source in [
-            "Je vais prévenir les clients.",
-            "Alice doit les prévenir, mais pas vendredi.",
-            "On doit prévenir les clients.",
-        ] {
-            let item = claim(
-                &segment(1, source),
-                Nature::Action,
-                "Alice doit les prévenir vendredi.",
-            );
-            assert_eq!((item.owner, item.due), (None, None));
-        }
+    /// Vendredi 18 décembre 2026.
+    const DAY: i64 = 20_805;
+
+    fn action_line(text: &str, source: &str) -> String {
+        let item = claim(&segment(1, source), Nature::Action, text);
+        let doc = compose("", vec![item], false, DAY);
+        // Le lien garde le texte seul, sans la case ni les propositions.
+        assert_eq!(&doc.text[doc.links[0].range.clone()], text);
+        let line = doc.text.lines().find(|l| l.starts_with("- [ ] ")).unwrap();
+        line.strip_prefix(&format!("- [ ] {text}")).unwrap().into()
     }
 
     #[test]
-    fn responsable_et_echeance_verifies_d_une_langue_a_l_autre() {
-        let cite = || Citation {
-            segment: SegmentId::new("S1").unwrap(),
-            revision: RevisionNumber::FIRST,
-            start_ms: 0,
-        };
-        let fields = |text: &str, source: &str| action_fields(text, &[(cite(), source)]);
-        let found = |who: &str, day: &str| (Some(who.to_owned()), Some(day.to_owned()));
-        assert_eq!(
-            fields(
-                "Alice must tell the clients on Friday.",
-                "Alice doit prévenir les clients vendredi."
+    fn personne_proposee_et_date_seulement_si_elle_est_dite() {
+        // Le nom écrit par le modèle reste une question. Une date niée ou absente disparaît.
+        for source in [
+            "Je vais prévenir les clients.",
+            "Alice doit les prévenir, mais pas vendredi.",
+            "On doit prévenir les clients lundi.",
+        ] {
+            assert_eq!(
+                action_line("Alice doit les prévenir vendredi.", source),
+                " · Alice ?"
+            );
+        }
+        for (text, source, expected) in [
+            (
+                "Valentin Porchet va ajouter des artefacts.",
+                "J'ajoute des artefacts.",
+                " · Valentin Porchet ?",
             ),
-            found("Alice", "Friday")
-        );
-        assert_eq!(
-            fields(
+            (
+                "Déploiement d'un test aujourd'hui.",
+                "On déploie aujourd’hui.",
+                " · Qui ? · 2026-12-18 ?",
+            ),
+            (
+                "Discuter avec Jason demain et après-demain.",
+                "Je vois Jason demain et après-demain.",
+                " · Qui ? · 2026-12-20 ?",
+            ),
+            // Réponse rédigée dans l'autre langue que la réunion.
+            (
+                "Alice must tell the clients on Friday.",
                 "Alice doit prévenir les clients vendredi.",
-                "Alice will tell the clients on Friday."
+                " · Alice ? · 2026-12-25 ?",
             ),
-            found("Alice", "vendredi")
-        );
-        // Un autre jour ou une autre personne n'est pas confirmé par la citation.
-        assert_eq!(
-            fields(
-                "Alice must tell the clients on Friday.",
-                "Marc doit prévenir les clients lundi."
-            ),
-            (None, None)
-        );
-        assert_eq!(
-            fields("Alice must call on Friday.", "Alice won't call on Friday."),
-            (None, None)
-        );
+        ] {
+            assert_eq!(action_line(text, source), expected, "{text}");
+        }
     }
 
     #[test]
     fn compte_rendu_reconnu_apres_un_changement_de_langue() {
         use crate::lang::{Lang, with};
-        let english = with(Lang::En, || compose("Budget approved.", vec![], false).text);
+        let english = with(Lang::En, || {
+            compose("Budget approved.", vec![], false, DAY).text
+        });
         assert!(english.starts_with("## Meeting summary\n\nBudget approved."));
-        let french = compose("Budget validé.", vec![], false).text;
+        let french = compose("Budget validé.", vec![], false, DAY).text;
         for report in [english, french] {
             let note = format!("Avant\n{report}Après\n");
             assert_eq!(super::super::without_report(&note), "Avant\nAprès\n");

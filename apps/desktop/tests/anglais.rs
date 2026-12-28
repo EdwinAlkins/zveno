@@ -11,6 +11,7 @@ use zveno::inference::{
     LOCAL_DESTINATION, LocalConfig, LocalTransport, Source, SynthesisRequest, Transport,
     parse_response,
 };
+use zveno::mcp::install::Agent;
 use zveno::storage::Store;
 use zveno::ui::Carnet;
 use zveno::ui::settings::{self, SettingsTab};
@@ -187,6 +188,21 @@ fn ecrans_en_anglais_et_changement_immediat() {
     w.until("We decided to keep Whisper.");
     w.carnet.show_review();
     w.until("Keep Whisper for transcription.");
+    w.carnet.open(&note);
+    let suggested = carnet_core::actions::suggested(None, Some(20_805));
+    let text = format!(
+        "{}\n\n- [ ] Call Marc{suggested}\n",
+        w.carnet.text().unwrap()
+    );
+    w.carnet.edit(text, std::time::Instant::now());
+    w.carnet.show_preview = true;
+    w.until("Who?");
+    w.carnet.check_actions();
+    w.until("Not an action");
+    w.carnet
+        .answer_action(zveno::ui::actions::Answer::NotAnAction);
+    w.until("Action removed");
+    w.carnet.undo_removal();
     w.carnet.start_export();
     w.until("Export as Markdown");
     w.carnet.export = None;
@@ -202,6 +218,18 @@ fn ecrans_en_anglais_et_changement_immediat() {
         (SettingsTab::Audio, "Local transcription"),
     ] {
         w.carnet.set_settings_tab(tab);
+        w.until(expected);
+    }
+    w.carnet.set_settings_tab(SettingsTab::Assistant);
+    w.carnet.set_mcp(true);
+    w.until("Set up in an agent…");
+    for (agent, expected) in [
+        (Agent::ClaudeCode, "Open Claude Code."),
+        (Agent::ClaudeDesktop, "keep the rest"),
+        (Agent::Codex, "new Codex session"),
+        (Agent::Hermes, "four tools"),
+    ] {
+        w.carnet.open_mcp_guide(agent);
         w.until(expected);
     }
     let left: Vec<_> = w.seen.iter().filter(|t| french(t)).collect();

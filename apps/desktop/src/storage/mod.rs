@@ -12,7 +12,9 @@ mod live;
 mod recovery;
 mod reports;
 pub use recovery::Recovery;
-pub use reports::{InsertedReport, ReportError, ReportLine, ReportProof, ReportState};
+pub use reports::{
+    ActionSource, InsertedReport, ReportError, ReportLine, ReportProof, ReportState,
+};
 pub(crate) mod tokens;
 pub use jobs::{Engine, RemoteSettings, SynthesisPreview};
 pub use live::{LiveStage, LiveState};
@@ -21,6 +23,7 @@ pub use tokens::TokenBalance;
 #[cfg(test)]
 mod batch_tests;
 mod passages;
+mod reader;
 mod reading;
 pub mod relay;
 mod saver;
@@ -31,6 +34,7 @@ mod timeline_tests;
 pub use backup::{Fingerprint, RestoreReport, Staged, create_backup, stage_restore};
 pub use erasure::{Erasure, Inventory};
 pub use passages::{ChangePassage, Passage};
+pub use reader::{Found, Meeting, Reader};
 pub use reading::{Reading, ReviewChoice, ReviewPage};
 pub use saver::{Ack, Acks, QUEUE_CAPACITY, Request, Saver, SendError};
 pub use search::{CorpusPassage, Filter, Hit, HitKind, corpus_query, fts_query};
@@ -87,6 +91,8 @@ pub enum StoreError {
     RestorePending(Box<StoreError>),
     /// Base écrite par une version plus récente de l'application.
     NewerSchema(u32),
+    /// Base à mettre à niveau par le carnet : un accès en lecture seule ne peut pas la migrer.
+    OlderSchema(u32),
     /// Disque ou quota plein : rien n'a été écrit, l'écriture peut être reprise.
     Full,
     /// Séance supprimée, ou verbatim purgé : le résultat tardif est refusé.
@@ -109,6 +115,7 @@ impl StoreError {
             Self::CheckpointBusy => "base_occupee",
             Self::RestorePending(_) => "restauration_a_verifier",
             Self::NewerSchema(_) => "base_plus_recente",
+            Self::OlderSchema(_) => "base_a_mettre_a_niveau",
             Self::Full => "disque_plein",
             Self::Erased => "seance_effacee",
             Self::StalePassage => "passage_perime",
@@ -177,6 +184,14 @@ impl std::fmt::Display for StoreError {
                     )
                 )
             }
+            StoreError::OlderSchema(_) => write!(
+                f,
+                "{}",
+                t!(
+                    "base à mettre à niveau, ouvrez Zveno une fois",
+                    "database needs an upgrade, open Zveno once"
+                )
+            ),
             StoreError::Full => write!(
                 f,
                 "{}",
@@ -569,6 +584,11 @@ pub(crate) fn private_dir(dir: &Path) -> Result<File, StoreError> {
         Err(err) if err.kind() == io::ErrorKind::AlreadyExists => {}
         Err(err) => return Err(err.into()),
     }
+    check_private(dir)
+}
+
+/// Refuse un dossier d'un autre compte ou lisible par d'autres, sans rien créer.
+fn check_private(dir: &Path) -> Result<File, StoreError> {
     let directory = OpenOptions::new()
         .read(true)
         .custom_flags(libc::O_DIRECTORY)
@@ -580,6 +600,15 @@ pub(crate) fn private_dir(dir: &Path) -> Result<File, StoreError> {
         return Err(StoreError::InsecureDirectory(dir.to_path_buf()));
     }
     Ok(directory)
+}
+
+/// Préférence du poste, `None` si jamais réglée.
+fn preference(conn: &Connection, key: &str) -> Result<Option<String>, StoreError> {
+    Ok(conn
+        .query_row("SELECT value FROM preferences WHERE key=?1", [key], |r| {
+            r.get(0)
+        })
+        .optional()?)
 }
 
 fn migrate(conn: &mut Connection) -> Result<(), StoreError> {

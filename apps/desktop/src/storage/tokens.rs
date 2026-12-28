@@ -140,6 +140,11 @@ impl Store {
             self.conn
                 .execute("UPDATE remote_settings SET consent_utc_ms=NULL", [])?;
         }
+        // L10 · De même, une copie ne rouvre pas l'accès des agents fermé depuis.
+        if active.preference(crate::mcp::KEY)?.as_deref() != Some("oui") {
+            self.conn
+                .execute("DELETE FROM preferences WHERE key=?1", [crate::mcp::KEY])?;
+        }
         Ok(())
     }
 

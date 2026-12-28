@@ -9,7 +9,10 @@ A local-first AI meeting notebook for Linux, built with Rust and [egui](https://
 - **Notes first.** A plain Markdown editor that saves by itself and works without audio, AI or a network.
 - **Local transcription** of your microphone and the computer's sound, with [Whisper](https://github.com/ggml-org/whisper.cpp), in English or French.
 - **Draft summaries** after the meeting: key points, decisions, actions and open questions, each linked to its source passage.
+- **Action items** stay suggestions (“Kevin?”) until you confirm the owner and due date. Unconfirmed ones are left out of the follow-up email.
+- **Dictation** into a note with the microphone button or `Ctrl+D`, transcribed on your computer. Not available during a recording.
 - **Questions** about one meeting or all of them, and a quick catch-up if you missed the last few minutes.
+- **AI agents**, optional: let Claude, Codex, Hermes or another MCP client read your notes and transcripts.
 - **Google Calendar**, read-only, through its secret iCal address or an export. Zveno reminds you before a meeting.
 - **Search** across notes and transcripts, and Markdown export.
 - **English and French**, for both the interface and the AI answers.
@@ -20,6 +23,7 @@ A local-first AI meeting notebook for Linux, built with Rust and [egui](https://
 - Audio stays in memory. It is never written to disk.
 - Transcription and summaries run locally by default.
 - An external AI provider (any OpenAI-compatible API) is optional. Nothing is sent until you set it up and tick the consent box. The key is kept in the system keyring.
+- Access for AI agents (MCP) is off by default and read-only. When it is on, an agent can read all your notes and transcripts, and may send what it reads to its provider.
 - Zveno connects to the internet to download models when you ask, to read your calendar if you add its address, and to reach the provider you choose.
 
 Tell participants before you record. Zveno offers a ready-made message, and the law may require their consent.
@@ -63,6 +67,21 @@ Checked in Docker on 22 December 2026, with version 0.1.0:
 ¹ Tested by copying the program files from the `.deb` and installing the libraries by hand.
 
 These tests used a virtual X11 screen, with models running on the processor. They do not cover microphone and system sound, Wayland, notifications, the top bar icon, the keyring or graphics card acceleration.
+
+## Connect an AI agent
+
+1. Turn on **Settings → AI assistant → Enable MCP**.
+2. Click **Set up in an agent…** and follow the steps for Claude Code, Claude Desktop, Codex or Hermes.
+
+With the `.deb` package, the commands are:
+
+```sh
+claude mcp add --scope user zveno -- /usr/bin/zveno mcp        # Claude Code
+codex mcp add zveno -- /usr/bin/zveno mcp                      # Codex
+hermes mcp add zveno --command /usr/bin/zveno --args mcp       # Hermes Agent
+```
+
+Any MCP client that can start a local program works with `/usr/bin/zveno mcp`. Turning the setting off takes effect at once.
 
 ## Choose the language
 

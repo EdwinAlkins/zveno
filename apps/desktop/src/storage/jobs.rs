@@ -341,13 +341,7 @@ impl Store {
 
     /// Préférence locale, `None` si jamais réglée.
     pub fn preference(&self, key: &str) -> Result<Option<String>, StoreError> {
-        use rusqlite::OptionalExtension;
-        Ok(self
-            .conn
-            .query_row("SELECT value FROM preferences WHERE key=?1", [key], |r| {
-                r.get(0)
-            })
-            .optional()?)
+        super::preference(&self.conn, key)
     }
 
     /// Préférences dont la clé commence par `prefix`, sans le préfixe.

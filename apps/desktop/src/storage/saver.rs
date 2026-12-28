@@ -101,6 +101,8 @@ pub enum Request {
     },
     RefuseSynthesis(SessionId),
     ReadReview(NoteId),
+    /// E03 · Passages d'où viennent les actions de la note.
+    ActionSources(NoteId),
     Decide(super::ReviewChoice),
     Timeline(SessionId),
     ChangePassage(super::ChangePassage),
@@ -178,6 +180,7 @@ pub enum Ack {
         result: Result<(), String>,
     },
     PreferenceSaved {
+        key: String,
         result: Result<(), String>,
     },
     Recent {
@@ -207,6 +210,10 @@ pub enum Ack {
     JobChanged {
         session: SessionId,
         result: Result<(), String>,
+    },
+    ActionSources {
+        note: NoteId,
+        result: Result<Vec<super::ActionSource>, String>,
     },
     Review {
         note: NoteId,
@@ -293,6 +300,7 @@ impl Request {
             Self::RefuseSynthesis(_) => "refuser_synthese",
             Self::CancelJob(_) => "annuler_travail",
             Self::ReadReview(_) => "lire_relecture",
+            Self::ActionSources(_) => "sources_actions",
             Self::Decide(_) => "decider",
             Self::Timeline(_) => "lire_chronologie",
             Self::ChangePassage(_) => "corriger_passage",
@@ -635,7 +643,7 @@ impl Ack {
             | Self::AgendaLinkSaved { result }
             | Self::AgendaLinkDeleted { result }
             | Self::MeetingLinked { result }
-            | Self::PreferenceSaved { result }
+            | Self::PreferenceSaved { result, .. }
             | Self::JobChanged { result, .. }
             | Self::Decided { result, .. }
             | Self::PassageChanged { result, .. } => result.is_err(),
@@ -647,6 +655,7 @@ impl Ack {
             Self::InsertedReport { result, .. } => result.is_err(),
             Self::SynthesisPreview { result, .. } => result.is_err(),
             Self::Review { result, .. } => result.is_err(),
+            Self::ActionSources { result, .. } => result.is_err(),
             Self::Timeline { result, .. } => result.is_err(),
             Self::Search { result, .. } => result.is_err(),
             Self::Corpus { result, .. } => result.is_err(),
@@ -728,6 +737,10 @@ fn handle(store: &mut Store, notebook: &mut Notebook, launch: &str, request: Req
                 }),
         },
         Request::ReadRemote => read_remote(store),
+        Request::ActionSources(note) => Ack::ActionSources {
+            result: store.action_sources(&note).map_err(|e| e.to_string()),
+            note,
+        },
         Request::ReadBalance => Ack::Balance(store.token_balance().map_err(|e| e.to_string())),
         Request::EndSession {
             session,
@@ -757,6 +770,7 @@ fn handle(store: &mut Store, notebook: &mut Notebook, launch: &str, request: Req
             result: store
                 .set_preference(&key, &value)
                 .map_err(|e| e.to_string()),
+            key,
         },
         Request::Recent {
             session,

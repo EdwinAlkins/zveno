@@ -64,7 +64,7 @@ printf '5\\t5\\t5\\t{\"resume\":\"Le client fictif est relancé.\",\"points\":[{
         "{text}"
     );
     assert!(
-        text.contains("### Actions\n\n- Paul relance le client fictif\n"),
+        text.contains("### Actions\n\n- [ ] Paul relance le client fictif · Paul ?\n"),
         "{text}"
     );
     assert!(text.contains("À relire."));

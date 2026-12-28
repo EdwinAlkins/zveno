@@ -334,13 +334,9 @@ done
     assert_eq!(lines.len(), 17);
     assert_eq!(text.matches("\n- ").count(), 17);
     assert_eq!(text.matches("Décisions divergentes").count(), 2);
-    assert_eq!(text.matches("Responsable · ").count(), 15);
-    assert!(text.contains("Responsable · Alice · Échéance · vendredi"));
-    assert_eq!(
-        text.matches("Responsable · non précisé · Échéance · non précisée")
-            .count(),
-        14
-    );
+    assert_eq!(text.matches("\n- [ ] ").count(), 15);
+    assert_eq!(text.matches(" · Alice ? · 2026-12-").count(), 1);
+    assert_eq!(text.matches(" · Qui ?\n").count(), 14);
     drop(saver);
     // Reprendre le résultat prêt, sans moteur.
     let (saver, acks) = open(&dir);
@@ -427,4 +423,133 @@ done
             .text,
         text
     );
+}
+
+/// Note avec un compte rendu de trois actions, ouverte dans l'interface.
+fn actions_notebook(name: &str) -> (Carnet, eframe::egui::Context) {
+    use carnet_core::{SegmentId, Track};
+    let dir = scratch("e03", name);
+    populate(&dir, &["A"]);
+    let (mut store, book) = Store::open(&dir).unwrap();
+    let heard = [
+        "Kevin, il faut finir le sprint demain.",
+        "J'ajoute des artefacts dans les PR, avec Jason.",
+        "Il y a beaucoup de support.",
+    ];
+    for (i, text) in heard.iter().enumerate() {
+        let mut source = segment("A");
+        source.id = SegmentId::new(format!("p{i}")).unwrap();
+        source.start_ms = (i as u64 + 1) * 60_000;
+        source.track = Track::Microphone;
+        source.text = text.to_string();
+        store.record_segment(&sid("A"), &source).unwrap();
+    }
+    let action = |text: &str, proof: usize| serde_json::json!({"type":"action","texte":text,"preuves":[proof]});
+    let reply = serde_json::json!({"resume":"Réunion fictive.","points":[
+        action("Kevin doit finir le sprint demain.", 2),
+        action("Ajouter des artefacts dans les PR.", 3),
+        action("Support identifié sur le sprint.", 4),
+    ]});
+    // Entre apostrophes dans le script : aucune n'est dans la réponse.
+    let script = format!(
+        "printf '1\\t1\\t1\\tready\\n'\nwhile read n; do head -c \"$n\" >/dev/null; printf '1\\t1\\t1\\t%s\\n' '{reply}'; done\n"
+    );
+    let (saver, acks) = Saver::spawn(store, book, || {});
+    start(&saver, &acks, "A", engine(&dir, &script));
+    ready(&acks);
+    drop(saver);
+    let (store, book) = Store::open(&dir).unwrap();
+    let mut ui = Carnet::new(store, book, || {});
+    ui.open(&note("A"));
+    let ctx = eframe::egui::Context::default();
+    until(&mut ui, &ctx, |ui, _| {
+        ui.text().unwrap().contains("Kevin ?")
+    });
+    (ui, ctx)
+}
+
+/// Dessine jusqu'à l'état attendu et rend les textes affichés.
+fn until(
+    ui: &mut Carnet,
+    ctx: &eframe::egui::Context,
+    done: impl Fn(&Carnet, &str) -> bool,
+) -> String {
+    let start = std::time::Instant::now();
+    loop {
+        let input = common::window::screen(1200., 1600., vec![]);
+        let texts = common::window::texts(ctx.run_ui(input, |ui_| ui.frame(ui_)));
+        let text: String = texts.into_iter().map(|(t, _)| t + "\n").collect();
+        if done(ui, &text) {
+            return text;
+        }
+        assert!(start.elapsed().as_secs() < 5, "{text}\n{:?}", ui.text());
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+}
+
+#[test]
+fn actions_confirmees_une_par_une_avec_leurs_sources() {
+    use zveno::ui::actions::Answer;
+    let (mut ui, ctx) = actions_notebook("fiches");
+    ui.show_preview = true;
+    let page = until(&mut ui, &ctx, |_, t| t.contains("Vérifier 3 actions"));
+    assert!(page.contains("Kevin ?") && page.contains("Qui ?"), "{page}");
+    assert!(!page.contains("non précisé") && !page.contains("[ ]"));
+
+    ui.check_actions();
+    let card = until(&mut ui, &ctx, |_, t| t.contains("il faut finir le sprint"));
+    assert!(card.contains("Action 1 sur 3") && card.contains("01:00 · Moi"));
+    ui.answer_action(Answer::Confirm);
+    let day = carnet_core::actions::iso(carnet_core::actions::from_iso("2026-12-18").unwrap());
+    let text = ui.text().unwrap().to_owned();
+    assert!(
+        text.contains(&format!(
+            "- [ ] Kevin doit finir le sprint demain. · **Kevin** · {day}\n"
+        )),
+        "{text}"
+    );
+
+    // La note a changé : le passage de l'action suivante est toujours là, avec ses noms.
+    let card = until(&mut ui, &ctx, |_, t| t.contains("Action 2 sur 3"));
+    assert!(card.contains("J'ajoute des artefacts"), "{card}");
+    assert!(card.contains("Jason\n") && card.contains("Moi\n"), "{card}");
+    // Une date illisible ne valide rien.
+    ui.fill_action("Jason", "un de ces jours");
+    ui.answer_action(Answer::Confirm);
+    assert!(ui.action_checked().is_some() && ui.text() == Some(text.as_str()));
+    ui.fill_action("Jason", "15 janvier 2027");
+    ui.answer_action(Answer::Confirm);
+    assert!(ui.text().unwrap().contains(" · **Jason** · 2027-01-15\n"));
+
+    let before = ui.text().unwrap().to_owned();
+    ui.answer_action(Answer::NotAnAction);
+    assert_eq!(ui.action_checked(), None);
+    assert!(!ui.text().unwrap().contains("Support identifié"));
+    until(&mut ui, &ctx, |_, t| t.contains("Action retirée"));
+    ui.undo_removal();
+    assert_eq!(ui.text(), Some(before.as_str()));
+
+    let (_, book) = ui.shutdown().unwrap();
+    let rev = book.current(&note("A")).unwrap();
+    let mail = carnet_core::export::follow_up(rev, book.date(&note("A")).unwrap(), &[]);
+    assert!(mail.contains("- Ajouter des artefacts dans les PR. (Jason, 2027-01-15)"));
+    // Une action encore en question ne part pas, ni le reste de la note.
+    assert!(
+        !mail.contains("Support identifié") && !mail.contains("MARQ-REV"),
+        "{mail}"
+    );
+}
+
+#[test]
+fn passer_toutes_les_actions_ne_change_rien() {
+    use zveno::ui::actions::Answer;
+    let (mut ui, _) = actions_notebook("passer");
+    let text = ui.text().unwrap().to_owned();
+    ui.check_actions();
+    for _ in 0..3 {
+        assert!(ui.action_checked().is_some());
+        ui.answer_action(Answer::Skip);
+    }
+    assert_eq!(ui.action_checked(), None);
+    assert_eq!(ui.text(), Some(text.as_str()));
 }

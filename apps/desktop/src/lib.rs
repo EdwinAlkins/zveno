@@ -9,6 +9,7 @@ pub mod former_name;
 pub mod inference;
 pub mod instance;
 pub mod log;
+pub mod mcp;
 pub mod notify;
 pub mod portal;
 mod process;

@@ -7,6 +7,7 @@ use carnet_core::lang::{self, Lang};
 use carnet_core::t;
 mod acceleration;
 mod acks;
+pub mod actions;
 mod agenda;
 mod alerts;
 mod background;
@@ -18,12 +19,14 @@ mod consent;
 mod corpus;
 mod devices;
 mod diagnostics;
+mod dictation;
 mod editor;
 mod export;
 mod icons;
 mod links;
 mod live;
 pub mod markup;
+mod mcp;
 mod model_setup;
 mod navigation;
 mod palette;
@@ -290,6 +293,9 @@ pub struct Carnet {
     /// B04 · Rappel d'informer les participants.
     consent: consent::Consent,
     live: live::Live,
+    mcp: mcp::State,
+    actions: actions::State,
+    dictation: dictation::State,
     /// L08 · Date, heure et participants copiés dans la note préparée.
     meeting_details: bool,
     /// L01 · Rattrapage des dernières minutes.
@@ -364,6 +370,7 @@ impl Carnet {
         );
         let meeting_details = pref(agenda::DETAILS_KEY).as_deref() == Some("oui");
         let live = live::Live::new(pref(live::KEY).as_deref() == Some("oui"));
+        let mcp = mcp::State::new(pref(crate::mcp::KEY).as_deref() == Some("oui"));
         let consent = consent::Consent {
             message: pref(consent::MESSAGE_KEY).unwrap_or_default(),
             off: pref(consent::OFF_KEY).as_deref() == Some("non"),
@@ -448,6 +455,9 @@ impl Carnet {
             visio_app: None,
             consent,
             live,
+            mcp,
+            actions: Default::default(),
+            dictation: Default::default(),
             meeting_details,
             local: crate::inference::LocalConfig::from_env().map(|config| {
                 std::sync::Arc::new(crate::inference::LocalTransport::new(
@@ -670,6 +680,7 @@ impl Carnet {
         self.report_events();
         self.watch_capture(now);
         self.live_tick(now);
+        self.dictation_tick(now);
         self.visio_events();
         self.request_timeline();
         self.request_review();
@@ -680,6 +691,7 @@ impl Carnet {
         if due {
             self.send_draft();
         }
+        self.send_other_drafts();
         if let Some(saver) = &self.saver
             && self.open.as_ref().is_none_or(|o| o.last_edit.is_none())
         {
@@ -698,7 +710,12 @@ impl Carnet {
         // Après l'arrêt, continuer tant que des passages restent à transcrire ou à écrire :
         // la fenêtre masquée ne demande plus d'images d'elle-même.
         let capturing = self.recorder.status().phase != carnet_core::capture::Phase::Idle;
-        if capturing || self.recorder.draining() || self.ending.is_some() || self.live_pending() {
+        if capturing
+            || self.recorder.draining()
+            || self.ending.is_some()
+            || self.live_pending()
+            || self.dictating()
+        {
             ctx.request_repaint_after(Duration::from_millis(200));
         }
     }
@@ -724,17 +741,24 @@ impl Carnet {
         self.saver.as_ref()?;
         self.devices.shutdown();
         self.stop_capture(false);
+        self.stop_dictation();
         // Continuer à sauvegarder pendant le vidage, même si les deux files
         // (demandes et accusés) étaient pleines au dernier évènement graphique.
         loop {
             while let Ok(ack) = self.acks.try_recv() {
                 self.on_ack(ack, Instant::now());
             }
+            self.dictation_tick(Instant::now());
             self.flush();
+            self.send_other_drafts();
             self.collect_voice();
             let voice = self.verbatim.error.is_none() && self.recorder.draining();
-            let unsent = self.open.as_ref().is_some_and(|o| o.last_edit.is_some());
-            if !voice && !unsent {
+            let unsent = self
+                .open
+                .iter()
+                .chain(self.others.values())
+                .any(|o| o.last_edit.is_some());
+            if !voice && !unsent && !self.dictating() {
                 break;
             }
             match self.acks.recv_timeout(Duration::from_millis(20)) {
@@ -757,30 +781,51 @@ impl Carnet {
     }
 
     fn send_draft(&mut self) {
-        let Some(open) = &mut self.open else { return };
-        let Some((seq, text)) = open.draft.pending() else {
-            open.last_edit = None;
+        if let Some(mut open) = self.open.take() {
+            self.save_editor(&mut open);
+            self.open = Some(open);
+        }
+    }
+
+    /// Une phrase dictée peut arriver après le changement de note : l'autre note se sauvegarde.
+    fn send_other_drafts(&mut self) {
+        let waiting: Vec<_> = self
+            .others
+            .values()
+            .filter(|e| e.last_edit.is_some())
+            .map(|e| e.id.clone())
+            .collect();
+        for id in waiting {
+            if let Some(mut editor) = self.others.remove(&id) {
+                self.save_editor(&mut editor);
+                self.others.insert(id, editor);
+            }
+        }
+    }
+
+    fn save_editor(&mut self, editor: &mut Editor) {
+        let Some((seq, text)) = editor.draft.pending() else {
+            editor.last_edit = None;
             return;
         };
-        if open.sent == Some(seq) {
-            open.last_edit = None;
+        if editor.sent == Some(seq) {
+            editor.last_edit = None;
             return;
         }
-        let content = content_of(&open.title, &open.project, text);
+        let content = content_of(&editor.title, &editor.project, text);
         let title = content.title.clone();
         let project = project_of(&content.project);
         let request = Request::SaveDraft {
-            note: open.id.clone(),
+            note: editor.id.clone(),
             seq,
             author: AuthorId::new(AUTHOR).expect("non vide"),
             content,
         };
-        let id = open.id.clone();
         match self.saver.as_ref().map(|s| s.send(request)) {
             Some(Ok(())) => {
-                open.sent = Some(seq);
-                open.last_edit = None;
-                if let Some(entry) = self.entries.iter_mut().find(|e| e.id == id) {
+                editor.sent = Some(seq);
+                editor.last_edit = None;
+                if let Some(entry) = self.entries.iter_mut().find(|e| e.id == editor.id) {
                     entry.title = title;
                     entry.project = project;
                 }
@@ -795,9 +840,7 @@ impl Carnet {
                     )
                     .into(),
                 );
-                if let Some(open) = &mut self.open {
-                    open.last_edit = None;
-                }
+                editor.last_edit = None;
             }
         }
     }
@@ -863,6 +906,9 @@ impl Carnet {
             } else {
                 self.open_command_bar();
             }
+        }
+        if ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::D)) {
+            self.toggle_dictation();
         }
         if ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::Comma)) {
             self.settings();
@@ -934,8 +980,11 @@ impl Carnet {
                 .show_separator_line(false)
                 .frame(egui::Frame::new().fill(p.paper).inner_margin(16.))
                 .show(ui, |ui| {
+                    self.dictation_error(ui);
+                    let roomy = ui.available_width() > 324. + self.dictation_width();
                     ui.horizontal(|ui| {
-                        ui.add_space(((ui.available_width() - 324.) * 0.5).max(0.));
+                        let width = 324. + self.dictation_width();
+                        ui.add_space(((ui.available_width() - width) * 0.5).max(0.));
                         egui::Frame::new()
                             .fill(p.surface)
                             .stroke(egui::Stroke::new(1., p.rule))
@@ -950,6 +999,7 @@ impl Carnet {
                             .show(ui, |ui| {
                                 ui.horizontal(|ui| {
                                     ui.spacing_mut().item_spacing.x = 2.;
+                                    self.dictation_button(ui, roomy);
                                     if ui
                                         .selectable_label(
                                             self.show_verbatim,
@@ -1004,6 +1054,8 @@ impl Carnet {
                 }
             });
         self.export_window(ui.ctx());
+        self.mcp_guide(ui.ctx());
+        self.action_card(ui.ctx());
         self.delete_dialog(ui.ctx());
         self.command_bar(ui.ctx());
         self.corpus_window(&ui.ctx().clone());

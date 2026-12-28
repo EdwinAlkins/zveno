@@ -63,6 +63,26 @@ pub fn without_report(text: &str) -> String {
     out
 }
 
+/// Comptes rendus seuls, du titre à la mention finale. Sans cette mention, rien n'est retenu
+/// après le titre suivant de même niveau : le reste appartient à la personne.
+pub fn only_report(text: &str) -> String {
+    let mut inside = false;
+    let mut out = String::new();
+    for line in text.lines() {
+        if is_heading(line) {
+            inside = true;
+        } else if line.starts_with("# ") || line.starts_with("## ") {
+            inside = false;
+        }
+        if inside {
+            out.push_str(line);
+            out.push('\n');
+        }
+        inside &= !has_footer(line);
+    }
+    out
+}
+
 pub fn edit(
     session: SessionId,
     note: NoteId,
