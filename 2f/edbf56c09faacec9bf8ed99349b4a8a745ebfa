@@ -1,0 +1,19 @@
+apps/desktop/src/ui/verbatim.rs
+  s_fcccc233728086::t_dd4ceb66c0d645 582-595
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2fedbf56c09faacec9bf8ed99349b4a8a745ebfa",
+  "prompts": {},
+  "sessions": {
+    "s_fcccc233728086": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "53c3f6f0-3e3f-423c-a67c-22df362108c2",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    }
+  }
+}
