@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zveno: a local, open-source Granola alternative for Linux</title>
+  <meta name="description" content="Zveno is a free AI meeting notebook for Linux. Take notes, transcribe the meeting and draft the summary, all on your computer. No account needed.">
+  <link rel="canonical" href="https://edwinalkins.github.io/zveno/">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#f9f9f5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1c1e1b" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Zveno">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:url" content="https://edwinalkins.github.io/zveno/">
+  <meta property="og:title" content="Zveno: a local, open-source Granola alternative for Linux">
+  <meta property="og:description" content="Zveno is a free AI meeting notebook for Linux. Take notes, transcribe the meeting and draft the summary, all on your computer. No account needed.">
+  <meta property="og:image" content="https://edwinalkins.github.io/zveno/images/share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Zveno: meeting notes, made on your computer">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="images/icon-180.png">
+  <link rel="preload" href="fonts/noto-serif.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://edwinalkins.github.io/zveno/#site",
+      "url": "https://edwinalkins.github.io/zveno/",
+      "name": "Zveno",
+      "inLanguage": "en"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://edwinalkins.github.io/zveno/#app",
+      "name": "Zveno",
+      "url": "https://edwinalkins.github.io/zveno/",
+      "description": "Zveno is a free AI meeting notebook for Linux. Take notes, transcribe the meeting and draft the summary, all on your computer. No account needed.",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Linux",
+      "softwareRequirements": "x86-64 processor with AVX2",
+      "downloadUrl": "https://github.com/EdwinAlkins/zveno/releases",
+      "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+      "isAccessibleForFree": true,
+      "image": "https://edwinalkins.github.io/zveno/images/share.png",
+      "screenshot": "https://edwinalkins.github.io/zveno/images/app-light.webp",
+      "sameAs": "https://github.com/EdwinAlkins/zveno",
+      "author": {
+        "@type": "Person",
+        "name": "William Nauroy"
+      },
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "EUR"
+      },
+      "featureList": [
+        "Local AI: Transcription and summaries run on your computer.",
+        "Any meeting app: Zveno captures your microphone and the computer’s sound, whatever the call runs on.",
+        "Calendar: See your Google Calendar meetings and get a reminder before they start.",
+        "Ask your meetings: Ask a question about one meeting, or all of them.",
+        "Search: Find a word in any note or transcript.",
+        "Dictation: Speak, and the text appears in your note.",
+        "AI agents (MCP): Let Claude, Codex or Hermes read your notes, if you choose to.",
+        "Markdown export: Take your notes with you, in a format any editor opens."
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://edwinalkins.github.io/zveno/#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is Zveno a Granola alternative?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, for Linux. In both, you take your own notes and AI uses the transcript to complete them. Zveno is open source and does this work on your computer by default. Granola processes meetings in the cloud and officially supports macOS, Windows, iOS and Android (checked in December 2026). Zveno has no mobile app or team sharing."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is it free?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Zveno is free software under the AGPL-3.0 license, with no account and no subscription."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which Linux distributions are supported?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The .deb package installs on Ubuntu 24.04 or later, Linux Mint 22 and Debian 13. On Fedora, Arch Linux and openSUSE, there is no package yet."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need a graphics card?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No, but it helps. Without one, the summary of a long meeting can take 10 to 20 minutes. The processor must be x86-64 with AVX2: Intel since 2013, AMD since 2015."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it work offline?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, once the models are downloaded: notes, transcription and summaries need no connection. Online calendars and external AI providers do."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which languages does it understand?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "English and French, one language per recording."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="wrap top">
+    <a class="brand" href="https://edwinalkins.github.io/zveno/"><img src="favicon.svg" width="32" height="32" alt="">Zveno</a>
+    <nav aria-label="Main">
+      <a href="#features">Features</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/EdwinAlkins/zveno">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <div class="wrap hero">
+      <h1>Meeting notes, made on your computer.</h1>
+      <p class="lead">Zveno keeps your notes, transcribes the meeting and drafts the summary. Local, open source, for Linux. Your audio is never saved.</p>
+      <div class="buttons">
+        <a class="button main" href="https://github.com/EdwinAlkins/zveno/releases">Download for Linux</a>
+        <a class="button" href="https://github.com/EdwinAlkins/zveno">View the code</a>
+      </div>
+      <small>Free · No account · Early alpha</small>
+    </div>
+
+    <div class="wrap shot">
+      <picture>
+        <source media="(max-width: 46rem) and (prefers-color-scheme: dark)" srcset="images/app-dark-small.webp" width="1260" height="1080">
+        <source media="(max-width: 46rem)" srcset="images/app-light-small.webp" width="1260" height="1080">
+        <source media="(prefers-color-scheme: dark)" srcset="images/app-dark.webp" width="2400" height="1560">
+        <img src="images/app-light.webp" width="2400" height="1560" fetchpriority="high" alt="A Zveno note on Linux: typed points, then a meeting summary with one decision and two actions. One action still asks to confirm “Marc?” as its owner.">
+      </picture>
+    </div>
+
+    <section class="wrap" aria-label="How it works">
+      <div class="steps">
+        <div>
+          <h3>Take notes</h3>
+          <p class="muted">A plain editor that saves by itself. Type what matters, or dictate it.</p>
+        </div>
+        <div>
+          <h3>Transcribe the meeting</h3>
+          <p class="muted">Your microphone and the computer’s sound, in English or French. No bot joins the call.</p>
+        </div>
+        <div>
+          <h3>Keep what counts</h3>
+          <p class="muted">Decisions and actions, drafted after the meeting and linked to what was said. Zveno suggests who does what. You confirm.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="follow" id="features">
+      <div class="wrap split">
+        <h2>Features</h2>
+        <div class="features">
+          <div>
+            <h3>Local AI</h3>
+            <p class="muted">Transcription and summaries run on your computer.</p>
+          </div>
+          <div>
+            <h3>Any meeting app</h3>
+            <p class="muted">Zveno captures your microphone and the computer’s sound, whatever the call runs on.</p>
+          </div>
+          <div>
+            <h3>Calendar</h3>
+            <p class="muted">See your Google Calendar meetings and get a reminder before they start.</p>
+          </div>
+          <div>
+            <h3>Ask your meetings</h3>
+            <p class="muted">Ask a question about one meeting, or all of them.</p>
+          </div>
+          <div>
+            <h3>Search</h3>
+            <p class="muted">Find a word in any note or transcript.</p>
+          </div>
+          <div>
+            <h3>Dictation</h3>
+            <p class="muted">Speak, and the text appears in your note.</p>
+          </div>
+          <div>
+            <h3>AI agents (MCP)</h3>
+            <p class="muted">Let Claude, Codex or Hermes read your notes, if you choose to.</p>
+          </div>
+          <div>
+            <h3>Markdown export</h3>
+            <p class="muted">Take your notes with you, in a format any editor opens.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="privacy" id="privacy">
+      <div class="wrap split">
+        <h2>Private by default</h2>
+        <div class="stack">
+          <p>Audio is never written to disk. Notes and transcripts stay in a folder on your computer.</p>
+          <p class="muted">You can connect an external AI provider, or let an agent such as Claude read your notes. Both are off until you turn them on, and what they read can then leave your computer.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="wrap split">
+        <h2>Install</h2>
+        <div class="stack">
+          <p>Download the <a href="https://github.com/EdwinAlkins/zveno/releases">.deb package</a>, then run this in the download folder:</p>
+          <div class="command">
+            <code id="command">sudo apt install ./zveno_*_amd64.deb</code>
+            <button type="button" id="copy" hidden>Copy</button>
+          </div>
+          <p class="muted">For Ubuntu 24.04 or later, Linux Mint 22 and Debian 13. On first use, Zveno offers to download its models, about 3.3 GB. You can also <a href="https://github.com/EdwinAlkins/zveno#build-from-source">build it from source</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="follow" id="faq">
+      <div class="wrap split">
+        <h2>Questions</h2>
+        <div>
+          <details>
+            <summary>Is Zveno a Granola alternative?</summary>
+            <p>Yes, for Linux. In both, you take your own notes and AI uses the transcript to complete them. Zveno is open source and does this work on your computer by default. Granola processes meetings in the cloud and officially supports macOS, Windows, iOS and Android (checked in December 2026). Zveno has no mobile app or team sharing.</p>
+          </details>
+          <details>
+            <summary>Is it free?</summary>
+            <p>Yes. Zveno is free software under the AGPL-3.0 license, with no account and no subscription.</p>
+          </details>
+          <details>
+            <summary>Which Linux distributions are supported?</summary>
+            <p>The .deb package installs on Ubuntu 24.04 or later, Linux Mint 22 and Debian 13. On Fedora, Arch Linux and openSUSE, there is no package yet.</p>
+          </details>
+          <details>
+            <summary>Do I need a graphics card?</summary>
+            <p>No, but it helps. Without one, the summary of a long meeting can take 10 to 20 minutes. The processor must be x86-64 with AVX2: Intel since 2013, AMD since 2015.</p>
+          </details>
+          <details>
+            <summary>Does it work offline?</summary>
+            <p>Yes, once the models are downloaded: notes, transcription and summaries need no connection. Online calendars and external AI providers do.</p>
+          </details>
+          <details>
+            <summary>Which languages does it understand?</summary>
+            <p>English and French, one language per recording.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>Zveno is an independent project, not affiliated with any other product. All trademarks belong to their owners.</p>
+      <nav aria-label="Footer">
+        <a href="https://github.com/EdwinAlkins/zveno">GitHub</a>
+        <a href="https://github.com/EdwinAlkins/zveno/blob/main/LICENSE">AGPL-3.0</a>
+        <a href="https://github.com/EdwinAlkins/zveno/issues">Report a problem</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+    const copy = document.getElementById("copy");
+    if (navigator.clipboard) {
+      copy.hidden = false;
+      copy.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(document.getElementById("command").textContent);
+          copy.textContent = "Copied";
+        } catch {
+          copy.textContent = "Failed";
+        }
+        setTimeout(() => { copy.textContent = "Copy"; }, 2000);
+      });
+    }
+  </script>
+</body>
+</html>
