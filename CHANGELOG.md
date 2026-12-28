@@ -12,6 +12,13 @@ One section per version, newest first. The section is used as the text of the Gi
 
 - Zveno now follows your desktop's light or dark mode. It was always dark before.
 
+### Install
+
+1. Download `zveno_0.1.1_amd64.deb` below.
+2. In the download folder, run `sudo apt install ./zveno_0.1.1_amd64.deb`.
+
+**You need** Ubuntu 24.04 or later, Linux Mint 22 or Debian 13, and an x86-64 processor with AVX2. This is an early alpha: please [report problems](https://github.com/EdwinAlkins/zveno/issues).
+
 ## 0.1.0
 
 **Zveno takes notes during your meetings, transcribes them and drafts the summary, all on your Linux computer.**
