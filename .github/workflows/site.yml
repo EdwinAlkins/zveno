@@ -1,0 +1,44 @@
+name: Site
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/site.yml"]
+  workflow_dispatch: # republier à la main, depuis l'onglet Actions
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site
+  cancel-in-progress: false # laisser finir une mise en ligne commencée
+
+jobs:
+  publier:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write # publier le site
+      id-token: write # prouver à Pages d'où vient la publication
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          lfs: true # sans quoi Pages servirait des pointeurs à la place des images
+      - name: Les images sont de vrais fichiers
+        run: |
+          if grep -rl '^version https://git-lfs' site; then
+            echo "::error::Images restées sous forme de pointeurs Git LFS"
+            exit 1
+          fi
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site
+      - id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
