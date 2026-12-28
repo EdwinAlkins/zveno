@@ -295,12 +295,13 @@ fn main() -> eframe::Result {
             )
         );
     }
-    // E01 · thème du système, ou imposé par ZVENO_THEME=clair|sombre (captures, essais).
+    // E05 · thème choisi dans les réglages, ou imposé par ZVENO_THEME=clair|sombre (captures, essais).
     let forced = match std::env::var("ZVENO_THEME").as_deref() {
         Ok("clair") => Some(egui::Theme::Light),
         Ok("sombre") => Some(egui::Theme::Dark),
         _ => None,
     };
+    let desktop = zveno::ui::appearance::Desktop::watch();
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("Zveno")
@@ -318,6 +319,10 @@ fn main() -> eframe::Result {
             let _ = repaint.set(cc.egui_ctx.clone());
             let ctx = cc.egui_ctx.clone();
             let mut zveno = Zveno::new(store, book, move || ctx.request_repaint());
+            desktop.attach(&cc.egui_ctx);
+            if forced.is_none() {
+                cc.egui_ctx.set_theme(zveno.appearance());
+            }
             // ZVENO_ICONE=0 désactive l'icône (captures d'écran, essais).
             let tray = (std::env::var("ZVENO_ICONE").as_deref() != Ok("0") && !f01)
                 .then(|| {

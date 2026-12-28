@@ -2,6 +2,16 @@
 
 One section per version, newest first. The section is used as the text of the GitHub release.
 
+## 0.1.1
+
+### New
+
+- **Choose a light or dark theme** in Settings → General → Appearance.
+
+### Fixed
+
+- Zveno now follows your desktop's light or dark mode. It was always dark before.
+
 ## 0.1.0
 
 **Zveno takes notes during your meetings, transcribes them and drafts the summary, all on your Linux computer.**

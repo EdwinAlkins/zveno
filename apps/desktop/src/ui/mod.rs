@@ -10,6 +10,7 @@ mod acks;
 pub mod actions;
 mod agenda;
 mod alerts;
+pub mod appearance;
 mod background;
 mod calendar;
 mod catchup;
@@ -268,6 +269,8 @@ pub struct Zveno {
     speech_lang_pref: Option<String>,
     /// Langue de l'application choisie, `None` pour suivre le système.
     language: Option<Lang>,
+    /// Thème choisi, ou celui du bureau.
+    appearance: egui::ThemePreference,
     repaint: Option<egui::Context>,
     agenda_status: Option<String>,
     /// Dossier de données : copie d'un export d'agenda importé, modèles téléchargés.
@@ -362,6 +365,8 @@ impl Zveno {
             .map(std::path::PathBuf::from);
         let speech_gpu_pref = pref(recording::GPU_KEY);
         let language = Lang::from_key(&pref(settings::LANGUAGE_KEY).unwrap_or_default());
+        let appearance =
+            appearance::from_key(&pref(appearance::APPEARANCE_KEY).unwrap_or_default());
         let speech_lang_pref = pref(recording::SPEECH_KEY);
         let transcription = recording::Transcription::new(
             crate::speech::Config::discover(None, speech_choice.as_deref()),
@@ -438,6 +443,7 @@ impl Zveno {
             speech_gpu_pref,
             speech_lang_pref,
             language,
+            appearance,
             repaint: None,
             agenda_status: None,
             data_dir: None,

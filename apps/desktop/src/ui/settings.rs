@@ -137,6 +137,8 @@ impl Zveno {
             SettingsTab::General => {
                 self.language_settings(ui);
                 ui.add_space(gap);
+                self.appearance_settings(ui);
+                ui.add_space(gap);
                 self.template_settings(ui);
                 if self.keep_in_background {
                     ui.add_space(gap);
