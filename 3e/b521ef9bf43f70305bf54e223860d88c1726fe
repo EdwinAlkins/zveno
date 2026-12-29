@@ -1,0 +1,18 @@
+apps/desktop/src/inference/local.rs
+  h_6b94330157977f 228-229,235-252,393-404,454-455,458,461,464-484,748,950-975
+apps/desktop/src/process.rs
+  h_6b94330157977f 389-390,581-583
+tools/zveno_llama.cpp
+  h_6b94330157977f 65,68,72,93,97,114
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3eb521ef9bf43f70305bf54e223860d88c1726fe",
+  "prompts": {},
+  "humans": {
+    "h_6b94330157977f": {
+      "author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    }
+  }
+}
