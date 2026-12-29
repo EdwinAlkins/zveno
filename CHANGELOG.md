@@ -2,6 +2,23 @@
 
 One section per version, newest first. The section is used as the text of the GitHub release.
 
+## 0.1.3
+
+### Fixed
+
+- **One bad point no longer spoils a whole part of the summary.** When the local model wrote a point Zveno could not accept, the whole part was thrown away and written again, which could take several more minutes. Now only that point is left out.
+- The local model now cites at most eight passages for each point, which avoids one cause of these errors.
+- The technical log no longer shows a false warning each time the summary engine starts, and it says more clearly why a point was left out.
+
+A point that is left out is not shown in the summary. The full transcript is always there to check.
+
+### Install
+
+1. Download `zveno_0.1.3_amd64.deb` below.
+2. In the download folder, run `sudo apt install ./zveno_0.1.3_amd64.deb`.
+
+**You need** Ubuntu 24.04 or later, Linux Mint 22 or Debian 13, and an x86-64 processor with AVX2. This is an early alpha: please [report problems](https://github.com/EdwinAlkins/zveno/issues).
+
 ## 0.1.2
 
 ### Fixed
