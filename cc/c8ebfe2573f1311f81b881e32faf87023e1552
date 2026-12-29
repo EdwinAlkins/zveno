@@ -1,0 +1,21 @@
+site/index.html
+  s_9e69e36a6be9dd::t_67180af20cce1e 154-158,232,234-236,289-299
+site/style.css
+  s_9e69e36a6be9dd::t_2aaac2c42faf25 31,49,58-59,61,79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ccc8ebfe2573f1311f81b881e32faf87023e1552",
+  "prompts": {},
+  "sessions": {
+    "s_9e69e36a6be9dd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "839e5630-ba45-43c5-8954-ed47e733d65d",
+        "model": "unknown"
+      },
+      "human_author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    }
+  }
+}
