@@ -28,6 +28,7 @@ a { color: var(--accent); text-underline-offset: .2em; }
 .wrap { width: min(100% - 2.5rem, 68rem); margin-inline: auto; }
 .muted { color: var(--muted); }
 .skip { position: absolute; left: -999rem; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .skip:focus { left: 1rem; top: 1rem; background: var(--paper); padding: .5rem 1rem; }
 
 .top { display: flex; align-items: center; justify-content: space-between; padding-block: 1.25rem; }
@@ -45,7 +46,7 @@ a { color: var(--accent); text-underline-offset: .2em; }
 .button.main:hover { filter: brightness(1.1); }
 .hero small { display: block; margin-top: 1.1rem; font-size: .875rem; color: var(--muted); }
 
-.shot img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 14px; box-shadow: 0 24px 60px -30px rgb(0 0 0 / .35); }
+.shot video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: #f9f9f5; border: 1px solid var(--rule); border-radius: 14px; box-shadow: 0 24px 60px -30px rgb(0 0 0 / .35); }
 
 section { padding-block: clamp(4rem, 9vw, 7rem); }
 .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem; }
@@ -54,10 +55,10 @@ section { padding-block: clamp(4rem, 9vw, 7rem); }
 .split > *, .steps > * { min-width: 0; }
 .stack > * + * { margin-top: 1.1rem; }
 
-.command { display: flex; align-items: center; gap: .75rem; background: var(--side); border-radius: 12px; padding: .6rem .6rem .6rem 1.1rem; }
-.command code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; padding-block: .3rem; }
+.command { position: relative; background: var(--side); border-radius: 12px; padding: 1.25rem 1.25rem 1.35rem; }
+.command code { display: block; font-size: .875rem; line-height: 1.95; white-space: pre-wrap; overflow-wrap: anywhere; }
 code { font: .9375rem/1.5 ui-monospace, "DejaVu Sans Mono", monospace; }
-.command button { font: inherit; font-size: .9375rem; min-width: 5.5rem; padding: .4rem .9rem; border: 0; border-radius: 8px; background: var(--accent-soft); color: var(--ink); cursor: pointer; }
+.command button { position: absolute; top: .8rem; right: .8rem; font: inherit; font-size: .9375rem; min-width: 5.5rem; padding: .4rem .9rem; border: 0; border-radius: 8px; background: var(--accent-soft); color: var(--ink); cursor: pointer; }
 
 .follow { padding-top: 0; }
 .features { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem 2.5rem; }
@@ -75,6 +76,7 @@ footer a { color: inherit; }
 @media (max-width: 46rem) {
   .steps, .split { grid-template-columns: 1fr; }
   .top nav { gap: 1rem; }
+  .shot video { aspect-ratio: 4 / 5; }
 }
 @media (max-width: 30rem) {
   .features { grid-template-columns: 1fr; gap: 1.5rem; }

@@ -151,12 +151,11 @@
     </div>
 
     <div class="wrap shot">
-      <picture>
-        <source media="(max-width: 46rem) and (prefers-color-scheme: dark)" srcset="images/app-dark-small.webp" width="1260" height="1080">
-        <source media="(max-width: 46rem)" srcset="images/app-light-small.webp" width="1260" height="1080">
-        <source media="(prefers-color-scheme: dark)" srcset="images/app-dark.webp" width="2400" height="1560">
-        <img src="images/app-light.webp" width="2400" height="1560" fetchpriority="high" alt="A Zveno note on Linux: typed points, then a meeting summary with one decision and two actions. One action still asks to confirm “Marc?” as its owner.">
-      </picture>
+      <video id="film" controls muted playsinline preload="none" poster="video/poster.webp" aria-label="Zveno in 30 seconds, without sound" aria-describedby="film-text">
+        <source media="(max-width: 46rem)" src="video/zveno-small.mp4" type="video/mp4">
+        <source src="video/zveno.mp4" type="video/mp4">
+      </video>
+      <p id="film-text" class="hidden">A 30-second silent film. During a meeting, someone types “Demo video — who?”. Zveno transcribes the conversation, then drafts a summary with one action and suggests Marc, on Monday. The person checks what was said in the transcript and confirms.</p>
     </div>
 
     <section class="wrap" aria-label="How it works">
@@ -230,9 +229,11 @@
       <div class="wrap split">
         <h2>Install</h2>
         <div class="stack">
-          <p>Download the <a href="https://github.com/EdwinAlkins/zveno/releases">.deb package</a>, then run this in the download folder:</p>
+          <p>Run this in a terminal, or download the <a href="https://github.com/EdwinAlkins/zveno/releases/latest">.deb package</a>:</p>
           <div class="command">
-            <code id="command">sudo apt install ./zveno_*_amd64.deb</code>
+            <code id="command">wget -O zveno_amd64.deb \
+https://github.com/EdwinAlkins/<wbr>zveno/<wbr>releases/<wbr>latest/<wbr>download/<wbr>zveno_amd64.deb &amp;&amp;
+sudo apt install ./zveno_amd64.deb</code>
             <button type="button" id="copy" hidden>Copy</button>
           </div>
           <p class="muted">For Ubuntu 24.04 or later, Linux Mint 22 and Debian 13. On first use, Zveno offers to download its models, about 3.3 GB. You can also <a href="https://github.com/EdwinAlkins/zveno#build-from-source">build it from source</a>.</p>
@@ -285,6 +286,17 @@
   </footer>
 
   <script>
+    // Plays once when it comes into view, unless the visitor asked for less motion.
+    const film = document.getElementById("film");
+    if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const seen = new IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        seen.disconnect();
+        film.play().catch(() => {});
+      }, { threshold: .6 });
+      seen.observe(film);
+    }
+
     const copy = document.getElementById("copy");
     if (navigator.clipboard) {
       copy.hidden = false;
