@@ -66,4 +66,5 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           sh tools/notes_version.sh "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/notes.md"
+          cp zveno_*_amd64.deb zveno_amd64.deb # nom fixe, pour le lien releases/latest du site
           gh release create "$GITHUB_REF_NAME" ./*.deb --draft --verify-tag --title "Zveno ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md"
