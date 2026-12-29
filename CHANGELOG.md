@@ -2,6 +2,21 @@
 
 One section per version, newest first. The section is used as the text of the GitHub release.
 
+## 0.1.4
+
+### New
+
+- **Install or update with one command.** The [website](https://edwinalkins.github.io/zveno/#install) now has a command to paste in a terminal. It always downloads the latest version, then installs it.
+
+The app itself is the same as 0.1.3. If you already have that version, you do not need to update.
+
+### Install
+
+1. Download `zveno_0.1.4_amd64.deb` below.
+2. In the download folder, run `sudo apt install ./zveno_0.1.4_amd64.deb`.
+
+**You need** Ubuntu 24.04 or later, Linux Mint 22 or Debian 13, and an x86-64 processor with AVX2. This is an early alpha: please [report problems](https://github.com/EdwinAlkins/zveno/issues).
+
 ## 0.1.3
 
 ### Fixed
