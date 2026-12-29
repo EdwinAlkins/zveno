@@ -151,7 +151,7 @@
     </div>
 
     <div class="wrap shot">
-      <video id="film" controls muted playsinline preload="none" poster="video/poster.webp" aria-label="Zveno in 30 seconds, without sound" aria-describedby="film-text">
+      <video id="film" controls loop muted playsinline tabindex="0" preload="none" poster="video/poster.webp" aria-label="Zveno in 30 seconds, without sound" aria-describedby="film-text">
         <source media="(max-width: 46rem)" src="video/zveno-small.mp4" type="video/mp4">
         <source src="video/zveno.mp4" type="video/mp4">
       </video>
@@ -286,15 +286,25 @@ sudo apt install ./zveno_amd64.deb</code>
   </footer>
 
   <script>
-    // Plays once when it comes into view, unless the visitor asked for less motion.
+    // Plays in a loop while in view, unless the visitor stopped it or asked for less motion.
+    // The control bar appears on a click, a tap or keyboard focus.
     const film = document.getElementById("film");
     if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const seen = new IntersectionObserver((entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        seen.disconnect();
-        film.play().catch(() => {});
-      }, { threshold: .6 });
-      seen.observe(film);
+      const bar = (shown) => () => { film.controls = shown; };
+      bar(false)();
+      film.addEventListener("click", bar(true));
+      film.addEventListener("focus", () => { if (film.matches(":focus-visible")) film.controls = true; });
+      film.addEventListener("blur", bar(false));
+      film.addEventListener("pointerleave", (event) => { if (event.pointerType === "mouse") film.controls = false; });
+
+      let away = true, stopped = false;
+      film.addEventListener("play", () => { stopped = false; });
+      film.addEventListener("pause", () => { stopped = !away; });
+      new IntersectionObserver((entries) => {
+        away = !entries.at(-1).isIntersecting;
+        if (away) film.pause();
+        else if (!stopped) film.play().catch(() => {});
+      }, { threshold: .5 }).observe(film);
     }
 
     const copy = document.getElementById("copy");
