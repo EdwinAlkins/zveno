@@ -25,11 +25,18 @@ pub trait Provider {
     type Error;
     /// `notes` : repères de la personne, à ne jamais présenter comme des propos tenus.
     fn extract(&self, notes: &[String], passages: &[String]) -> Result<CatchUp, Self::Error>;
+    /// Réponse inexploitable, par exemple coupée à la limite de sortie du moteur : une tranche
+    /// plus courte peut réussir. Le même envoi redonnerait la même réponse.
+    fn retry_shorter(_error: &Self::Error) -> bool {
+        false
+    }
 }
 
 pub struct Draft {
     pub summary: String,
     pub points: Vec<report::Claim>,
+    /// Extraits que le moteur n'a pas su traiter : début du premier et du dernier passage.
+    pub missing: Vec<(u64, u64)>,
 }
 
 /// Borne UTF-8 conservatrice pour 8192 tokens, dont 1024 de sortie,
@@ -44,9 +51,52 @@ const LINES: usize = 80;
 const HEADER: usize = 64;
 const NUMBER: usize = 8;
 
+/// Une tranche refusée est coupée en deux, puis en quatre. Au-delà, elle est signalée.
+const MAX_SPLITS: u32 = 2;
+
 struct Batch {
     passages: Vec<String>,
     originals: Vec<usize>,
+}
+
+impl Batch {
+    fn split(mut self) -> (Self, Self) {
+        let half = self.passages.len() / 2;
+        let end = Self {
+            passages: self.passages.split_off(half),
+            originals: self.originals.split_off(half),
+        };
+        (self, end)
+    }
+}
+
+/// Lit une tranche, en la coupant si la réponse est inexploitable. Rend les extraits lus dans
+/// l'ordre de la réunion, et la dernière erreur si au moins un extrait a été abandonné.
+#[allow(clippy::type_complexity)]
+fn read<P: Provider + ?Sized>(
+    provider: &P,
+    window: Batch,
+    guides: &dyn Fn(&[usize]) -> Vec<String>,
+) -> Result<(Vec<(Batch, Option<CatchUp>)>, Option<P::Error>), P::Error> {
+    let mut parts = Vec::new();
+    let mut refused = None;
+    let mut left = vec![(window, 0)];
+    while let Some((batch, splits)) = left.pop() {
+        match provider.extract(&guides(&batch.originals), &batch.passages) {
+            Ok(part) => parts.push((batch, Some(part))),
+            Err(e) if !P::retry_shorter(&e) => return Err(e),
+            Err(_) if splits < MAX_SPLITS && batch.passages.len() > 1 => {
+                let (start, end) = batch.split();
+                left.push((end, splits + 1));
+                left.push((start, splits + 1));
+            }
+            Err(e) => {
+                refused = Some(e);
+                parts.push((batch, None));
+            }
+        }
+    }
+    Ok((parts, refused))
 }
 
 fn batches<'a>(passages: impl Iterator<Item = &'a str>, limit: usize) -> Vec<Batch> {
@@ -102,17 +152,33 @@ pub fn draft<P: Provider + ?Sized>(
     };
     let windows = batches(texts.iter().copied(), limit);
 
-    let total = windows.len() + usize::from(windows.len() > 1);
+    let several = windows.len() > 1;
+    let total = windows.len() + usize::from(several);
     progress(0, total);
     let mut summaries = Vec::new();
     let mut points = Vec::new();
-    for (i, window) in windows.iter().enumerate() {
-        let part = provider
-            .extract(
-                &guides(notes, &related, &window.originals),
-                &window.passages,
-            )
-            .map_err(DraftError::Provider)?;
+    let mut missing = Vec::new();
+    let mut parts = Vec::new();
+    for (i, window) in windows.into_iter().enumerate() {
+        let (read, refused) = read(provider, window, &|originals| {
+            guides(notes, &related, originals)
+        })
+        .map_err(DraftError::Provider)?;
+        parts.extend(read);
+        // Rien d'exploitable depuis le début : inutile d'insister sur toute la réunion.
+        if let Some(e) = refused
+            && parts.iter().all(|(_, part)| part.is_none())
+        {
+            return Err(DraftError::Provider(e));
+        }
+        progress(i + 1, total);
+    }
+    for (window, part) in parts {
+        let Some(part) = part else {
+            let at = |i: Option<&usize>| i.map_or(0, |&i| sources[i].start_ms);
+            missing.push((at(window.originals.first()), at(window.originals.last())));
+            continue;
+        };
         if !part.summary.trim().is_empty() {
             summaries.push(part.summary.trim().to_owned());
         }
@@ -147,16 +213,16 @@ pub fn draft<P: Provider + ?Sized>(
                 Claim::from_sources(nature, &point.text, cited).ok_or(DraftError::InvalidPoint)?,
             );
         }
-        progress(i + 1, total);
     }
     // Une condensation hors budget ne doit pas faire disparaître les premiers résumés.
     let summary = if summaries.len() > 1
         && batches(summaries.iter().map(String::as_str), CONTEXT_BYTES).len() == 1
     {
-        let condensed = provider
-            .extract(&[], &summaries)
-            .map_err(DraftError::Provider)?
-            .summary;
+        let condensed = match provider.extract(&[], &summaries) {
+            Ok(part) => part.summary,
+            Err(e) if P::retry_shorter(&e) => String::new(),
+            Err(e) => return Err(DraftError::Provider(e)),
+        };
         if condensed.trim().is_empty() {
             summaries.join("\n\n")
         } else {
@@ -165,7 +231,7 @@ pub fn draft<P: Provider + ?Sized>(
     } else {
         summaries.join("\n\n")
     };
-    if windows.len() > 1 {
+    if several {
         progress(total, total);
     }
     report::compare_sources(&mut points, sources);
@@ -189,7 +255,11 @@ pub fn draft<P: Provider + ?Sized>(
             cited,
         ));
     }
-    Ok(Draft { summary, points })
+    Ok(Draft {
+        summary,
+        points,
+        missing,
+    })
 }
 
 /// Notes utiles à une tranche : celles dont elle parle. Une note sans rapport pousserait le

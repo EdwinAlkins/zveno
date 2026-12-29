@@ -2,6 +2,23 @@
 
 One section per version, newest first. The section is used as the text of the GitHub release.
 
+## 0.1.2
+
+### Fixed
+
+- **Summaries of busy meetings no longer fail** because one part of the transcript was too dense for the local model. Zveno now splits that part and tries again. This can take several more minutes.
+- If a few passages still cannot be summarized, you get the rest of the summary, with the times of the passages to read in the transcript.
+- The error message is clearer when no summary can be written.
+
+If a summary failed before, open the meeting and choose **Write the summary** again. Your transcript is still there.
+
+### Install
+
+1. Download `zveno_0.1.2_amd64.deb` below.
+2. In the download folder, run `sudo apt install ./zveno_0.1.2_amd64.deb`.
+
+**You need** Ubuntu 24.04 or later, Linux Mint 22 or Debian 13, and an x86-64 processor with AVX2. This is an early alpha: please [report problems](https://github.com/EdwinAlkins/zveno/issues).
+
 ## 0.1.1
 
 ### New

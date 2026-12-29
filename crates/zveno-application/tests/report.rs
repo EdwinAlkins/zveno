@@ -202,3 +202,119 @@ fn notes_personnelles_rapprochees_sans_devenir_des_propos() {
     assert!(!doc.text.contains("Zoé"));
     assert_eq!(doc.links[1].evidence[0].segment.as_str(), "90");
 }
+
+/// Refuse les tranches de plus de `max` passages et celles qui contiennent « illisible ».
+struct Picky {
+    max: usize,
+    calls: std::cell::RefCell<Vec<usize>>,
+}
+impl Provider for Picky {
+    type Error = &'static str;
+    fn extract(&self, _: &[String], passages: &[String]) -> Result<CatchUp, Self::Error> {
+        self.calls.borrow_mut().push(passages.len());
+        if passages.iter().any(|p| p.contains("panne")) {
+            return Err("panne");
+        }
+        if passages.len() > self.max || passages.iter().any(|p| p.contains("illisible")) {
+            return Err("coupée");
+        }
+        Ok(CatchUp {
+            summary: format!("Dès {}.", passages[0]),
+            points: vec![CatchUpPoint {
+                kind: "point".into(),
+                text: format!("Sujet {}", passages[passages.len() - 1]),
+                passages: vec![passages.len() - 1],
+            }],
+        })
+    }
+    fn retry_shorter(error: &Self::Error) -> bool {
+        *error == "coupée"
+    }
+}
+
+fn numbered(count: u64, odd: Option<(u64, &str)>) -> Vec<Segment> {
+    (0..count)
+        .map(|i| Segment {
+            id: SegmentId::new(i.to_string()).unwrap(),
+            revision: RevisionNumber::FIRST,
+            track: Track::Output,
+            start_ms: i * 1000,
+            stability: Stability::Final,
+            text: match odd {
+                Some((at, text)) if at == i => text.into(),
+                _ => format!("p{i}"),
+            },
+        })
+        .collect()
+}
+
+#[test]
+fn tranche_refusee_coupee_en_deux_sans_perdre_ni_decaler_les_sources() {
+    let picky = Picky {
+        max: 40,
+        calls: Default::default(),
+    };
+    let steps = std::cell::RefCell::new(vec![]);
+    let result = draft(&picky, &[], &numbered(100, None), &|done, total| {
+        steps.borrow_mut().push((done, total))
+    })
+    .unwrap();
+    // 80 refusés, relus en 40 et 40, puis les 20 derniers et la condensation des trois résumés.
+    assert_eq!(*picky.calls.borrow(), [80, 40, 40, 20, 3]);
+    assert_eq!(*steps.borrow(), [(0, 3), (1, 3), (2, 3), (3, 3)]);
+    assert!(result.missing.is_empty());
+    let doc = zveno_core::report::compose(&result.summary, result.points, false, 0);
+    let cited: Vec<_> = doc
+        .links
+        .iter()
+        .map(|l| l.evidence[0].segment.as_str())
+        .collect();
+    assert_eq!(cited, ["39", "79", "99"]);
+}
+
+#[test]
+fn extrait_illisible_signale_et_reste_du_compte_rendu_garde() {
+    let picky = Picky {
+        max: 80,
+        calls: Default::default(),
+    };
+    let sources = numbered(100, Some((50, "illisible")));
+    let result = draft(&picky, &[], &sources, &|_, _| {}).unwrap();
+    assert_eq!(*picky.calls.borrow(), [80, 40, 40, 20, 20, 20, 3]);
+    assert_eq!(result.missing, [(40_000, 59_000)]);
+    assert_eq!(result.points.len(), 3);
+}
+
+#[test]
+fn condensation_refusee_garde_les_resumes_des_tranches() {
+    let picky = Picky {
+        max: 1,
+        calls: Default::default(),
+    };
+    let result = draft(&picky, &[], &numbered(2, None), &|_, _| {}).unwrap();
+    assert_eq!(*picky.calls.borrow(), [2, 1, 1, 2]);
+    assert_eq!(result.summary, "Dès p0.\n\nDès p1.");
+}
+
+#[test]
+fn moteur_inexploitable_ou_en_panne_arrete_sans_insister() {
+    let picky = Picky {
+        max: 0,
+        calls: Default::default(),
+    };
+    assert!(matches!(
+        draft(&picky, &[], &numbered(300, None), &|_, _| {}),
+        Err(DraftError::Provider("coupée"))
+    ));
+    // Une seule tranche essayée : entière, en deux, en quatre.
+    assert_eq!(*picky.calls.borrow(), [80, 40, 20, 20, 40, 20, 20]);
+    let down = Picky {
+        max: 80,
+        calls: Default::default(),
+    };
+    assert!(matches!(
+        draft(&down, &[], &numbered(100, Some((0, "panne"))), &|_, _| {}),
+        Err(DraftError::Provider("panne"))
+    ));
+    assert_eq!(*down.calls.borrow(), [80]);
+}

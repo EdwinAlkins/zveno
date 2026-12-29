@@ -10,6 +10,7 @@ use zveno_application::{Provider, draft};
 use zveno_core::{
     Segment,
     report::{Document, compose},
+    t,
 };
 
 /// Préférence « oui » : heures des passages cités écrites dans la note. Absente : non.
@@ -29,7 +30,28 @@ pub fn write_report(
         DraftError::Provider(e) => e,
         DraftError::InvalidPoint => TransportError::InvalidResponse,
     })?;
-    Ok(compose(&report.summary, report.points, stamps, day))
+    let mut doc = compose(&report.summary, report.points, stamps, day);
+    signal_missing(&mut doc.text, &report.missing);
+    Ok(doc)
+}
+
+/// Extraits sans résumé, écrits juste avant la mention finale : les liens déjà posés restent
+/// valables.
+fn signal_missing(text: &mut String, missing: &[(u64, u64)]) {
+    use zveno_core::report::{footer, timestamp};
+    if missing.is_empty() {
+        return;
+    }
+    let mut section = String::from(t!(
+        "### Passages non résumés\n\nLe modèle n'a pas su les traiter. Relisez-les dans le verbatim.\n\n",
+        "### Passages not summarized\n\nThe model could not process them. Read them in the transcript.\n\n"
+    ));
+    for &(start, end) in missing {
+        section.push_str(&format!("- {} – {}\n", timestamp(start), timestamp(end)));
+    }
+    section.push('\n');
+    let at = text.rfind(footer()).unwrap_or(text.len());
+    text.insert_str(at, &section);
 }
 
 impl Provider for dyn Assistant + '_ {
@@ -40,6 +62,9 @@ impl Provider for dyn Assistant + '_ {
         passages: &[String],
     ) -> Result<zveno_application::CatchUp, Self::Error> {
         self.catch_up_noted(notes, passages)
+    }
+    fn retry_shorter(error: &Self::Error) -> bool {
+        *error == TransportError::InvalidResponse
     }
 }
 
@@ -133,6 +158,19 @@ mod tests {
             assert_eq!(link.evidence[0].start_ms, (i % 3) as u64 * 80_000);
         }
         assert!(report.text.trim_end().ends_with(zveno_core::report::FOOTER));
+    }
+
+    #[test]
+    fn passages_refuses_signales_avant_la_mention_finale() {
+        let footer = zveno_core::report::FOOTER;
+        let mut text = format!("## Compte rendu\n\nRésumé.\n\n{footer}");
+        let same = text.clone();
+        signal_missing(&mut text, &[]);
+        assert_eq!(text, same);
+        signal_missing(&mut text, &[(65_000, 130_000)]);
+        assert!(text.starts_with("## Compte rendu\n\nRésumé.\n\n### Passages non résumés"));
+        assert!(text.contains("- 01:05 – 02:10\n"));
+        assert!(text.ends_with(footer));
     }
 }
 
@@ -268,4 +306,46 @@ fn notes_personnelles_modele_local() {
         assert!(!report.text.contains("Neptune"));
         assert_eq!(report.text.contains("Vos notes"), !notes.is_empty());
     }
+}
+
+/// Essai réel : réunion fictive dont une tranche demande plus que la sortie du moteur.
+#[test]
+#[ignore = "moteur et modèle locaux nécessaires"]
+fn tranche_dense_modele_local() {
+    let engine = super::LocalTransport::new(super::LocalConfig::from_env().unwrap());
+    let who = ["Paul", "Marie", "Alice", "Marc", "Zoé", "Hugo", "Léa"];
+    let topics = [
+        "le budget",
+        "la salle",
+        "le traiteur",
+        "la sono",
+        "les affiches",
+        "le parking",
+        "la mairie",
+        "les bénévoles",
+        "le planning",
+        "la billetterie",
+    ];
+    let lines: Vec<String> = (0..80)
+        .map(|i| {
+            let (who, topic) = (who[i % 7], topics[i * 3 % 10]);
+            let said = match i % 5 {
+                0 => format!("doit relancer {topic} avant vendredi"),
+                1 => format!("propose de revoir {topic} la semaine prochaine"),
+                2 => format!("a terminé le point sur {topic} hier"),
+                3 => format!("demande qui s'occupe de {topic}"),
+                _ => format!("confirme qu'on garde {topic} comme prévu"),
+            };
+            format!("{who} {said}, dossier {}.", i + 1)
+        })
+        .collect();
+    let started = std::time::Instant::now();
+    let report = write_report(&engine, &[], &segments(lines), false, 20_805, &|_, _| {}).unwrap();
+    println!(
+        "--- {:.0} s, {} liens\n{}",
+        started.elapsed().as_secs_f64(),
+        report.links.len(),
+        report.text
+    );
+    assert!(!report.links.is_empty());
 }

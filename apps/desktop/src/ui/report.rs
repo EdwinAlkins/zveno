@@ -16,7 +16,7 @@ fn message(error: ReportError) -> String {
         }
         ReportError::Worker => t!("Le travail de rédaction s’est arrêté.", "The writing task stopped.").into(),
         ReportError::Engine(crate::inference::TransportError::InvalidResponse) => {
-            t!("Réponse ou citations invalides. La note est conservée. Vérifiez le verbatim avant de réessayer.", "Invalid response or citations. Your note is unchanged. Check the transcript before trying again.").into()
+            t!("Le modèle n’a pas réussi à rédiger le compte rendu. Votre note et le verbatim sont conservés.", "The model could not write the summary. Your note and the transcript are kept.").into()
         }
         ReportError::Engine(_) => {
             t!("Rédaction interrompue. Vérifiez le moteur et le format de sa réponse.", "Writing interrupted. Check the engine and the format of its response.").into()

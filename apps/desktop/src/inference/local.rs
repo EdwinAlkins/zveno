@@ -682,7 +682,27 @@ impl LocalTransport {
         }
         let body = catch_up_body(notes, passages)?;
         let reply = self.ask_engine(&body)?;
-        catch_up_reply(&reply, passages.len())
+        catch_up_reply(&reply, passages.len()).inspect_err(|_| {
+            crate::log::warn(
+                "moteur.reponse_refusee",
+                &[
+                    ("moteur", "llama".into()),
+                    ("cause", refusal(&reply).into()),
+                    ("passages", passages.len().into()),
+                    ("octets", reply.len().into()),
+                ],
+            );
+        })
+    }
+}
+
+/// Cause d'un refus, pour le journal. Rien du contenu n'y figure.
+fn refusal(reply: &str) -> &'static str {
+    match serde_json::from_str::<CatchUpReply>(reply) {
+        // Le moteur s'arrête à sa limite de sortie sans fermer le JSON.
+        Err(e) if e.is_eof() => "json_coupe",
+        Err(_) => "json_illisible",
+        Ok(_) => "contenu_hors_bornes",
     }
 }
 
@@ -880,6 +900,11 @@ mod tests {
                 Err(TransportError::InvalidResponse)
             );
         }
+        let cut = &reply[..reply.len() - 4];
+        assert_eq!(catch_up_reply(cut, 2), Err(TransportError::InvalidResponse));
+        assert_eq!(refusal(cut), "json_coupe");
+        assert_eq!(refusal("{}"), "json_illisible");
+        assert_eq!(refusal(&reply.replace("2,2,1", "")), "contenu_hors_bornes");
     }
 
     #[test]
