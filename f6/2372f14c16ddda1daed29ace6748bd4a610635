@@ -1,0 +1,19 @@
+site/index.html
+  s_9e69e36a6be9dd::t_9c15bd7342aac0 154,289-290,293-307
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f62372f14c16ddda1daed29ace6748bd4a610635",
+  "prompts": {},
+  "sessions": {
+    "s_9e69e36a6be9dd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "839e5630-ba45-43c5-8954-ed47e733d65d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    }
+  }
+}
