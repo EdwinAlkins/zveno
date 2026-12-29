@@ -1,0 +1,18 @@
+CHANGELOG.md
+  h_6b94330157977f 5-19
+Cargo.lock
+  h_6b94330157977f 3867
+apps/desktop/Cargo.toml
+  h_6b94330157977f 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dceaab8ce7612e481fe07e2470c210b0daa61712",
+  "prompts": {},
+  "humans": {
+    "h_6b94330157977f": {
+      "author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    }
+  }
+}
