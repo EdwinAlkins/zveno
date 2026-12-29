@@ -225,19 +225,32 @@ fn decode<T: serde::de::DeserializeOwned>(reply: &str) -> Result<T, TransportErr
 }
 
 impl EngineItem {
-    fn check(&self, catchup: bool) -> Result<(), TransportError> {
+    /// Première limite dépassée, en code fixe pour le journal.
+    fn fault(&self, catchup: bool) -> Option<&'static str> {
         if !(matches!(
             self.kind.as_str(),
             "decision" | "action" | "question_ouverte"
         ) || catchup && self.kind == "point")
-            || self.texte.trim().is_empty()
-            || self.texte.chars().count() > MAX_TEXT_CHARS
-            || self.preuves.is_empty()
-            || self.preuves.len() > MAX_EVIDENCE
         {
-            return Err(TransportError::InvalidResponse);
+            Some("type_inconnu")
+        } else if self.texte.trim().is_empty() {
+            Some("texte_vide")
+        } else if self.texte.chars().count() > MAX_TEXT_CHARS {
+            Some("texte_trop_long")
+        } else if self.preuves.is_empty() {
+            Some("sans_preuve")
+        } else if self.preuves.len() > MAX_EVIDENCE {
+            Some("trop_de_preuves")
+        } else {
+            None
         }
-        Ok(())
+    }
+
+    fn check(&self, catchup: bool) -> Result<(), TransportError> {
+        match self.fault(catchup) {
+            Some(_) => Err(TransportError::InvalidResponse),
+            None => Ok(()),
+        }
     }
 }
 
@@ -377,6 +390,18 @@ struct CatchUpReply {
     points: Vec<EngineItem>,
 }
 
+impl CatchUpReply {
+    fn oversized(&self) -> Option<&'static str> {
+        if self.points.len() > MAX_ITEMS {
+            Some("trop_de_points")
+        } else if self.resume.chars().count() > 2048 {
+            Some("resume_trop_long")
+        } else {
+            None
+        }
+    }
+}
+
 fn catch_up_body(notes: &[String], passages: &[String]) -> Result<String, TransportError> {
     let mut head = String::from("MODE rattrapage\n");
     if !notes.is_empty() {
@@ -426,19 +451,37 @@ fn indices(mut numbers: Vec<usize>, count: usize) -> Result<Vec<usize>, Transpor
     Ok(numbers.into_iter().map(|n| n - 1).collect())
 }
 
+/// Un point invalide est écarté et noté au journal, les autres sont gardés. Si aucun ne tient,
+/// la réponse est refusée : une tranche plus courte peut réussir.
 pub(super) fn catch_up_reply(reply: &str, count: usize) -> Result<CatchUp, TransportError> {
     let reply: CatchUpReply = decode(reply)?;
-    if reply.points.len() > MAX_ITEMS || reply.resume.chars().count() > 2048 {
+    if reply.oversized().is_some() {
         return Err(TransportError::InvalidResponse);
     }
+    let total = reply.points.len();
     let mut points = Vec::new();
     for item in reply.points {
-        item.check(true)?;
-        points.push(CatchUpPoint {
-            kind: item.kind,
-            text: item.texte.trim().into(),
-            passages: indices(item.preuves, count)?,
-        });
+        let cause = match item.fault(true) {
+            Some(cause) => cause,
+            None => match indices(item.preuves, count) {
+                Ok(passages) => {
+                    points.push(CatchUpPoint {
+                        kind: item.kind,
+                        text: item.texte.trim().into(),
+                        passages,
+                    });
+                    continue;
+                }
+                Err(_) => "preuve_hors_extrait",
+            },
+        };
+        crate::log::warn(
+            "moteur.point_ecarte",
+            &[("cause", cause.into()), ("points", total.into())],
+        );
+    }
+    if total > 0 && points.is_empty() {
+        return Err(TransportError::InvalidResponse);
     }
     Ok(CatchUp {
         summary: reply.resume.trim().into(),
@@ -702,7 +745,7 @@ fn refusal(reply: &str) -> &'static str {
         // Le moteur s'arrête à sa limite de sortie sans fermer le JSON.
         Err(e) if e.is_eof() => "json_coupe",
         Err(_) => "json_illisible",
-        Ok(_) => "contenu_hors_bornes",
+        Ok(reply) => reply.oversized().unwrap_or("aucun_point_valide"),
     }
 }
 
@@ -904,7 +947,32 @@ mod tests {
         assert_eq!(catch_up_reply(cut, 2), Err(TransportError::InvalidResponse));
         assert_eq!(refusal(cut), "json_coupe");
         assert_eq!(refusal("{}"), "json_illisible");
-        assert_eq!(refusal(&reply.replace("2,2,1", "")), "contenu_hors_bornes");
+        assert_eq!(refusal(&reply.replace("2,2,1", "")), "aucun_point_valide");
+        let long = reply.replace("Deux phrases.", &"é".repeat(2049));
+        assert_eq!(
+            catch_up_reply(&long, 2),
+            Err(TransportError::InvalidResponse)
+        );
+        assert_eq!(refusal(&long), "resume_trop_long");
+    }
+
+    #[test]
+    fn point_invalide_ecarte_sans_perdre_les_autres() {
+        let reply = |evidence: &str| {
+            format!(
+                r#"{{"resume":"Résumé.","points":[{{"type":"point","texte":"Écarté","preuves":[{evidence}]}},{{"type":"action","texte":"Gardé","preuves":[2]}}]}}"#
+            )
+        };
+        for bad in ["", "1,2,1,2,1,2,1,2,1", "3", "0"] {
+            let got = catch_up_reply(&reply(bad), 2).unwrap();
+            assert_eq!(got.summary, "Résumé.");
+            assert_eq!(got.points.len(), 1, "{bad}");
+            assert_eq!(got.points[0].text, "Gardé");
+            assert_eq!(got.points[0].passages, [1]);
+        }
+        assert_eq!(catch_up_reply(&reply("1"), 2).unwrap().points.len(), 2);
+        let none = catch_up_reply(r#"{"resume":"Rien.","points":[]}"#, 2).unwrap();
+        assert!(none.points.is_empty());
     }
 
     #[test]

@@ -386,7 +386,8 @@ fn complaint(line: &str) -> Option<&'static str> {
             "carte_graphique_absente"
         } else if has(&["context size", "exceeds the", "too many tokens"]) {
             "contexte_depasse"
-        } else if has(&["assert", "abort"]) {
+        } else if has(&["assert", "abort"]) && !has(&["set_abort_callback"]) {
+            // llama.cpp écrit « set_abort_callback: call » à chaque démarrage normal.
             "assertion"
         } else if has(&["error", "failed"]) {
             "autre_erreur"
@@ -577,6 +578,9 @@ mod tests {
                 Some("modele_illisible"),
             ),
             ("whisper_init: loading model", None),
+            ("set_abort_callback: call", None),
+            ("ggml.c:12: GGML_ASSERT(a) failed", Some("assertion")),
+            ("Aborted (core dumped)", Some("assertion")),
             ("un error dans une phrase", Some("autre_erreur")),
         ] {
             assert_eq!(complaint(line), code, "{line}");

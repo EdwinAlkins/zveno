@@ -62,13 +62,14 @@ static const std::string LANGUAGE_FR = "LANGUE fr\n";
 
 // Même forme que le schéma de tools/synthesis_window.py. Espaces bornés mais assez larges
 // pour l'indentation naturelle du modèle : trop serrés, il ferme la liste sans rien relever.
+// De une à huit preuves par élément, comme MAX_EVIDENCE du cœur, qui refuse le reste.
 static const char *GRAMMAR = R"(root ::= "{" ws "\"propositions\"" ws ":" ws "[" ws items? ws "]" ws "}"
 items ::= item (ws "," ws item)*
-item ::= "{" ws "\"type\"" ws ":" ws kind ws "," ws "\"texte\"" ws ":" ws string ws "," ws "\"preuves\"" ws ":" ws "[" ws nums? ws "]" ws "}"
+item ::= "{" ws "\"type\"" ws ":" ws kind ws "," ws "\"texte\"" ws ":" ws string ws "," ws "\"preuves\"" ws ":" ws "[" ws nums ws "]" ws "}"
 kind ::= "\"decision\"" | "\"action\"" | "\"question_ouverte\""
 string ::= "\"" char* "\""
 char ::= [^"\\\x00-\x1F] | "\\" ["\\/bfnrt]
-nums ::= num (ws "," ws num)*
+nums ::= num (ws "," ws num){0,7}
 num ::= [1-9] [0-9]? [0-9]? [0-9]? [0-9]? [0-9]?
 ws ::= [ \t\n]{0,16}
 )";
@@ -89,11 +90,11 @@ static const char *CATCHUP_INSTRUCTION =
 
 static const char *CATCHUP_GRAMMAR = R"(root ::= "{" ws "\"resume\"" ws ":" ws string ws "," ws "\"points\"" ws ":" ws "[" ws items? ws "]" ws "}"
 items ::= item (ws "," ws item)*
-item ::= "{" ws "\"type\"" ws ":" ws kind ws "," ws "\"texte\"" ws ":" ws string ws "," ws "\"preuves\"" ws ":" ws "[" ws nums? ws "]" ws "}"
+item ::= "{" ws "\"type\"" ws ":" ws kind ws "," ws "\"texte\"" ws ":" ws string ws "," ws "\"preuves\"" ws ":" ws "[" ws nums ws "]" ws "}"
 kind ::= "\"decision\"" | "\"action\"" | "\"question_ouverte\"" | "\"point\""
 string ::= "\"" char* "\""
 char ::= [^"\\\x00-\x1F] | "\\" ["\\/bfnrt]
-nums ::= num (ws "," ws num)*
+nums ::= num (ws "," ws num){0,7}
 num ::= [1-9] [0-9]? [0-9]? [0-9]? [0-9]? [0-9]?
 ws ::= [ \t\n]{0,16}
 )";
@@ -110,7 +111,7 @@ static const char *QUESTION_INSTRUCTION =
 static const char *QUESTION_GRAMMAR = R"(root ::= "{" ws "\"reponse\"" ws ":" ws string ws "," ws "\"preuves\"" ws ":" ws "[" ws nums? ws "]" ws "}"
 string ::= "\"" char* "\""
 char ::= [^"\\\x00-\x1F] | "\\" ["\\/bfnrt]
-nums ::= num (ws "," ws num)*
+nums ::= num (ws "," ws num){0,7}
 num ::= [1-9] [0-9]? [0-9]? [0-9]? [0-9]? [0-9]?
 ws ::= [ \t\n]{0,16}
 )";
