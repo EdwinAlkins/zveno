@@ -1,0 +1,27 @@
+apps/desktop/src/inference/local.rs
+  s_fc279aed0b574c::t_b3e6965a194450 685-705,903-907
+apps/desktop/src/inference/report.rs
+  s_fc279aed0b574c::t_10307f886b9bdf 13,33-54,66-68,162-174,310-351
+apps/desktop/src/ui/report.rs
+  s_fc279aed0b574c::t_c8ee34b97a5e5a 19
+crates/zveno-application/src/lib.rs
+  s_fc279aed0b574c::t_eefbbdb929ea6c 28-32,38-39,54-56,62-101,155-156,160-181,221-225,234,258-262
+crates/zveno-application/tests/report.rs
+  s_fc279aed0b574c::t_98479a638f66c1 205-320
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9c2a8a5746ad34d69a89abc74b8466d567504da1",
+  "prompts": {},
+  "sessions": {
+    "s_fc279aed0b574c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8d33a392-5482-4583-8583-ccd2613a5e42",
+        "model": "unknown"
+      },
+      "human_author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    }
+  }
+}
