@@ -136,6 +136,7 @@ impl Store {
         let sources = self
             .timeline(session)?
             .into_iter()
+            .filter(|p| !p.echo)
             .map(|p| p.segment)
             .collect();
         // Notes au moment de la fin de réunion : lues par le moteur de cet ordinateur seulement.

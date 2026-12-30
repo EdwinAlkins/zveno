@@ -7,7 +7,7 @@ use super::{
 };
 use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
 use std::path::Path;
-use zveno_core::{Content, NoteId, SessionId, Stability};
+use zveno_core::{Content, NoteId, SessionId};
 
 /// Une note et la séance dont elle garde le verbatim.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -188,9 +188,7 @@ impl Reader {
     pub fn transcript(&self, meeting: &Meeting) -> Result<Vec<Passage>, StoreError> {
         let session = parse(SessionId::new, meeting.session.clone())?;
         let mut passages = passages::timeline(&self.conn, &session)?;
-        passages.retain(|p| {
-            p.segment.stability == Stability::Final && !p.segment.text.trim().is_empty()
-        });
+        passages.retain(Passage::usable);
         Ok(passages)
     }
 }

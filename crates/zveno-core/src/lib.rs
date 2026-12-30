@@ -45,6 +45,7 @@ pub use proposal::{
 pub use transcript::{Segment, SegmentId, Stability, Track, Transcript, TranscriptError};
 
 pub mod capture;
+pub mod echo;
 pub mod export;
 pub mod report;
 pub mod review;

@@ -9,7 +9,7 @@ use rusqlite::{OptionalExtension, params};
 use std::sync::Arc;
 use std::thread::JoinHandle;
 use zveno_core::{
-    NoteId, Notebook, Resolver, SegmentId, SessionId, SourceRef, Visibility,
+    NoteId, Notebook, Resolver, SessionId, SourceRef, Stability, Visibility,
     synthesis::{RawItem, Selection, validate},
 };
 use zveno_core::{t, tf};
@@ -213,18 +213,14 @@ impl Store {
                 .add(format!("N{:04}", i + 1), source)
                 .map_err(|err| StoreError::Corrupt(format!("{err:?}")))?;
         }
-        let mut stmt = self.conn.prepare(
-            "SELECT id, MAX(revision), MIN(start_ms) FROM segments
-             WHERE session = ?1 AND stability = 'final' GROUP BY id ORDER BY 3, 1",
-        )?;
-        let rows = stmt.query_map([session.as_str()], |row| {
-            Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
-        })?;
-        for (i, row) in rows.enumerate() {
-            let (id, revision) = row?;
+        let heard = self
+            .timeline(session)?
+            .into_iter()
+            .filter(|p| p.segment.stability == Stability::Final && !p.echo);
+        for (i, p) in heard.enumerate() {
             let source = SourceRef::Segment {
-                segment: super::parse(SegmentId::new, id)?,
-                revision: super::derived::revision_number(revision)?,
+                segment: p.segment.id,
+                revision: p.segment.revision,
             };
             selection
                 .add(format!("P{:05}", i + 1), source)

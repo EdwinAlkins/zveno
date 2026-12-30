@@ -96,6 +96,8 @@ impl Timeline {
         let hits: Vec<_> = self
             .rows
             .iter()
+            // Un écho cité par un ancien compte rendu reste consultable.
+            .filter(|p| !p.echo || Some(&p.segment.id) == self.selected.as_ref())
             .filter(|p| query.is_empty() || p.segment.text.to_lowercase().contains(&query))
             .collect();
         let mut lines: Vec<Line> = hits.into_iter().map(Line::Passage).collect();
@@ -444,6 +446,7 @@ impl Zveno {
             }
             return;
         }
+        let known = view.rows.len();
         for item in report.saved {
             if Some(&item.session) != current.as_ref()
                 || view.rows.iter().any(|p| p.segment.id == item.segment.id)
@@ -459,8 +462,12 @@ impl Zveno {
                     segment: item.segment,
                     end_ms: Some(item.end_ms),
                     corrected: false,
+                    echo: false,
                 },
             );
+        }
+        if view.rows.len() != known {
+            crate::storage::mark_echoes(&mut view.rows);
         }
     }
 
@@ -819,6 +826,7 @@ mod tests {
                 },
                 end_ms: Some(1_125_000),
                 corrected: false,
+                echo: false,
             }],
             ..Default::default()
         };
@@ -846,6 +854,7 @@ mod tests {
             },
             end_ms: None,
             corrected: false,
+            echo: false,
         };
         let incident = |kind, start_ms, end_ms| Incident {
             kind,
@@ -910,6 +919,7 @@ mod tests {
                 },
                 end_ms: None,
                 corrected: false,
+                echo: false,
             })
             .collect();
         let mut view = Timeline {
@@ -959,6 +969,7 @@ mod tests {
             },
             end_ms: None,
             corrected: false,
+            echo: false,
         };
         let long = "Phrase synthétique ".repeat(20);
         let mut view = Timeline {
@@ -985,6 +996,49 @@ mod tests {
         };
         assert!((left("Merci.") - left("Phrase synth")).abs() < 1.0);
         out.drop_without_applying_deltas();
+    }
+
+    #[test]
+    fn echo_du_micro_masque_sauf_s_il_est_ouvert_depuis_une_preuve() {
+        let ctx = egui::Context::default();
+        theme::install(&ctx, Some(egui::Theme::Light));
+        let passage = |id: &str, track, text: &str, echo| Passage {
+            segment: zveno_core::Segment {
+                id: SegmentId::new(id).unwrap(),
+                track,
+                start_ms: 1_000,
+                revision: zveno_core::RevisionNumber::FIRST,
+                stability: Stability::Final,
+                text: text.into(),
+            },
+            end_ms: None,
+            corrected: false,
+            echo,
+        };
+        let mut view = Timeline {
+            loaded: true,
+            rows: vec![
+                passage("s", Track::Output, "Phrase d'origine", false),
+                passage("m", Track::Microphone, "Phrase reprise", true),
+            ],
+            ..Default::default()
+        };
+        let mut shown = |selected: Option<&str>| {
+            view.selected = selected.map(|id| SegmentId::new(id).unwrap());
+            let out = ctx.run_ui(Default::default(), |ui| {
+                ui.set_width(300.);
+                view.listing(ui);
+            });
+            let found = ["origine", "reprise"].map(|needle| {
+                out.shapes.iter().any(|s| {
+                    matches!(&s.shape, egui::Shape::Text(t) if t.galley.text().contains(needle))
+                })
+            });
+            out.drop_without_applying_deltas();
+            found
+        };
+        assert_eq!(shown(None), [true, false]);
+        assert_eq!(shown(Some("m")), [true, true]);
     }
 
     #[test]

@@ -357,3 +357,57 @@ fn passage_corrige_puis_supprime_sans_reste_dans_l_index() {
     drop(store);
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+/// Réunion fictive sans casque : le micro reprend trois phrases des participants.
+#[test]
+fn echo_du_micro_garde_en_base_mais_ecarte_des_lectures() {
+    let dir = std::env::temp_dir().join(format!("zveno-echo-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let (mut store, _) = Store::open(&dir).unwrap();
+    store.begin_session(&a(), 0).unwrap();
+    let said = |id: &str, track, start_ms, text: &str| Final {
+        session: a(),
+        segment: Segment {
+            id: SegmentId::new(id).unwrap(),
+            revision: RevisionNumber::FIRST,
+            track,
+            start_ms,
+            stability: Stability::Final,
+            text: text.into(),
+        },
+        end_ms: start_ms + 4_000,
+    };
+    let (me, them) = (Track::Microphone, Track::Output);
+    let items = vec![
+        said("s1", them, 0, "On commence par le plan des stands."),
+        said("m1", me, 100, "on commence par le plan des stands"),
+        said("s2", them, 10_000, "Le traiteur a répondu hier soir."),
+        said("m2", me, 10_100, "le traiteur a répondu hier soir"),
+        said("s3", them, 20_000, "Il reste à choisir le menu de samedi."),
+        said("m3", me, 20_100, "Il reste à choisir le menu de samedi"),
+        said("m4", me, 26_000, "Je propose un menu froid, plus simple."),
+    ];
+    assert_eq!(store.record_voice(items, &[]).saved.len(), 7);
+    let echoes = |store: &Store| -> Vec<String> {
+        let rows = store.timeline(&a()).unwrap();
+        assert_eq!(rows.len(), 7);
+        let echo = rows.iter().filter(|p| p.echo);
+        echo.map(|p| p.segment.id.as_str().to_owned()).collect()
+    };
+    assert_eq!(echoes(&store), ["m1", "m2", "m3"]);
+    let read = store.recent_passages(&a(), 10).unwrap();
+    assert_eq!(read.len(), 4);
+    assert_eq!(read[3].1, "Je propose un menu froid, plus simple.");
+
+    // Corriger un passage affirme que la personne l'a dit.
+    store
+        .change_passage(&super::ChangePassage {
+            session: a(),
+            id: SegmentId::new("m2").unwrap(),
+            expected: RevisionNumber::FIRST,
+            text: Some("Le traiteur a répondu hier soir.".into()),
+        })
+        .unwrap();
+    assert_eq!(echoes(&store), ["m1", "m3"]);
+    std::fs::remove_dir_all(dir).unwrap();
+}

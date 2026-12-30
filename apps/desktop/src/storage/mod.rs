@@ -33,6 +33,7 @@ mod timeline_tests;
 
 pub use backup::{Fingerprint, RestoreReport, Staged, create_backup, stage_restore};
 pub use erasure::{Erasure, Inventory};
+pub(crate) use passages::mark_echoes;
 pub use passages::{ChangePassage, Passage};
 pub use reader::{Found, Meeting, Reader};
 pub use reading::{Reading, ReviewChoice, ReviewPage};
