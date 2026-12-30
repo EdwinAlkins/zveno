@@ -11,12 +11,15 @@ use zveno_core::capture::Phase;
 
 use super::{Request, Zveno, theme};
 use crate::capture::{
-    Selection, Status, Totals, pcm,
+    Selection, Status, Totals,
+    echo::Method,
+    pcm,
     sources::{self, Inventory, InventoryError, Kind, Source, Warning},
 };
 use crate::speech::Config;
 
 pub(super) const GPU_KEY: &str = "acceleration_transcription";
+pub(super) const ECHO_KEY: &str = "echo_micro";
 pub(super) const SPEECH_KEY: &str = "langue_transcription";
 fn gpu_label() -> &'static str {
     t!(
@@ -329,7 +332,33 @@ impl Zveno {
                 move || crate::speech::measure_speed(&config).ok(),
             );
         }
+        self.echo_settings(ui);
         self.speech_setup(ui);
+    }
+
+    /// Deux méthodes le temps de l'essai en réunion réelle.
+    fn echo_settings(&mut self, ui: &mut egui::Ui) {
+        let before = self.recorder.echo;
+        ui.horizontal_wrapped(|ui| {
+            ui.label(t!("Écho sans casque", "Echo without headphones"));
+            for method in Method::ALL {
+                let name = match method {
+                    Method::Sonora => t!("Classique", "Classic"),
+                    Method::Dtln => t!("Petit modèle IA", "Small AI model"),
+                };
+                ui.selectable_value(&mut self.recorder.echo, method, name);
+            }
+            theme::help(
+                ui,
+                t!(
+                    "Retire de votre micro la voix des participants qui sort des haut-parleurs. Le petit modèle IA garde mieux votre voix quand vous parlez en même temps, mais calcule davantage. Tout reste sur cet ordinateur.",
+                    "Removes the participants’ voices, played by the speakers, from your microphone. The small AI model keeps your voice better when you talk at the same time, but computes more. Everything stays on this computer."
+                ),
+            );
+        });
+        if self.recorder.echo != before {
+            self.save_preference(ECHO_KEY, self.recorder.echo.key());
+        }
     }
 
     /// Retient la langue parlée pour les prochaines captures.
@@ -1165,6 +1194,53 @@ mod tests {
         let setup = Transcription::new(Some(config), pref.as_deref(), None).setup();
         assert!(setup.config.unwrap().gpu);
         drop(store);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn methode_contre_l_echo_choisie_dans_audio_et_retenue() {
+        use crate::storage::Store;
+        use crate::ui::settings::SettingsTab;
+
+        let dir = crate::testing::temp_dir("echo-choix");
+        let (store, book) = Store::open(&dir).unwrap();
+        let mut zveno = Zveno::new(store, book, || {});
+        assert_eq!(zveno.recorder.echo, Method::Sonora);
+        zveno.set_settings_tab(SettingsTab::Audio);
+        let ctx = egui::Context::default();
+        theme::install(&ctx, Some(egui::Theme::Light));
+        let frame = |zveno: &mut Zveno, events| {
+            let input = egui::RawInput {
+                events,
+                ..Default::default()
+            };
+            let out = ctx.run_ui(input, |ui| zveno.settings_page(ui, true));
+            let pos = out.shapes.iter().find_map(|s| match &s.shape {
+                egui::Shape::Text(t) if t.galley.text() == "Petit modèle IA" => {
+                    Some(t.visual_bounding_rect().center())
+                }
+                _ => None,
+            });
+            out.drop_without_applying_deltas();
+            pos.expect("choix visible dans Audio")
+        };
+        frame(&mut zveno, vec![]);
+        let pos = frame(&mut zveno, vec![]);
+        for pressed in [true, false] {
+            let click = egui::Event::PointerButton {
+                pos,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: Default::default(),
+            };
+            frame(&mut zveno, vec![egui::Event::PointerMoved(pos), click]);
+        }
+        assert_eq!(zveno.recorder.echo, Method::Dtln);
+        drop(zveno.shutdown());
+        let (store, book) = Store::open(&dir).unwrap();
+        let mut zveno = Zveno::new(store, book, || {});
+        assert_eq!(zveno.recorder.echo, Method::Dtln);
+        drop(zveno.shutdown());
         std::fs::remove_dir_all(dir).unwrap();
     }
 

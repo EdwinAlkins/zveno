@@ -368,6 +368,9 @@ impl Zveno {
         let appearance =
             appearance::from_key(&pref(appearance::APPEARANCE_KEY).unwrap_or_default());
         let speech_lang_pref = pref(recording::SPEECH_KEY);
+        let echo = pref(recording::ECHO_KEY)
+            .and_then(|key| crate::capture::echo::Method::from_key(&key))
+            .unwrap_or_default();
         let transcription = recording::Transcription::new(
             crate::speech::Config::discover(None, speech_choice.as_deref()),
             speech_gpu_pref.as_deref(),
@@ -399,7 +402,8 @@ impl Zveno {
         let recovered = store.interrupted_captures();
         let reports = store.report_states(&book);
         let (mut saver, acks) = Saver::spawn(store, book, notify);
-        let recorder = crate::capture::Recorder::default();
+        let mut recorder = crate::capture::Recorder::default();
+        recorder.echo = echo;
         saver.relay_voice(recorder.finals());
         let mut zveno = Self {
             saver: Some(saver),

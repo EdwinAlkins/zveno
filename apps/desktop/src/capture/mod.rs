@@ -3,6 +3,7 @@
 use zveno_core::t;
 pub mod backlog;
 pub(crate) mod dictation;
+pub(crate) mod echo;
 pub(crate) mod finals;
 mod graph;
 pub mod journal;
@@ -409,6 +410,8 @@ pub(crate) struct Recorder {
     /// T05 · Vidée par le relais du thread de sauvegarde, pas par l'affichage.
     finals: Arc<finals::Finals>,
     worker: Option<thread::JoinHandle<()>>,
+    /// Méthode des prochaines captures.
+    pub echo: echo::Method,
 }
 
 impl Recorder {
@@ -492,8 +495,9 @@ impl Recorder {
             "capture.demande",
             &[("transcription", job.is_some().into())],
         );
+        let echo = self.echo;
         self.worker = Some(thread::spawn(move || {
-            if let Err(reason) = run(&state, window, selection, job.as_ref()) {
+            if let Err(reason) = run(&state, window, selection, job.as_ref(), echo) {
                 crate::log::warn("capture.arretee", &[("cause", reason.into())]);
                 crate::sync::lock(&state).interrupt(window, reason);
             }
@@ -535,6 +539,7 @@ fn run(
     window: Window,
     selection: Selection,
     job: Option<&voice::Job>,
+    method: echo::Method,
 ) -> Result<(), &'static str> {
     let session = session::Session::watch()?;
     selection.verify(&sources::probe().map_err(|_| {
@@ -544,6 +549,9 @@ fn run(
         )
     })?)?;
     let current = || crate::sync::lock(state).capture.current(window);
+    // Au casque, rien à retirer. Sans transcription, le son n'est pas lu.
+    let reference = (job.is_some() && !selection.monitor.on_ears()).then(echo::Reference::new);
+    let reference = reference.as_ref();
     thread::scope(|scope| {
         let (tx, rx) = mpsc::sync_channel(4);
         let mut streams = [None, None];
@@ -567,17 +575,37 @@ fn run(
                     voice::Feed::new(send)
                 });
                 scope.spawn(move || {
+                    let mut canceller = reference
+                        .filter(|_| track == 0)
+                        .map(|r| echo::Canceller::new(r.clone(), method));
                     for result in converter {
-                        let mut state = crate::sync::lock(state);
                         match result {
                             Ok(block) => {
-                                state.converted(window, track, &block);
-                                if let Some(feed) = &mut speech {
-                                    feed.push(&mut state, track, block);
+                                crate::sync::lock(state).converted(window, track, &block);
+                                if track == 1
+                                    && let Some(reference) = reference
+                                {
+                                    reference.push(&block);
+                                }
+                                // Le calcul se fait sans tenir le verrou.
+                                let block = match &mut canceller {
+                                    Some(canceller) => canceller.push(block),
+                                    None => Some(block),
+                                };
+                                if let (Some(feed), Some(block)) = (&mut speech, block) {
+                                    feed.push(&mut crate::sync::lock(state), track, block);
                                 }
                             }
-                            Err(gap) => state.gap(window, track, gap),
+                            Err(gap) => crate::sync::lock(state).gap(window, track, gap),
                         }
+                    }
+                    if let Some(mut canceller) = canceller {
+                        while let Some(block) = canceller.next() {
+                            if let Some(feed) = &mut speech {
+                                feed.push(&mut crate::sync::lock(state), track, block);
+                            }
+                        }
+                        canceller.report();
                     }
                     if let Some(feed) = speech {
                         feed.close(&mut crate::sync::lock(state), track);

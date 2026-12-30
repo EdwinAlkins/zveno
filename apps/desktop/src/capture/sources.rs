@@ -47,6 +47,16 @@ impl Source {
             Kind::Monitor { .. } => 2,
         }
     }
+
+    /// Sortie au casque ou aux écouteurs, d'après son port : le micro ne la reprend pas. Dans
+    /// le doute, faux.
+    pub fn on_ears(&self) -> bool {
+        let port = self.active_port.as_ref().unwrap_or(&self.name);
+        let port = port.to_lowercase();
+        ["headphone", "headset", "earphone"]
+            .iter()
+            .any(|word| port.contains(word))
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -374,6 +384,7 @@ mod tests {
         assert_eq!(inv.sources[1].kind, Kind::Microphone);
         assert!(inv.sources[0].plugged && inv.sources[1].plugged);
         assert!(!inv.sources[2].plugged, "casque déclaré non disponible");
+        assert!(!inv.sources[0].on_ears() && inv.sources[2].on_ears());
         let (plugged, unplugged) = inv.listed(false);
         assert_eq!(plugged.len(), 1);
         assert_eq!(unplugged[0].name, "alsa_input.fictif.Headset");

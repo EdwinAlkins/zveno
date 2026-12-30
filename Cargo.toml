@@ -1,7 +1,21 @@
 [workspace]
-members = ["crates/zveno-core", "crates/zveno-application", "apps/desktop"]
+members = ["crates/zveno-core", "crates/zveno-application", "crates/zveno-dtln", "apps/desktop"]
 resolver = "3"
 
 [workspace.package]
 edition = "2024"
 publish = false
+
+# Calcul du son en temps réel : trop lent sans optimisation, même en développement.
+[profile.dev.package.zveno-dtln]
+opt-level = 3
+[profile.dev.package.sonora]
+opt-level = 3
+[profile.dev.package.sonora-aec3]
+opt-level = 3
+[profile.dev.package.sonora-common-audio]
+opt-level = 3
+[profile.dev.package.sonora-fft]
+opt-level = 3
+[profile.dev.package.sonora-simd]
+opt-level = 3
