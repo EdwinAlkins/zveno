@@ -6,8 +6,8 @@
 //! (source coupée ou mauvais périphérique) et transcription en retard. Chaque incident est
 //! annoncé une fois, puis levé quand la situation revient à la normale. Une pause demandée
 //! par l'utilisateur n'est pas un incident.
+use crate::i18n::tr;
 use std::time::{Duration, Instant};
-use zveno_core::{t, tf};
 
 use zveno_core::capture::Phase;
 
@@ -21,7 +21,7 @@ pub const NO_SIGNAL_AFTER: Duration = Duration::from_secs(10);
 pub const LATE_AFTER: Duration = Duration::from_secs(60);
 
 fn track_name(track: usize) -> &'static str {
-    [t!("Micro", "Microphone"), t!("Son système", "System audio")][track]
+    [tr!("track-microphone"), tr!("alert-system-audio")][track]
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -46,34 +46,19 @@ impl Alert {
 
     pub fn title(&self) -> String {
         match self {
-            Alert::Paused(_) => t!("Capture en pause", "Recording paused").into(),
-            Alert::NoSignal(t) => tf!(
-                "{} · aucun son reçu",
-                "{} · no audio received",
-                track_name(*t)
-            ),
-            Alert::Silent(t) => tf!(
-                "{} · muet depuis 2 min",
-                "{} · silent for 2 min",
-                track_name(*t)
-            ),
-            Alert::Late => t!("Transcription en retard", "Transcription is behind").into(),
+            Alert::Paused(_) => tr!("alert-paused").into(),
+            Alert::NoSignal(t) => tr!("alert-no-audio", track = track_name(*t)),
+            Alert::Silent(t) => tr!("alert-silent", track = track_name(*t)),
+            Alert::Late => tr!("transcription-late").into(),
         }
     }
 
     pub fn detail(&self) -> String {
         match self {
             Alert::Paused(reason) => (*reason).to_owned(),
-            Alert::NoSignal(_) => {
-                t!("La source ne répond plus. Vérifiez le périphérique ou relancez la capture.", "The source stopped responding. Check the device or restart the recording.").into()
-            }
-            Alert::Silent(_) => {
-                t!("Aucun son sur cette piste : micro coupé, mauvaise source ou sortie changée ?", "No sound on this track: muted microphone, wrong source or changed output?")
-                    .into()
-            }
-            Alert::Late => {
-                t!("Forte charge : le son est gardé en mémoire et sera transcrit petit à petit, même après l'arrêt.", "High load: the audio is kept in memory and will be transcribed gradually, even after you stop.").into()
-            }
+            Alert::NoSignal(_) => tr!("alert-no-audio-help").into(),
+            Alert::Silent(_) => tr!("alert-silent-help").into(),
+            Alert::Late => tr!("alert-late-help").into(),
         }
     }
 }

@@ -5,13 +5,13 @@ use super::{
     session::Session,
     sources::{self, Kind, Source},
 };
+use crate::i18n::tr;
 use crate::process::Owned;
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
 use std::time::{Duration, Instant};
-use zveno_core::t;
 
 #[derive(Default, Clone, Copy)]
 pub(crate) struct Reading {
@@ -91,9 +91,7 @@ impl Meter {
 
     pub fn join(self) -> Result<(), &'static str> {
         drop(self.tone);
-        self.worker
-            .join()
-            .unwrap_or(Err(t!("Test audio interrompu.", "Audio test interrupted.")))
+        self.worker.join().unwrap_or(Err(tr!("meter-interrupted")))
     }
 }
 
@@ -103,8 +101,7 @@ fn run(
     commands: mpsc::Receiver<()>,
 ) -> Result<(), &'static str> {
     let session = Session::watch()?;
-    let inventory = sources::probe()
-        .map_err(|_| t!("Serveur audio indisponible.", "Audio server unavailable."))?;
+    let inventory = sources::probe().map_err(|_| tr!("meter-server-unavailable"))?;
     if let Some(error) = graph::fault(source, &inventory) {
         return Err(error);
     }
@@ -113,12 +110,8 @@ fn run(
         return Ok(());
     }
     let channels = source.channels();
-    let (stream, pcm, log) = parec::Stream::open(&source.name, channels).map_err(|_| {
-        t!(
-            "Impossible d’ouvrir ce périphérique avec parec.",
-            "Could not open this device with parec."
-        )
-    })?;
+    let (stream, pcm, log) =
+        parec::Stream::open(&source.name, channels).map_err(|_| tr!("meter-open-failed"))?;
     thread::scope(|scope| {
         let (events, rx) = mpsc::sync_channel(4);
         let audio = events.clone();
@@ -130,7 +123,7 @@ fn run(
                 crate::sync::lock(reading).observe(Instant::now(), peak);
                 true
             });
-            let _ = audio.send(Err(t!("Signal interrompu.", "Signal interrupted.")));
+            let _ = audio.send(Err(tr!("meter-signal-interrupted")));
         });
         scope.spawn(move || {
             for line in BufReader::new(log).lines().map_while(Result::ok) {
@@ -140,10 +133,7 @@ fn run(
                     return;
                 }
             }
-            let _ = events.send(Err(t!(
-                "Connexion audio interrompue.",
-                "Audio connection interrupted."
-            )));
+            let _ = events.send(Err(tr!("meter-connection-interrupted")));
         });
         let result = (|| {
             let deadline = Instant::now() + Duration::from_secs(5);
@@ -181,15 +171,12 @@ fn run(
                         crate::sync::lock(reading).connected = true;
                     }
                     Err(mpsc::RecvTimeoutError::Disconnected) => {
-                        return Err(t!("Test interrompu.", "Test interrupted."));
+                        return Err(tr!("meter-stopped"));
                     }
                     Err(mpsc::RecvTimeoutError::Timeout) => {}
                 }
                 if Instant::now() > deadline && !crate::sync::lock(reading).connected {
-                    return Err(t!(
-                        "La source demandée n’a pas été confirmée.",
-                        "The requested source was not confirmed."
-                    ));
+                    return Err(tr!("meter-not-confirmed"));
                 }
             }
         })();
@@ -205,10 +192,10 @@ struct Tone(Owned, Instant);
 impl Tone {
     fn play(source: &Source) -> Result<Self, &'static str> {
         let Kind::Monitor { sink } = &source.kind else {
-            return Err(t!("Sortie requise.", "Output required."));
+            return Err(tr!("meter-output-required"));
         };
         if sink.trim().is_empty() || sink.starts_with('@') {
-            return Err(t!("Sortie non identifiée.", "Output not identified."));
+            return Err(tr!("meter-output-unknown"));
         }
         let mut child = Command::new("pacat")
             .args([
@@ -224,12 +211,7 @@ impl Tone {
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .spawn()
-            .map_err(|_| {
-                t!(
-                    "Lecture impossible. Vérifiez la présence de pacat.",
-                    "Could not play. Check that pacat is installed."
-                )
-            })?;
+            .map_err(|_| tr!("meter-play-failed"))?;
         let mut input = child.stdin.take().unwrap();
         thread::spawn(move || {
             let _ = input.write_all(&chime());
@@ -241,10 +223,7 @@ impl Tone {
         match self.0.0.try_wait() {
             Ok(None) if self.1.elapsed() < Duration::from_secs(4) => None,
             Ok(Some(status)) if status.success() => Some(Ok(())),
-            _ => Some(Err(t!(
-                "Le son de test n’a pas pu être lu sur cette sortie.",
-                "The test sound could not be played on this output."
-            ))),
+            _ => Some(Err(tr!("meter-sound-failed"))),
         }
     }
 }

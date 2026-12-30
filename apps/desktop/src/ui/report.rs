@@ -1,26 +1,22 @@
 //! L'écrivain détient le résultat jusqu'à l'insertion. Chaque note peut proposer
 //! une comparaison, même après redémarrage et sans moteur installé.
 use super::{Request, Zveno, theme};
+use crate::i18n::tr;
 use crate::storage::{InsertedReport, ReportError, ReportState};
-use zveno_core::{t, tf};
 
 fn message(error: ReportError) -> String {
     use zveno_application::Error;
     match error {
-        ReportError::Service(Error::Empty) => t!("Rien n’a été transcrit dans cette séance.", "Nothing was transcribed in this session.").into(),
-        ReportError::Service(Error::Stale) => {
-            t!("La note ou le compte rendu a changé. Vérifiez la version actuelle.", "The note or the summary has changed. Check the current version.").into()
-        }
+        ReportError::Service(Error::Empty) => tr!("summary-nothing-transcribed").into(),
+        ReportError::Service(Error::Stale) => tr!("summary-changed").into(),
         ReportError::Service(Error::Storage(e)) => {
-            tf!("Écriture du compte rendu interrompue ({e}).", "Writing the summary was interrupted ({e}).")
+            tr!("summary-writing-error", error = e.to_string())
         }
-        ReportError::Worker => t!("Le travail de rédaction s’est arrêté.", "The writing task stopped.").into(),
+        ReportError::Worker => tr!("summary-task-stopped").into(),
         ReportError::Engine(crate::inference::TransportError::InvalidResponse) => {
-            t!("Le modèle n’a pas réussi à rédiger le compte rendu. Votre note et le verbatim sont conservés.", "The model could not write the summary. Your note and the transcript are kept.").into()
+            tr!("summary-model-failed").into()
         }
-        ReportError::Engine(_) => {
-            t!("Rédaction interrompue. Vérifiez le moteur et le format de sa réponse.", "Writing interrupted. Check the engine and the format of its response.").into()
-        }
+        ReportError::Engine(_) => tr!("summary-interrupted-engine").into(),
     }
 }
 use eframe::egui;
@@ -130,7 +126,9 @@ impl Zveno {
                         let seq = editor.draft.edit(done.text);
                         editor.draft.acknowledge(seq, Ok(done.revision));
                     } else {
-                        self.report.errors.insert(note,t!("La note a changé pendant l’insertion. Votre saisie est conservée. Le compte rendu figure dans la révision précédente.", "The note changed while the summary was being added. Your text is kept. The summary is in the previous revision.").into());
+                        self.report
+                            .errors
+                            .insert(note, tr!("summary-note-changed").into());
                     }
                 }
             }
@@ -200,18 +198,12 @@ impl Zveno {
             return;
         }
         let message = if self.report.errors.contains_key(note) {
-            t!("Compte rendu à vérifier.", "Summary to check.")
+            tr!("summary-to-check")
         } else {
             match self.report.views.get(note) {
-                Some(ReportState::Ready { .. }) => t!(
-                    "Compte rendu prêt à comparer avec votre note.",
-                    "Summary ready to compare with your note."
-                ),
+                Some(ReportState::Ready { .. }) => tr!("summary-to-compare"),
                 Some(ReportState::Interrupted) => {
-                    t!(
-                        "Rédaction interrompue. Aucune relance automatique.",
-                        "Writing interrupted. No automatic retry."
-                    )
+                    tr!("summary-interrupted")
                 }
                 _ => return,
             }
@@ -223,7 +215,7 @@ impl Zveno {
             |ui| {
                 ui.horizontal_wrapped(|ui| {
                     ui.label(message);
-                    if ui.link(t!("Ouvrir la relecture", "Open review")).clicked() {
+                    if ui.link(tr!("summary-open-review")).clicked() {
                         self.show_review();
                     }
                 });
@@ -241,15 +233,15 @@ impl Zveno {
         ui.horizontal_wrapped(|ui| {
             ui.spinner();
             if total == 0 {
-                ui.label(t!("Préparation du compte rendu…", "Preparing the summary…"));
+                ui.label(tr!("summary-preparing"));
             } else {
-                ui.label(tf!(
-                    "Rédaction sur cet ordinateur · étape {} sur {total}",
-                    "Writing on this computer · step {} of {total}",
-                    (done + 1).min(total)
+                ui.label(tr!(
+                    "summary-step",
+                    step = (done + 1).min(total),
+                    total = total
                 ));
             }
-            if ui.small_button(t!("Annuler", "Cancel")).clicked() {
+            if ui.small_button(tr!("cancel")).clicked() {
                 progress.stop.cancel();
             }
         });
@@ -275,28 +267,18 @@ impl Zveno {
         }) = self.report.views.get(&note)
         {
             let generation = generation.clone();
-            ui.strong(t!(
-                "Comparer avant d’ajouter le compte rendu",
-                "Compare before adding the summary"
-            ));
+            ui.strong(tr!("summary-compare"));
             egui::ScrollArea::vertical()
                 .max_height(240.)
                 .id_salt("comparer-rapport")
                 .show(ui, |ui| {
-                    ui.strong(t!("Note actuelle", "Current note"));
+                    ui.strong(tr!("summary-current-note"));
                     ui.label(self.text().unwrap_or_default());
                     ui.separator();
-                    ui.strong(t!("Nouvelle version", "New version"));
+                    ui.strong(tr!("summary-new-version"));
                     ui.label(text);
                 });
-            if let Some(segment) = proofs(
-                ui,
-                t!(
-                    "Sources de la nouvelle version",
-                    "Sources of the new version"
-                ),
-                lines,
-            ) {
+            if let Some(segment) = proofs(ui, tr!("summary-new-sources"), lines) {
                 self.show_transcript(Some(segment));
                 return;
             }
@@ -304,17 +286,14 @@ impl Zveno {
             if ui
                 .add_enabled(
                     !busy && expected.is_some(),
-                    theme::primary(ui, t!("Ajouter à la suite", "Append")),
+                    theme::primary(ui, tr!("summary-append")),
                 )
                 .clicked()
                 && let Some(expected) = expected
             {
                 self.insert_report(note, generation, expected, true);
             } else if ui
-                .add_enabled(
-                    !busy,
-                    theme::secondary(ui, t!("Garder seulement ma note", "Keep only my note")),
-                )
+                .add_enabled(!busy, theme::secondary(ui, tr!("summary-keep-note")))
                 .clicked()
             {
                 self.submit_report(note.clone(), Request::DiscardReport { note, generation });
@@ -322,22 +301,20 @@ impl Zveno {
             return;
         }
         if matches!(self.report.views.get(&note), Some(ReportState::Interrupted)) {
-            ui.label(t!(
-                "Rédaction interrompue. Aucune relance automatique.",
-                "Writing interrupted. No automatic retry."
-            ));
+            ui.label(tr!("summary-interrupted"));
         }
-        if self.local.is_some() && ui
-            .add_enabled(!busy,theme::primary(ui,t!("Rédiger le compte rendu", "Write the summary")))
-            .on_hover_text(t!("Calcul sur cet ordinateur à partir du verbatim et de vos notes. Les modifications manuelles sont conservées.", "Computed on this computer from the transcript and your notes. Manual edits are kept."))
-            .clicked()
+        if self.local.is_some()
+            && ui
+                .add_enabled(!busy, theme::primary(ui, tr!("summary-write")))
+                .on_hover_text(tr!("summary-write-help"))
+                .clicked()
         {
-            match self.send(Request::EndSession{
-                session:session.clone(),
-                ended_utc_ms:super::now_ms(),
-            }){
-                Ok(())=>self.start_report(session,note),
-                Err(e)=>self.errors.push(e),
+            match self.send(Request::EndSession {
+                session: session.clone(),
+                ended_utc_ms: super::now_ms(),
+            }) {
+                Ok(()) => self.start_report(session, note),
+                Err(e) => self.errors.push(e),
             }
         }
         ui.add_space(6.);
@@ -361,10 +338,7 @@ pub(super) fn proofs(
     if stale > 0 {
         ui.colored_label(
             theme::palette(ui.ctx()).signal,
-            tf!(
-                "{stale} point(s) à vérifier après correction du verbatim.",
-                "{stale} point(s) to check after the transcript was corrected."
-            ),
+            tr!("summary-stale", count = stale),
         );
     }
     egui::CollapsingHeader::new(format!("{title} · {}", lines.len()))
@@ -385,16 +359,10 @@ pub(super) fn proofs(
                                         label.push_str(&format!(" – {}", timestamp(end)));
                                     }
                                     if !proof.current {
-                                        ui.weak(tf!(
-                                            "{label} · source corrigée",
-                                            "{label} · source corrected"
-                                        ));
+                                        ui.weak(tr!("summary-source-corrected", label = label));
                                     } else if ui
                                         .link(&label)
-                                        .on_hover_text(t!(
-                                            "Ouvrir ce passage du verbatim",
-                                            "Open this transcript passage"
-                                        ))
+                                        .on_hover_text(tr!("open-passage"))
                                         .clicked()
                                     {
                                         jump = Some(citation.segment.clone());

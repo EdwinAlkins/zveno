@@ -244,3 +244,238 @@ template-title = Gabarit de compte rendu
 template-help = Gabarit proposé pour chaque nouvelle note. Pour une réunion récurrente de l'agenda, Zveno reprend le dernier gabarit choisi pour elle.
 template-times = Écrire l’heure des passages cités dans le compte rendu
 template-times-help = Pour les prochains comptes rendus. Les sources restent accessibles dans la relecture.
+
+## Recording
+
+recording-sources-loading = Recherche des sources…
+recording-mute-warning = Le bouton muet de la visio ne coupe pas ce micro. Utilisez Pause.
+recording-computer-audio = Son de l’ordinateur
+recording-not-default-output = Ce n’est pas la sortie audio utilisée par défaut.
+recording-sources-unavailable = Sources indisponibles. Vérifiez pactl et le serveur audio.
+recording-no-source = Aucune source disponible pour cette piste.
+choose = Choisir…
+recording-nothing-plugged-in = {" "}· rien de branché
+recording-saving-soon = Préparation de la sauvegarde…
+recording-transcribing-end = Transcription de la fin · encore { $minutes } min { $seconds } s de son
+recording-finishing = Fin de la transcription…
+recording-closing-tracks = Fermeture des pistes…
+recording-finalizing = Finalisation…
+recording-end-not-saved = Fin non enregistrée
+recording-end-retrying = { $error }. Le verbatim déjà écrit est conservé. Zveno réessaie seul.
+try-again = Réessayer
+recording-start-meeting-button = {"     "}Enregistrer la réunion
+recording-start-button = {"     "}Enregistrer
+recording-start-help = Choisir le micro et le son de l'ordinateur, puis démarrer
+recording-resume-button = Reprendre…
+recording-checking = Vérification…
+recording-paused = En pause
+recording-active = Enregistrement
+recording-resume-title = Reprendre l’enregistrement
+recording-new-title = Nouvel enregistrement
+recording-privacy = Rien n’est envoyé. Aucun fichier audio n’est créé.
+recording-stay-paused = Rester en pause
+cancel = Annuler
+recording-resume = Reprendre
+recording-start = Démarrer
+recording-refused = Capture refusée · { $error }
+track-microphone = Micro
+recording-active-time = Durée active · { $milliseconds } ms
+recording-track-received = { $name } · { $received } ms reçues ({ $delta } ms)
+recording-track-converted = { $converted } ms converties · { $lost } ms perdues · jusqu’à { $pending } ms à convertir
+recording-track-waiting = Jusqu’à { $pending } ms à transcrire · { $refused } ms refusées
+recording-high-load = Forte charge · { $seconds } s gardées dans le tampon compact
+recording-silence-skipped = { $seconds } s de silence écartées avant transcription
+recording-decode-delay = De la parole à la fin du décodage · au plus { $milliseconds } ms
+recording-drift-help = L’écart compare le son reçu à la durée hors pauses. Les pics incluent le bloc en traitement. Pour mesurer la dérive, comparez les repères communs aux deux pistes.
+recording-gpu-unavailable = Vulkan indisponible · transcription sur le processeur
+recording-block-late = { $name } · bloc attendu depuis { $seconds } s
+recording-delays = { $name } · retards de plus de 1 s · { $count } au total · maximum { $longest } s à { $at } s
+recording-delays-help = Une livraison tardive peut être rattrapée. Les pertes confirmées sont comptées séparément.
+recording-track-error = { $name } · { $cause } à { $at } s · { $refused } ms refusées · { $failures } échecs de décodage · { $discarded } segments écartés
+recording-track-stopped = { $name } · { $cause } à { $at } s
+recording-loss-driver = trou du pilote
+recording-loss-buffer = tampon plein
+recording-loss-block = bloc invalide
+recording-loss-converter = convertisseur arrêté
+recording-track-lost = { $name } · { $lost } ms perdues · dernier incident à { $at } s ({ $cause })
+recording-one-track-left = Une seule piste reste active. Mettez en pause puis reprenez pour choisir les deux sources.
+recording-interrupted = interrompu
+recording-waiting = En attente
+recording-shown-after = Texte affiché { $seconds } s après la parole
+recording-queue = File
+recording-queue-help = { $waiting } ms sur { $capacity } en attente. Son en mémoire uniquement : un arrêt brutal le perd.
+recording-late = À transcrire { $late } s
+recording-late-help = Parole pas encore transcrite. Un retard court est normal.
+recording-details = Détails par piste
+recording-hide-report = Masquer le bilan
+recording-incomplete = Capture interrompue ou incomplète · verbatim à vérifier
+recording-incomplete-help = Une partie de la réunion peut manquer. Le son et le texte en attente ne survivent pas à un arrêt brutal. Durée manquante inconnue.
+recording-last-marker = {" "}· repère maximal { $minutes } min { $seconds } s
+recording-recovered = { $name } · { $count } segments confirmés à la reprise{ $endpoint }
+
+## Review of suggestions
+
+review-local-help = Prépare l'aperçu de toute la séance. Rien n'est lancé avant confirmation.
+review-remote-help = Prépare l'aperçu du texte exact qui partira chez le fournisseur.
+review-exact-text = Texte exact qui partira vers
+review-empty = Pas encore de synthèse
+review-empty-help = Zveno propose décisions, actions et questions à partir du verbatim, chacune avec sa source. Vous validez chaque ajout.
+review-not-ready = La synthèse se lance quand l’enregistrement est arrêté et le verbatim transcrit.
+review-no-engine = Aucun moteur de synthèse n'est configuré.
+review-set-up-assistant = Régler l'assistant…
+review-suggest = Proposer des ajouts à valider
+review-generate-at = Générer chez { $host }
+review-preview-loading = Préparation de l'aperçu…
+review-preview-remote = { $lead } { $destination } · modèle { $model } · { $sources } sources · environ { $tokens } tokens, { $left } restants
+review-preview-local = Texte exact analysé sur cet ordinateur · { $sources } sources · { $model } · rien ne quitte le poste
+review-send = Envoyer et lancer
+review-start = Lancer la synthèse
+review-title = Relecture
+collapse = Replier
+loading = Chargement…
+review-part = Tranche { $part } sur { $total }
+review-cancel-summary = Annuler la synthèse
+review-sources = Sources du compte rendu
+review-note-changed = La note a changé depuis la synthèse.
+review-nothing = Aucun ajout pour ce gabarit.
+review-private = Annotations privées
+review-private-count = { $count ->
+    [one] { $count } bloc dans l’original, conservé localement
+   *[other] { $count } blocs dans l’original, conservés localement
+}
+review-dismissed-count = { $count ->
+    [one] { $count } ajout ignoré
+   *[other] { $count } ajouts ignorés
+}
+review-original-note = Note d'origine
+review-suggestions = Propositions
+review-reading = Lecture { $number }
+review-first-reading = première lecture
+review-after-reading = après lecture { $number }
+review-source-gone = Preuve introuvable · ajout retiré
+review-source-changed = Preuve modifiée · à revoir
+review-source-hidden = Preuve introuvable ou privée · ajout masqué
+review-item-dismissed = Ajout ignoré
+review-to-review = À revoir · source modifiée
+review-accepted = Accepté
+review-original-suggestion = Proposition initiale
+review-check-quote = Vérifiez le sens de la citation avant de valider.
+review-view-passage = Voir { $at } · v{ $revision }
+quotation = « { $text } »
+review-current-version = Version actuelle · v{ $revision }
+review-approve = Valider l’ajout
+review-accept = Accepter
+review-edit = Modifier
+dismiss = Ignorer
+
+## Transcript
+
+transcript-search = Chercher dans la séance
+transcript-empty = Aucun passage enregistré.
+transcript-not-found = Aucun passage trouvé.
+transcript-passage-missing = Passage introuvable.
+transcript-end = {" "}· fin { $time }
+transcript-correct = Corriger
+transcript-delete = Supprimer…
+transcript-save = Valider la correction
+transcript-delete-help = Supprimer toutes les versions de ce passage et les propositions qui le citent ? Les copies et exports existants restent inchangés.
+transcript-delete-confirm = Supprimer le passage
+me = Moi
+transcript-corrected = {" "}· Corrigé
+transcript-provisional = {" "}· Provisoire
+transcript = Verbatim
+transcript-not-installed = Transcription non installée sur ce poste : le verbatim restera vide. Vos notes fonctionnent normalement.
+transcript-reload = Recharger
+
+## Summary
+
+summary-nothing-transcribed = Rien n’a été transcrit dans cette séance.
+summary-changed = La note ou le compte rendu a changé. Vérifiez la version actuelle.
+summary-writing-error = Écriture du compte rendu interrompue ({ $error }).
+summary-task-stopped = Le travail de rédaction s’est arrêté.
+summary-model-failed = Le modèle n’a pas réussi à rédiger le compte rendu. Votre note et le verbatim sont conservés.
+summary-interrupted-engine = Rédaction interrompue. Vérifiez le moteur et le format de sa réponse.
+summary-note-changed = La note a changé pendant l’insertion. Votre saisie est conservée. Le compte rendu figure dans la révision précédente.
+summary-to-check = Compte rendu à vérifier.
+summary-to-compare = Compte rendu prêt à comparer avec votre note.
+summary-interrupted = Rédaction interrompue. Aucune relance automatique.
+summary-open-review = Ouvrir la relecture
+summary-preparing = Préparation du compte rendu…
+summary-step = Rédaction sur cet ordinateur · étape { $step } sur { $total }
+summary-compare = Comparer avant d’ajouter le compte rendu
+summary-current-note = Note actuelle
+summary-new-version = Nouvelle version
+summary-new-sources = Sources de la nouvelle version
+summary-append = Ajouter à la suite
+summary-keep-note = Garder seulement ma note
+summary-write = Rédiger le compte rendu
+summary-write-help = Calcul sur cet ordinateur à partir du verbatim et de vos notes. Les modifications manuelles sont conservées.
+summary-stale = { $count ->
+    [one] { $count } point
+   *[other] { $count } points
+} à vérifier après correction du verbatim.
+summary-source-corrected = { $label } · source corrigée
+open-passage = Ouvrir ce passage du verbatim
+
+## Recording messages
+
+capture-sources-changed = Les sources ont changé. Vérifiez à nouveau les deux pistes.
+capture-conversion-late = Conversion audio en retard
+transcription-late = Transcription en retard
+capture-tracks-unavailable = Pistes indisponibles. Vérifiez les sources avant de reprendre.
+capture-conversion-interrupted = Conversion audio interrompue.
+capture-recheck-failed = Impossible de revérifier les sources audio.
+parec-failed = Impossible de lancer parec.
+capture-stream-interrupted = Flux audio interrompu
+capture-connection-interrupted = Connexion audio interrompue
+capture-readers-stopped = Lecteurs arrêtés.
+capture-tracks-not-confirmed = Impossible de confirmer les deux pistes.
+capture-stream-moved = flux déplacé ou perte signalée par le serveur
+capture-wrong-target = la cible ouverte diffère de la sélection
+capture-no-lock-watch = Surveillance du verrouillage et de la veille indisponible.
+capture-session-locked = Session verrouillée, inactive ou en veille. Confirmez la reprise.
+capture-whole-output = « { $monitor } » enregistre tout ce qui est joué sur la sortie { $sink } : la réunion, mais aussi les notifications, la musique et les autres applications.
+capture-speech-buffer-full = Tampon de transcription plein
+capture-transcription-interrupted = Transcription interrompue
+capture-transcript-overloaded = Sauvegarde du verbatim saturée
+
+## Alerts during a recording
+
+alert-system-audio = Son système
+alert-paused = Capture en pause
+alert-no-audio = { $track } · aucun son reçu
+alert-silent = { $track } · muet depuis 2 min
+alert-no-audio-help = La source ne répond plus. Vérifiez le périphérique ou relancez la capture.
+alert-silent-help = Aucun son sur cette piste : micro coupé, mauvaise source ou sortie changée ?
+alert-late-help = Forte charge : le son est gardé en mémoire et sera transcrit petit à petit, même après l'arrêt.
+capture-source-unplugged = Source débranchée
+capture-port-changed = Port ou profil modifié
+capture-default-changed = Sortie par défaut modifiée
+capture-server-unavailable = Serveur audio indisponible
+
+## Device test
+
+meter-interrupted = Test audio interrompu.
+meter-server-unavailable = Serveur audio indisponible.
+meter-open-failed = Impossible d’ouvrir ce périphérique avec parec.
+meter-signal-interrupted = Signal interrompu.
+meter-connection-interrupted = Connexion audio interrompue.
+meter-stopped = Test interrompu.
+meter-not-confirmed = La source demandée n’a pas été confirmée.
+meter-output-required = Sortie requise.
+meter-output-unknown = Sortie non identifiée.
+meter-play-failed = Lecture impossible. Vérifiez la présence de pacat.
+meter-sound-failed = Le son de test n’a pas pu être lu sur cette sortie.
+
+## Meeting detected
+
+meeting-microphone-used = { $app } utilise le micro
+meeting-detected-help = Une réunion commence ? Ouvrez Zveno pour préparer une note. Rien n'est enregistré sans votre accord.
+
+## Dictation
+
+dictation-interrupted = Dictée interrompue.
+dictation-no-microphone = Aucun micro par défaut. Choisissez-en un dans les réglages du système.
+dictation-format = Format du micro non pris en charge.
+dictation-microphone-interrupted = Micro interrompu.
+dictation-no-response = Le micro n’a pas répondu.

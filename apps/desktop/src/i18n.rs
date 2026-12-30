@@ -95,7 +95,7 @@ mod tests {
                 texts.insert(current, BTreeSet::new());
             }
             for rest in line.split('$').skip(1) {
-                let end = rest.find(|c: char| !c.is_ascii_alphanumeric() && c != '-');
+                let end = rest.find(|c: char| !c.is_ascii_alphanumeric() && !"-_".contains(c));
                 let known = texts.get_mut(current).expect("texte avant ses variables");
                 known.insert(&rest[..end.unwrap_or(rest.len())]);
             }

@@ -5,7 +5,7 @@ use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::time::{Duration, Instant};
 use zveno_core::lang::{self, Lang};
 use zveno_core::report::timestamp;
-use zveno_core::{t, tf};
+use zveno_core::tf;
 
 use eframe::egui;
 use zveno_core::capture::Phase;
@@ -117,7 +117,7 @@ impl Setup {
                 Ok(result) => result,
                 Err(TryRecvError::Disconnected) => Err(InventoryError::ServiceUnavailable),
                 Err(TryRecvError::Empty) => {
-                    ui.label(t!("Recherche des sources…", "Looking for sources…"));
+                    ui.label(tr!("recording-sources-loading"));
                     ui.ctx().request_repaint_after(Duration::from_millis(80));
                     return;
                 }
@@ -137,15 +137,12 @@ impl Setup {
                     inventory,
                     &mut self.mic,
                     false,
-                    t!(
-                        "Le bouton muet de la visio ne coupe pas ce micro. Utilisez Pause.",
-                        "The meeting app's mute button does not mute this microphone. Use Pause."
-                    ),
+                    tr!("recording-mute-warning"),
                 );
                 let scope = self.monitor.as_ref().and_then(sources::monitor_scope);
                 choose(
                     ui,
-                    t!("Son de l’ordinateur", "Computer audio"),
+                    tr!("recording-computer-audio"),
                     inventory,
                     &mut self.monitor,
                     true,
@@ -155,13 +152,7 @@ impl Setup {
                     for warning in sources::warnings(inventory, monitor) {
                         // Micros aux noms proches : le port est déjà dans la liste.
                         if let Warning::DefaultSinkMoved { .. } = warning {
-                            ui.colored_label(
-                                p.accent,
-                                t!(
-                                    "Ce n’est pas la sortie audio utilisée par défaut.",
-                                    "This is not the default audio output."
-                                ),
-                            );
+                            ui.colored_label(p.accent, tr!("recording-not-default-output"));
                         }
                     }
                 }
@@ -170,13 +161,7 @@ impl Setup {
                 }
             }
             Some(Err(_)) => {
-                ui.colored_label(
-                    p.signal,
-                    t!(
-                        "Sources indisponibles. Vérifiez pactl et le serveur audio.",
-                        "Sources unavailable. Check pactl and the audio server."
-                    ),
-                );
+                ui.colored_label(p.signal, tr!("recording-sources-unavailable"));
                 again = true;
             }
             None => {}
@@ -185,7 +170,7 @@ impl Setup {
             ui.add_space(6.0);
             spoken(ui, &mut config.english);
         }
-        if again && ui.small_button(t!("Actualiser", "Refresh")).clicked() {
+        if again && ui.small_button(tr!("refresh")).clicked() {
             self.refresh();
         }
     }
@@ -243,19 +228,13 @@ fn choose(
     // Les appareils où rien n'est branché restent choisissables, mais en fin de liste.
     let (plugged, unplugged) = inventory.listed(monitor);
     if plugged.is_empty() && unplugged.is_empty() {
-        ui.colored_label(
-            p.signal,
-            t!(
-                "Aucune source disponible pour cette piste.",
-                "No source available for this track."
-            ),
-        );
+        ui.colored_label(p.signal, tr!("recording-no-source"));
         return;
     }
     let response = egui::ComboBox::from_id_salt(label)
         .width(ui.available_width())
         .truncate()
-        .selected_text(selected.as_ref().map_or(t!("Choisir…", "Choose…"), device))
+        .selected_text(selected.as_ref().map_or(tr!("choose"), device))
         .show_ui(ui, |ui| {
             for (source, absent) in plugged
                 .iter()
@@ -267,7 +246,7 @@ fn choose(
                     None => device(source).to_owned(),
                 };
                 if absent {
-                    text.push_str(t!(" · rien de branché", " · nothing plugged in"));
+                    text.push_str(tr!("recording-nothing-plugged-in"));
                 }
                 ui.selectable_value(selected, Some(source.clone()), text)
                     .on_hover_text(&source.name);
@@ -460,7 +439,7 @@ impl Zveno {
     pub(super) fn capture_controls(&mut self, ui: &mut egui::Ui, status: &Status) {
         let p = theme::palette(ui.ctx());
         if self.starting.is_some() {
-            ui.label(t!("Préparation de la sauvegarde…", "Preparing to save…"));
+            ui.label(tr!("recording-saving-soon"));
             return;
         }
         if status.phase != Phase::Idle || status.closing {
@@ -477,39 +456,36 @@ impl Zveno {
                     .unwrap_or(0)
                     / 50;
                 ui.label(if left >= 5 {
-                    tf!(
-                        "Transcription de la fin · encore {} min {:02} s de son",
-                        "Transcribing the end · {} min {:02} s of audio left",
-                        left / 60,
-                        left % 60
+                    tr!(
+                        "recording-transcribing-end",
+                        minutes = format!("{}", left / 60),
+                        seconds = format!("{:02}", left % 60)
                     )
                 } else if status.transcribing && status.closing {
-                    t!("Fin de la transcription…", "Finishing transcription…").into()
+                    tr!("recording-finishing").into()
                 } else {
-                    t!("Fermeture des pistes…", "Closing the tracks…").into()
+                    tr!("recording-closing-tracks").into()
                 });
                 return;
             }
             if let Some(ending) = &self.ending {
                 ui.ctx().request_repaint_after(Duration::from_millis(250));
                 let Some(error) = ending.error.clone() else {
-                    ui.label(t!("Finalisation…", "Finalizing…"));
+                    ui.label(tr!("recording-finalizing"));
                     return;
                 };
-                ui.colored_label(p.signal, t!("Fin non enregistrée", "End not saved"))
-                    .on_hover_text(tf!(
-                        "{error}. Le verbatim déjà écrit est conservé. Zveno réessaie seul.", "{error}. The transcript already written is kept. Zveno will retry by itself."
-                    ));
-                if ui.button(t!("Réessayer", "Try again")).clicked() {
+                ui.colored_label(p.signal, tr!("recording-end-not-saved"))
+                    .on_hover_text(tr!("recording-end-retrying", error = error));
+                if ui.button(tr!("try-again")).clicked() {
                     self.retry_ending();
                 }
                 return;
             }
             // « Enregistrer » seul se confondait avec l'état de sauvegarde voisin.
             let label = if ui.available_width() > 360. {
-                t!("     Enregistrer la réunion", "     Record meeting")
+                tr!("recording-start-meeting-button")
             } else {
-                t!("     Enregistrer", "     Record")
+                tr!("recording-start-button")
             };
             let record = ui
                 .add_enabled(
@@ -519,10 +495,7 @@ impl Zveno {
                         .corner_radius(14.0)
                         .min_size(egui::vec2(0.0, 28.0)),
                 )
-                .on_hover_text(t!(
-                    "Choisir le micro et le son de l'ordinateur, puis démarrer",
-                    "Choose the microphone and computer audio, then start"
-                ));
+                .on_hover_text(tr!("recording-start-help"));
             let dot = if record.enabled() { p.signal } else { p.muted };
             ui.painter()
                 .circle_filled(record.rect.left_center() + egui::vec2(16.0, 0.0), 4.0, dot);
@@ -531,7 +504,7 @@ impl Zveno {
             }
             return;
         }
-        if ui.button(t!("Arrêter", "Stop")).clicked() {
+        if ui.button(tr!("stop")).clicked() {
             self.stop_capture(true);
             return;
         }
@@ -541,7 +514,7 @@ impl Zveno {
                 if ui
                     .add_enabled(
                         !status.closing && !self.capture_prompt,
-                        egui::Button::new(t!("Reprendre…", "Resume…")),
+                        egui::Button::new(tr!("recording-resume-button")),
                     )
                     .clicked() =>
             {
@@ -551,9 +524,9 @@ impl Zveno {
         }
         let elapsed = timestamp(status.elapsed.as_millis() as u64);
         let label = match status.phase {
-            Phase::Starting => t!("Vérification…", "Checking…"),
-            Phase::Paused => t!("En pause", "Paused"),
-            _ => t!("Enregistrement", "Recording"),
+            Phase::Starting => tr!("recording-checking"),
+            Phase::Paused => tr!("recording-paused"),
+            _ => tr!("recording-active"),
         };
         let color = if status.phase == Phase::Active {
             p.signal
@@ -572,9 +545,9 @@ impl Zveno {
         let mut cancel = false;
         let mut confirm = None;
         egui::Window::new(if resume {
-            t!("Reprendre l’enregistrement", "Resume recording")
+            tr!("recording-resume-title")
         } else {
-            t!("Nouvel enregistrement", "New recording")
+            tr!("recording-new-title")
         })
         .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
         .collapsible(false)
@@ -596,28 +569,25 @@ impl Zveno {
                 });
             ui.add_space(8.0);
             ui.label(
-                egui::RichText::new(t!(
-                    "Rien n’est envoyé. Aucun fichier audio n’est créé.",
-                    "Nothing is sent. No audio file is created."
-                ))
-                .small()
-                .color(p.muted),
+                egui::RichText::new(tr!("recording-privacy"))
+                    .small()
+                    .color(p.muted),
             );
             ui.add_space(10.0);
             ui.horizontal(|ui| {
                 cancel = ui
                     .button(if resume {
-                        t!("Rester en pause", "Stay paused")
+                        tr!("recording-stay-paused")
                     } else {
-                        t!("Annuler", "Cancel")
+                        tr!("cancel")
                     })
                     .clicked();
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let selection = self.setup.selection();
                     let label = if resume {
-                        t!("Reprendre", "Resume")
+                        tr!("recording-resume")
                     } else {
-                        t!("Démarrer", "Start recording")
+                        tr!("recording-start")
                     };
                     if ui
                         .add_enabled(
@@ -705,8 +675,7 @@ impl Zveno {
         let position = match result {
             Ok(ms) => std::time::Duration::from_millis(ms),
             Err(e) => {
-                self.errors
-                    .push(tf!("Capture refusée · {e}", "Recording refused · {e}"));
+                self.errors.push(tr!("recording-refused", error = e));
                 if !start.resume {
                     self.capture_session = None;
                 }
@@ -855,62 +824,58 @@ pub(super) struct Ending {
 }
 
 fn tracks() -> [&'static str; 2] {
-    [t!("Micro", "Microphone"), t!("Sortie", "Output")]
+    [tr!("track-microphone"), tr!("devices-output")]
 }
 
 fn report(ui: &mut egui::Ui, status: &Status) {
-    ui.label(tf!(
-        "Durée active · {} ms",
-        "Active time · {} ms",
-        status.elapsed.as_millis()
+    ui.label(tr!(
+        "recording-active-time",
+        milliseconds = status.elapsed.as_millis()
     ));
     for (name, stats) in tracks().into_iter().zip(&status.totals) {
         ui.separator();
         let received = stats.received * 20;
         let delta = i128::from(received) - status.elapsed.as_millis() as i128;
-        ui.strong(tf!(
-            "{name} · {received} ms reçues ({delta:+} ms)",
-            "{name} · {received} ms received ({delta:+} ms)"
+        ui.strong(tr!(
+            "recording-track-received",
+            name = name,
+            received = received,
+            delta = format!("{:+}", delta)
         ));
-        ui.label(tf!(
-            "{} ms converties · {} ms perdues · jusqu’à {} ms à convertir",
-            "{} ms converted · {} ms lost · up to {} ms to convert",
-            stats.converted * 20,
-            stats.lost * 20,
-            stats.max_pending * 20
+        ui.label(tr!(
+            "recording-track-converted",
+            converted = format!("{}", stats.converted * 20),
+            lost = format!("{}", stats.lost * 20),
+            pending = format!("{}", stats.max_pending * 20)
         ));
         if stats.max_speech_pending > 0 || stats.speech_lost > 0 {
-            ui.label(tf!(
-                "Jusqu’à {} ms à transcrire · {} ms refusées",
-                "Up to {} ms to transcribe · {} ms refused",
-                stats.max_speech_pending * 20,
-                stats.speech_lost * 20
+            ui.label(tr!(
+                "recording-track-waiting",
+                pending = format!("{}", stats.max_speech_pending * 20),
+                refused = format!("{}", stats.speech_lost * 20)
             ));
         }
         if stats.speech_reserved > 0 {
-            ui.label(tf!(
-                "Forte charge · {} s gardées dans le tampon compact",
-                "High load · {} s kept in the compact buffer",
-                stats.speech_reserved / 50
+            ui.label(tr!(
+                "recording-high-load",
+                seconds = format!("{}", stats.speech_reserved / 50)
             ));
         }
         if stats.quiet_skipped > 0 {
-            ui.label(tf!(
-                "{:.1} s de silence écartées avant transcription",
-                "{:.1} s of silence skipped before transcription",
-                stats.quiet_skipped as f64 / 50.0
+            ui.label(tr!(
+                "recording-silence-skipped",
+                seconds = format!("{:.1}", stats.quiet_skipped as f64 / 50.0)
             ));
         }
         if let Some(delay) = stats.max_speech_delay {
-            ui.label(tf!(
-                "De la parole à la fin du décodage · au plus {} ms",
-                "From speech to end of decoding · at most {} ms",
-                delay.as_millis()
+            ui.label(tr!(
+                "recording-decode-delay",
+                milliseconds = delay.as_millis()
             ));
         }
     }
     ui.separator();
-    ui.small(t!("L’écart compare le son reçu à la durée hors pauses. Les pics incluent le bloc en traitement. Pour mesurer la dérive, comparez les repères communs aux deux pistes.", "The difference compares received audio with elapsed time, pauses excluded. Peaks include the block being processed. To measure drift, compare markers common to both tracks."));
+    ui.small(tr!("recording-drift-help"));
 }
 
 pub(super) fn indicators(ui: &mut egui::Ui, status: &Status, recorder: &crate::capture::Recorder) {
@@ -922,74 +887,78 @@ pub(super) fn indicators(ui: &mut egui::Ui, status: &Status, recorder: &crate::c
         return;
     }
     if status.totals.iter().any(|t| t.cpu_fallback) {
-        ui.colored_label(
-            p.signal,
-            t!(
-                "Vulkan indisponible · transcription sur le processeur",
-                "Vulkan unavailable · transcribing on the processor"
-            ),
-        );
+        ui.colored_label(p.signal, tr!("recording-gpu-unavailable"));
     }
     for (i, stats) in status.totals.iter().enumerate() {
         let name = tracks()[i];
         if let Some(delay) = status.waiting[i] {
             ui.colored_label(
                 p.signal,
-                tf!(
-                    "{name} · bloc attendu depuis {:.2} s",
-                    "{name} · waiting for a block for {:.2} s",
-                    delay.as_secs_f32()
+                tr!(
+                    "recording-block-late",
+                    name = name,
+                    seconds = format!("{:.2}", delay.as_secs_f32())
                 ),
             );
         } else if let Some((at, delay)) = stats.worst_delay {
             ui.colored_label(
                 p.signal,
-                tf!(
-                    "{name} · retards de plus de 1 s · {} au total · maximum {:.2} s à {:.2} s", "{name} · delays over 1 s · {} in total · longest {:.2} s at {:.2} s",
-                    stats.delays, delay.as_secs_f32(), at.as_secs_f32()
+                tr!(
+                    "recording-delays",
+                    name = name,
+                    count = stats.delays,
+                    longest = format!("{:.2}", delay.as_secs_f32()),
+                    at = format!("{:.2}", at.as_secs_f32())
                 ),
-            ).on_hover_text(t!("Une livraison tardive peut être rattrapée. Les pertes confirmées sont comptées séparément.", "A late delivery can be caught up. Confirmed losses are counted separately."));
+            )
+            .on_hover_text(tr!("recording-delays-help"));
         }
         if let Some((at, why)) = stats.speech_error {
             ui.colored_label(
                 p.signal,
-                tf!(
-                    "{name} · {why} à {:.1} s · {} ms refusées · {} échecs de décodage · {} segments écartés", "{name} · {why} at {:.1} s · {} ms refused · {} decoding failures · {} segments discarded",
-                    at.as_secs_f32(),
-                    stats.speech_lost * 20, stats.decode_failures, stats.discarded_finals
+                tr!(
+                    "recording-track-error",
+                    name = name,
+                    cause = why,
+                    at = format!("{:.1}", at.as_secs_f32()),
+                    refused = format!("{}", stats.speech_lost * 20),
+                    failures = stats.decode_failures,
+                    discarded = stats.discarded_finals
                 ),
             );
         }
         if let Some((at, cause)) = stats.interruption {
             ui.colored_label(
                 p.signal,
-                tf!(
-                    "{name} · {cause} à {:.1} s",
-                    "{name} · {cause} at {:.1} s",
-                    at.as_secs_f32()
+                tr!(
+                    "recording-track-stopped",
+                    name = name,
+                    cause = cause,
+                    at = format!("{:.1}", at.as_secs_f32())
                 ),
             );
         }
         if let Some((at, loss)) = stats.last_gap {
             let why = match loss {
-                pcm::Loss::Driver => t!("trou du pilote", "driver gap"),
-                pcm::Loss::Full => t!("tampon plein", "buffer full"),
-                pcm::Loss::Invalid => t!("bloc invalide", "invalid block"),
-                pcm::Loss::Closed => t!("convertisseur arrêté", "converter stopped"),
+                pcm::Loss::Driver => tr!("recording-loss-driver"),
+                pcm::Loss::Full => tr!("recording-loss-buffer"),
+                pcm::Loss::Invalid => tr!("recording-loss-block"),
+                pcm::Loss::Closed => tr!("recording-loss-converter"),
             };
             ui.colored_label(
                 p.signal,
-                tf!(
-                    "{name} · {} ms perdues · dernier incident à {:.2} s ({why})",
-                    "{name} · {} ms lost · last incident at {:.2} s ({why})",
-                    stats.lost * 20,
-                    at.as_secs_f32()
+                tr!(
+                    "recording-track-lost",
+                    name = name,
+                    lost = format!("{}", stats.lost * 20),
+                    at = format!("{:.2}", at.as_secs_f32()),
+                    cause = why
                 ),
             );
         }
     }
     if status.phase == Phase::Active && status.missing.contains(&true) {
-        ui.label(t!("Une seule piste reste active. Mettez en pause puis reprenez pour choisir les deux sources.", "Only one track is still active. Pause, then resume to choose both sources."));
+        ui.label(tr!("recording-one-track-left"));
     }
     if status.phase == Phase::Active || status.report {
         ui.horizontal_wrapped(|ui| {
@@ -998,20 +967,22 @@ pub(super) fn indicators(ui: &mut egui::Ui, status: &Status, recorder: &crate::c
                     let stats = &status.totals[i];
                     ui.label(egui::RichText::new(name).small().color(p.muted));
                     if status.missing[i] {
-                        let text = t!("interrompu", "interrupted");
+                        let text = tr!("recording-interrupted");
                         ui.label(egui::RichText::new(text).small().color(p.signal));
                     } else {
                         let db = status.levels[i].map(|peak| 20.0 * peak.log10());
                         let mut detail = match db {
                             Some(v) if v.is_finite() => format!("{v:.0} dBFS"),
                             Some(_) => "Silence".into(),
-                            None => t!("En attente", "Waiting").into(),
+                            None => tr!("recording-waiting").into(),
                         };
                         if let Some(delay) = stats.speech_delay {
-                            detail.push_str(&tf!(
-                                "\nTexte affiché {:.1} s après la parole",
-                                "\nText shown {:.1} s after speech",
-                                delay.as_secs_f32()
+                            detail.push_str(&format!(
+                                "\n{}",
+                                tr!(
+                                    "recording-shown-after",
+                                    seconds = format!("{:.1}", delay.as_secs_f32())
+                                )
                             ));
                         }
                         super::devices::bars(ui, egui::vec2(96.0, 14.0), db).on_hover_text(detail);
@@ -1023,39 +994,30 @@ pub(super) fn indicators(ui: &mut egui::Ui, status: &Status, recorder: &crate::c
                 let queue = most(|t| t.pending()).unwrap_or_default();
                 let full = queue as f32 / pcm::CAPACITY as f32;
                 ui.label(
-                    egui::RichText::new(t!("File", "Queue"))
+                    egui::RichText::new(tr!("recording-queue"))
                         .small()
                         .color(p.muted),
                 );
                 super::devices::bars(ui, egui::vec2(48.0, 14.0), Some(full * 60.0 - 60.0))
-                    .on_hover_text(tf!(
-                        "{} ms sur {} en attente. Son en mémoire uniquement : un arrêt brutal le perd.",
-                        "{} ms of {} waiting. Audio in memory only: a crash loses it.",
-                        queue * 20,
-                        pcm::CAPACITY * 20
+                    .on_hover_text(tr!(
+                        "recording-queue-help",
+                        waiting = format!("{}", queue * 20),
+                        capacity = format!("{}", pcm::CAPACITY * 20)
                     ));
                 if status.transcribing {
                     ui.add_space(10.0);
                     let late = most(|t| t.speech_pending).unwrap_or_default() / 50;
                     ui.label(
-                        egui::RichText::new(tf!("À transcrire {late} s", "To transcribe {late} s"))
+                        egui::RichText::new(tr!("recording-late", late = late))
                             .small()
                             .color(if late >= 10 { p.signal } else { p.muted }),
                     )
-                    .on_hover_text(t!(
-                        "Parole pas encore transcrite. Un retard court est normal.",
-                        "Speech not transcribed yet. A short delay is normal."
-                    ));
+                    .on_hover_text(tr!("recording-late-help"));
                 }
             }
             if status.report && !status.closing {
-                ui.menu_button(t!("Détails par piste", "Details by track"), |ui| {
-                    report(ui, status)
-                });
-                if ui
-                    .small_button(t!("Masquer le bilan", "Hide report"))
-                    .clicked()
-                {
+                ui.menu_button(tr!("recording-details"), |ui| report(ui, status));
+                if ui.small_button(tr!("recording-hide-report")).clicked() {
                     recorder.stop(false);
                 }
             }
@@ -1073,30 +1035,27 @@ impl Zveno {
         }
         let p = theme::palette(ui.ctx());
         theme::banner(ui, "reprise-capture", p.signal.gamma_multiply(0.14), |ui| {
-            ui.strong(t!(
-                "Capture interrompue ou incomplète · verbatim à vérifier",
-                "Recording interrupted or incomplete · check the transcript"
-            ));
-            ui.label(t!("Une partie de la réunion peut manquer. Le son et le texte en attente ne survivent pas à un arrêt brutal. Durée manquante inconnue.", "Part of the meeting may be missing. Audio and text still waiting do not survive a crash. Missing duration unknown."));
+            ui.strong(tr!("recording-incomplete"));
+            ui.label(tr!("recording-incomplete-help"));
             ui.horizontal_wrapped(|ui| {
-                for (i, name) in [t!("Micro", "Microphone"), t!("Sortie", "Output")]
+                for (i, name) in [tr!("track-microphone"), tr!("devices-output")]
                     .iter()
                     .enumerate()
                 {
                     let endpoint = info.last_end_ms[i]
                         .map(|ms| {
-                            tf!(
-                                " · repère maximal {} min {:02} s",
-                                " · last marker {} min {:02} s",
-                                ms / 60000,
-                                ms / 1000 % 60
+                            tr!(
+                                "recording-last-marker",
+                                minutes = format!("{}", ms / 60000),
+                                seconds = format!("{:02}", ms / 1000 % 60)
                             )
                         })
                         .unwrap_or_default();
-                    ui.small(tf!(
-                        "{name} · {} segments confirmés à la reprise{endpoint}",
-                        "{name} · {} segments confirmed on recovery{endpoint}",
-                        info.confirmed[i]
+                    ui.small(tr!(
+                        "recording-recovered",
+                        name = name.to_string(),
+                        count = info.confirmed[i],
+                        endpoint = endpoint.to_string()
                     ));
                 }
             });

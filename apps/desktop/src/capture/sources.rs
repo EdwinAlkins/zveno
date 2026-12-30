@@ -5,6 +5,7 @@
 //! décrite par le nom et la description vus au dernier lancement. Toute différence est rendue
 //! visible et demande un choix explicite : aucune substitution silencieuse.
 
+use crate::i18n::tr;
 use std::io::Read;
 use std::process::Command;
 use std::time::Duration;
@@ -345,10 +346,10 @@ fn similar(a: &str, b: &str) -> bool {
 /// Portée d'un moniteur, à montrer avant tout démarrage (F02).
 pub fn monitor_scope(monitor: &Source) -> Option<String> {
     match &monitor.kind {
-        Kind::Monitor { sink } => Some(zveno_core::tf!(
-            "« {} » enregistre tout ce qui est joué sur la sortie {sink} : la réunion, mais aussi les notifications, la musique et les autres applications.",
-            "“{}” records everything played on the {sink} output: the meeting, but also notifications, music and other applications.",
-            monitor.description
+        Kind::Monitor { sink } => Some(tr!(
+            "capture-whole-output",
+            monitor = monitor.description.as_str(),
+            sink = sink
         )),
         Kind::Microphone => None,
     }

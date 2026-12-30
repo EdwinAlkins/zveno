@@ -244,3 +244,238 @@ template-title = Summary template
 template-help = Template offered for each new note. For a recurring calendar meeting, Zveno reuses the last template chosen for it.
 template-times = Write the time of cited passages in the summary
 template-times-help = Applies to future summaries. Sources stay available in the review panel.
+
+## Recording
+
+recording-sources-loading = Looking for sources…
+recording-mute-warning = The meeting app's mute button does not mute this microphone. Use Pause.
+recording-computer-audio = Computer audio
+recording-not-default-output = This is not the default audio output.
+recording-sources-unavailable = Sources unavailable. Check pactl and the audio server.
+recording-no-source = No source available for this track.
+choose = Choose…
+recording-nothing-plugged-in = {" "}· nothing plugged in
+recording-saving-soon = Preparing to save…
+recording-transcribing-end = Transcribing the end · { $minutes } min { $seconds } s of audio left
+recording-finishing = Finishing transcription…
+recording-closing-tracks = Closing the tracks…
+recording-finalizing = Finalizing…
+recording-end-not-saved = End not saved
+recording-end-retrying = { $error }. The transcript already written is kept. Zveno will retry by itself.
+try-again = Try again
+recording-start-meeting-button = {"     "}Record meeting
+recording-start-button = {"     "}Record
+recording-start-help = Choose the microphone and computer audio, then start
+recording-resume-button = Resume…
+recording-checking = Checking…
+recording-paused = Paused
+recording-active = Recording
+recording-resume-title = Resume recording
+recording-new-title = New recording
+recording-privacy = Nothing is sent. No audio file is created.
+recording-stay-paused = Stay paused
+cancel = Cancel
+recording-resume = Resume
+recording-start = Start recording
+recording-refused = Recording refused · { $error }
+track-microphone = Microphone
+recording-active-time = Active time · { $milliseconds } ms
+recording-track-received = { $name } · { $received } ms received ({ $delta } ms)
+recording-track-converted = { $converted } ms converted · { $lost } ms lost · up to { $pending } ms to convert
+recording-track-waiting = Up to { $pending } ms to transcribe · { $refused } ms refused
+recording-high-load = High load · { $seconds } s kept in the compact buffer
+recording-silence-skipped = { $seconds } s of silence skipped before transcription
+recording-decode-delay = From speech to end of decoding · at most { $milliseconds } ms
+recording-drift-help = The difference compares received audio with elapsed time, pauses excluded. Peaks include the block being processed. To measure drift, compare markers common to both tracks.
+recording-gpu-unavailable = Vulkan unavailable · transcribing on the processor
+recording-block-late = { $name } · waiting for a block for { $seconds } s
+recording-delays = { $name } · delays over 1 s · { $count } in total · longest { $longest } s at { $at } s
+recording-delays-help = A late delivery can be caught up. Confirmed losses are counted separately.
+recording-track-error = { $name } · { $cause } at { $at } s · { $refused } ms refused · { $failures } decoding failures · { $discarded } segments discarded
+recording-track-stopped = { $name } · { $cause } at { $at } s
+recording-loss-driver = driver gap
+recording-loss-buffer = buffer full
+recording-loss-block = invalid block
+recording-loss-converter = converter stopped
+recording-track-lost = { $name } · { $lost } ms lost · last incident at { $at } s ({ $cause })
+recording-one-track-left = Only one track is still active. Pause, then resume to choose both sources.
+recording-interrupted = interrupted
+recording-waiting = Waiting
+recording-shown-after = Text shown { $seconds } s after speech
+recording-queue = Queue
+recording-queue-help = { $waiting } ms of { $capacity } waiting. Audio in memory only: a crash loses it.
+recording-late = To transcribe { $late } s
+recording-late-help = Speech not transcribed yet. A short delay is normal.
+recording-details = Details by track
+recording-hide-report = Hide report
+recording-incomplete = Recording interrupted or incomplete · check the transcript
+recording-incomplete-help = Part of the meeting may be missing. Audio and text still waiting do not survive a crash. Missing duration unknown.
+recording-last-marker = {" "}· last marker { $minutes } min { $seconds } s
+recording-recovered = { $name } · { $count } segments confirmed on recovery{ $endpoint }
+
+## Review of suggestions
+
+review-local-help = Prepares a preview of the whole session. Nothing starts before you confirm.
+review-remote-help = Prepares a preview of the exact text that will be sent to the provider.
+review-exact-text = Exact text that will be sent to
+review-empty = No summary yet
+review-empty-help = Zveno suggests decisions, actions and questions from the transcript, each with its source. You approve every item.
+review-not-ready = You can summarize once the recording has stopped and the audio is transcribed.
+review-no-engine = No summary engine is set up.
+review-set-up-assistant = Set up the assistant…
+review-suggest = Suggest items to approve
+review-generate-at = Generate at { $host }
+review-preview-loading = Preparing the preview…
+review-preview-remote = { $lead } { $destination } · model { $model } · { $sources } sources · about { $tokens } tokens, { $left } left
+review-preview-local = Exact text analyzed on this computer · { $sources } sources · { $model } · nothing leaves it
+review-send = Send and start
+review-start = Start summary
+review-title = Review
+collapse = Collapse
+loading = Loading…
+review-part = Part { $part } of { $total }
+review-cancel-summary = Cancel summary
+review-sources = Summary sources
+review-note-changed = The note has changed since the summary.
+review-nothing = No items for this template.
+review-private = Private annotations
+review-private-count = { $count ->
+    [one] { $count } block
+   *[other] { $count } blocks
+} in the original, kept locally
+review-dismissed-count = { $count ->
+    [one] { $count } item dismissed
+   *[other] { $count } items dismissed
+}
+review-original-note = Original note
+review-suggestions = Suggestions
+review-reading = Reading { $number }
+review-first-reading = first reading
+review-after-reading = after reading { $number }
+review-source-gone = Source not found · item removed
+review-source-changed = Source changed · to review
+review-source-hidden = Source missing or private · item hidden
+review-item-dismissed = Item dismissed
+review-to-review = To review · source changed
+review-accepted = Accepted
+review-original-suggestion = Original suggestion
+review-check-quote = Check what the quote means before approving.
+review-view-passage = View { $at } · v{ $revision }
+quotation = “{ $text }”
+review-current-version = Current version · v{ $revision }
+review-approve = Approve item
+review-accept = Accept
+review-edit = Edit
+dismiss = Dismiss
+
+## Transcript
+
+transcript-search = Search this session
+transcript-empty = No passages recorded.
+transcript-not-found = No passages found.
+transcript-passage-missing = Passage not found.
+transcript-end = {" "}· end { $time }
+transcript-correct = Correct
+transcript-delete = Delete…
+transcript-save = Save correction
+transcript-delete-help = Delete every version of this passage and the suggestions that cite it? Existing copies and exports are not affected.
+transcript-delete-confirm = Delete passage
+me = Me
+transcript-corrected = {" "}· Corrected
+transcript-provisional = {" "}· Provisional
+transcript = Transcript
+transcript-not-installed = Transcription is not installed on this computer: the transcript will stay empty. Your notes work normally.
+transcript-reload = Reload
+
+## Summary
+
+summary-nothing-transcribed = Nothing was transcribed in this session.
+summary-changed = The note or the summary has changed. Check the current version.
+summary-writing-error = Writing the summary was interrupted ({ $error }).
+summary-task-stopped = The writing task stopped.
+summary-model-failed = The model could not write the summary. Your note and the transcript are kept.
+summary-interrupted-engine = Writing interrupted. Check the engine and the format of its response.
+summary-note-changed = The note changed while the summary was being added. Your text is kept. The summary is in the previous revision.
+summary-to-check = Summary to check.
+summary-to-compare = Summary ready to compare with your note.
+summary-interrupted = Writing interrupted. No automatic retry.
+summary-open-review = Open review
+summary-preparing = Preparing the summary…
+summary-step = Writing on this computer · step { $step } of { $total }
+summary-compare = Compare before adding the summary
+summary-current-note = Current note
+summary-new-version = New version
+summary-new-sources = Sources of the new version
+summary-append = Append
+summary-keep-note = Keep only my note
+summary-write = Write the summary
+summary-write-help = Computed on this computer from the transcript and your notes. Manual edits are kept.
+summary-stale = { $count ->
+    [one] { $count } point
+   *[other] { $count } points
+} to check after the transcript was corrected.
+summary-source-corrected = { $label } · source corrected
+open-passage = Open this transcript passage
+
+## Recording messages
+
+capture-sources-changed = The sources have changed. Check both tracks again.
+capture-conversion-late = Audio conversion is behind
+transcription-late = Transcription is behind
+capture-tracks-unavailable = Tracks unavailable. Check the sources before resuming.
+capture-conversion-interrupted = Audio conversion interrupted.
+capture-recheck-failed = Could not check the audio sources again.
+parec-failed = Could not start parec.
+capture-stream-interrupted = Audio stream interrupted
+capture-connection-interrupted = Audio connection interrupted
+capture-readers-stopped = Readers stopped.
+capture-tracks-not-confirmed = Could not confirm both tracks.
+capture-stream-moved = stream moved or loss reported by the server
+capture-wrong-target = the opened target differs from the selection
+capture-no-lock-watch = Cannot watch for screen lock and sleep.
+capture-session-locked = Session locked, inactive or asleep. Confirm to resume.
+capture-whole-output = “{ $monitor }” records everything played on the { $sink } output: the meeting, but also notifications, music and other applications.
+capture-speech-buffer-full = Transcription buffer full
+capture-transcription-interrupted = Transcription interrupted
+capture-transcript-overloaded = Transcript saving is overloaded
+
+## Alerts during a recording
+
+alert-system-audio = System audio
+alert-paused = Recording paused
+alert-no-audio = { $track } · no audio received
+alert-silent = { $track } · silent for 2 min
+alert-no-audio-help = The source stopped responding. Check the device or restart the recording.
+alert-silent-help = No sound on this track: muted microphone, wrong source or changed output?
+alert-late-help = High load: the audio is kept in memory and will be transcribed gradually, even after you stop.
+capture-source-unplugged = Source unplugged
+capture-port-changed = Port or profile changed
+capture-default-changed = Default output changed
+capture-server-unavailable = Audio server unavailable
+
+## Device test
+
+meter-interrupted = Audio test interrupted.
+meter-server-unavailable = Audio server unavailable.
+meter-open-failed = Could not open this device with parec.
+meter-signal-interrupted = Signal interrupted.
+meter-connection-interrupted = Audio connection interrupted.
+meter-stopped = Test interrupted.
+meter-not-confirmed = The requested source was not confirmed.
+meter-output-required = Output required.
+meter-output-unknown = Output not identified.
+meter-play-failed = Could not play. Check that pacat is installed.
+meter-sound-failed = The test sound could not be played on this output.
+
+## Meeting detected
+
+meeting-microphone-used = { $app } is using the microphone
+meeting-detected-help = Meeting starting? Open Zveno to prepare a note. Nothing is recorded without your consent.
+
+## Dictation
+
+dictation-interrupted = Dictation interrupted.
+dictation-no-microphone = No default microphone. Choose one in the system settings.
+dictation-format = Microphone format not supported.
+dictation-microphone-interrupted = Microphone interrupted.
+dictation-no-response = The microphone did not respond.

@@ -1,12 +1,12 @@
 //! B05 · Repérer qu'une autre application (visio, navigateur) ouvre le micro, pour proposer
 //! de préparer une note. La détection lit seulement la liste des flux d'enregistrement du
 //! serveur de son (`pactl list source-outputs`) : elle n'ouvre aucun flux et ne démarre rien.
+use crate::i18n::tr;
 use std::collections::HashSet;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::Duration;
-use zveno_core::{t, tf};
 
 /// Intervalle entre deux lectures de la liste des flux.
 pub const POLL: Duration = Duration::from_secs(5);
@@ -94,8 +94,8 @@ fn run(capturing: Arc<AtomicBool>, tx: Sender<String>, notify: impl Fn()) {
             let apps = recording_apps(&json);
             for app in detector.update(&apps, capturing.load(Ordering::Relaxed)) {
                 crate::notify::desktop(
-                    tf!("{app} utilise le micro", "{app} is using the microphone"),
-                    t!("Une réunion commence ? Ouvrez Zveno pour préparer une note. Rien n'est enregistré sans votre accord.", "Meeting starting? Open Zveno to prepare a note. Nothing is recorded without your consent.").into(),
+                    tr!("meeting-microphone-used", app = app.as_str()),
+                    tr!("meeting-detected-help").into(),
                     "audio-input-microphone-symbolic",
                 );
                 if tx.send(app).is_err() {

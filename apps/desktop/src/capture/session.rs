@@ -1,8 +1,7 @@
 //! Surveillance de logind indépendante de la fréquence de rafraîchissement d'egui.
 
+use crate::i18n::tr;
 use std::time::Duration;
-
-use zveno_core::t;
 
 use dbus::arg::{PropMap, prop_cast};
 use dbus::blocking::{Connection, stdintf::org_freedesktop_dbus::Properties};
@@ -14,16 +13,10 @@ const MANAGER: &str = "org.freedesktop.login1.Manager";
 const SESSION: &str = "org.freedesktop.login1.Session";
 const TIMEOUT: Duration = Duration::from_secs(2);
 fn unavailable() -> &'static str {
-    t!(
-        "Surveillance du verrouillage et de la veille indisponible.",
-        "Cannot watch for screen lock and sleep."
-    )
+    tr!("capture-no-lock-watch")
 }
 fn interrupted() -> &'static str {
-    t!(
-        "Session verrouillée, inactive ou en veille. Confirmez la reprise.",
-        "Session locked, inactive or asleep. Confirm to resume."
-    )
+    tr!("capture-session-locked")
 }
 
 pub(super) struct Session(Connection);

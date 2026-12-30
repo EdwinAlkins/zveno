@@ -1,9 +1,9 @@
 //! Seule une confirmation avec l'option de transcription crée ces travailleurs.
 //! Un modèle local partagé, deux files et deux contextes totalement indépendants.
+use crate::i18n::tr;
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
-use zveno_core::t;
 
 use super::{State, backlog, finals::Finals, pcm};
 use crate::speech;
@@ -123,8 +123,8 @@ impl State {
                 }
                 return;
             }
-            Err(Refused::Full) => t!("Tampon de transcription plein", "Transcription buffer full"),
-            Err(Refused::Closed) => t!("Transcription interrompue", "Transcription interrupted"),
+            Err(Refused::Full) => tr!("capture-speech-buffer-full"),
+            Err(Refused::Closed) => tr!("capture-transcription-interrupted"),
         };
         totals.speech_lost += 1;
         self.lose(1, i, start);
@@ -164,10 +164,7 @@ impl State {
                     return;
                 }
                 totals.discarded_finals += 1;
-                t!(
-                    "Sauvegarde du verbatim saturée",
-                    "Transcript saving is overloaded"
-                )
+                tr!("capture-transcript-overloaded")
             }
             Ok(None) => return,
             Err(reason) => {

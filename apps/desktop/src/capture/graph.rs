@@ -1,9 +1,9 @@
 //! Contrôle indépendant des niveaux. Une consultation lente de pactl ne doit jamais
 //! retarder la pause, la fermeture des lecteurs ni l'écoute des événements logind.
 use super::{Selection, sources};
+use crate::i18n::tr;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::time::{Duration, Instant};
-use zveno_core::t;
 
 pub(super) type Faults = [Option<&'static str>; 2];
 
@@ -12,8 +12,8 @@ pub(super) fn fault(
     current: &sources::Inventory,
 ) -> Option<&'static str> {
     match current.sources.iter().find(|s| s.name == source.name) {
-        None => Some(t!("Source débranchée", "Source unplugged")),
-        Some(s) if s != source => Some(t!("Port ou profil modifié", "Port or profile changed")),
+        None => Some(tr!("capture-source-unplugged")),
+        Some(s) if s != source => Some(tr!("capture-port-changed")),
         _ => None,
     }
 }
@@ -23,7 +23,7 @@ pub(super) fn changed(selection: &Selection, current: &sources::Inventory) -> Fa
         fault(&selection.mic, current),
         fault(&selection.monitor, current).or_else(|| {
             (selection.default_sink != current.default_sink)
-                .then_some(t!("Sortie par défaut modifiée", "Default output changed"))
+                .then_some(tr!("capture-default-changed"))
         }),
     ]
 }
@@ -54,7 +54,7 @@ impl Watch {
             let result = match pending.try_recv() {
                 Ok(Ok(inventory)) => Ok(inventory),
                 Err(TryRecvError::Empty) => return None,
-                _ => Err(t!("Serveur audio indisponible", "Audio server unavailable")),
+                _ => Err(tr!("capture-server-unavailable")),
             };
             self.pending = None;
             self.next = Instant::now() + Duration::from_secs(1);
