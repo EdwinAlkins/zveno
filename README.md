@@ -35,6 +35,7 @@ A local-first AI meeting notebook for Linux, built with Rust and [egui](https://
 - An external AI provider (any OpenAI-compatible API) is optional. Nothing is sent until you set it up and tick the consent box. The key is kept in the system keyring.
 - Access for AI agents (MCP) is off by default and read-only. When it is on, an agent can read all your notes and transcripts, and may send what it reads to its provider.
 - Zveno connects to the internet to download models when you ask, to read your calendar if you add its address, and to reach the provider you choose.
+- At startup and once a day, Zveno reads the list of versions on its website to tell you about updates. The request contains nothing about you, your computer or your notes, but GitHub, which hosts the site, sees your IP address. You can turn this off in Settings › General. Nothing is installed automatically.
 
 Tell participants before you record. Zveno offers a ready-made message, and the law may require their consent.
 
@@ -164,7 +165,7 @@ User-facing text is written in both languages side by side, with `t!("Rechercher
 2. Change `version` in `apps/desktop/Cargo.toml`, run `cargo check` to update `Cargo.lock`, and commit.
 3. Create and push the matching tag, for example `git tag v0.1.0 && git push origin v0.1.0`.
 
-GitHub runs the checks, builds the engines and the `.deb`, tests it in a clean Ubuntu, and attaches it to a **draft** release. Review the draft, then click "Publish". To try without publishing, run "Release" by hand from the Actions tab.
+GitHub runs the checks, builds the engines and the `.deb`, tests it in a clean Ubuntu, and attaches it to a **draft** release. Review the draft, then click "Publish". The website is then updated with the new version, and Zveno tells its users about it. To try without publishing, run "Release" by hand from the Actions tab.
 
 Publish the `.deb` built by GitHub, not a local one: a local build contains folder paths from your computer. To test a local package in Docker, run `sh tools/essai_paquet.sh`.
 

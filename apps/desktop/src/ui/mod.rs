@@ -42,6 +42,7 @@ pub mod settings;
 pub mod theme;
 mod toolbar;
 pub mod trial;
+pub mod updates;
 mod verbatim;
 mod visio;
 pub mod window;
@@ -303,6 +304,7 @@ pub struct Zveno {
     meeting_details: bool,
     /// L01 · Rattrapage des dernières minutes.
     catch_up: catchup::CatchUpState,
+    updates: updates::Updates,
     recorder: crate::capture::Recorder,
     /// Captures refusées : la note manuelle continue, aucun périphérique ouvert.
     pub captures_refused: u32,
@@ -384,6 +386,10 @@ impl Zveno {
             off: pref(consent::OFF_KEY).as_deref() == Some("non"),
             ..Default::default()
         };
+        let updates = updates::Updates::new(
+            pref(updates::KEY).as_deref() == Some("non"),
+            pref(updates::LATER_KEY).and_then(|v| crate::updates::Version::parse(&v)),
+        );
         let templates = reading::TemplatePrefs {
             default: pref(reading::DEFAULT_KEY)
                 .and_then(|k| Template::from_key(&k))
@@ -476,6 +482,7 @@ impl Zveno {
             }),
             acceleration: Default::default(),
             speech_speed: Default::default(),
+            updates,
             recorder,
             captures_refused: 0,
             closing: None,
@@ -692,6 +699,7 @@ impl Zveno {
         self.live_tick(now);
         self.dictation_tick(now);
         self.visio_events();
+        self.updates_tick();
         self.request_timeline();
         self.request_review();
         let due = self.open.as_ref().is_some_and(|o| {
@@ -976,6 +984,10 @@ impl Zveno {
             ui.ctx()
                 .request_repaint_after(std::time::Duration::from_millis(500));
         }
+        // Les Réglages ont leur propre ligne.
+        if !self.devices.visible {
+            self.update_banner(ui);
+        }
         let note = !self.browsing() && !self.devices.visible;
         let transcript = note && self.show_verbatim;
         let review = note && self.reading.visible && !transcript;
@@ -1070,6 +1082,7 @@ impl Zveno {
         self.command_bar(ui.ctx());
         self.corpus_window(&ui.ctx().clone());
         self.capture_window(ui.ctx());
+        self.update_window(ui.ctx());
         if ui.ctx().input(|i| i.viewport().close_requested())
             && self.keep_in_background
             && !self.quitting

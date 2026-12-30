@@ -145,6 +145,8 @@ impl Zveno {
                     self.autostart_settings(ui);
                 }
                 ui.add_space(gap);
+                self.update_settings(ui);
+                ui.add_space(gap);
                 self.diagnostics_settings(ui);
             }
             SettingsTab::Assistant => {

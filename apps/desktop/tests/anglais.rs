@@ -232,6 +232,26 @@ fn ecrans_en_anglais_et_changement_immediat() {
         w.zveno.open_mcp_guide(agent);
         w.until(expected);
     }
+    // Mise à jour : bandeau et réglage.
+    w.zveno.attach_updates(
+        || {
+            Ok(vec![zveno::updates::Release {
+                version: zveno::updates::Version::parse("999.0.1").unwrap(),
+                notes: "### New\n\n- **Faster** summaries.".into(),
+            }])
+        },
+        true,
+    );
+    w.zveno.set_settings_tab(SettingsTab::General);
+    w.until("Zveno 999.0.1 is available");
+    w.until("Tell me when a new version is available");
+    assert!(
+        !w.seen.contains("Later"),
+        "bandeau en double dans les Réglages"
+    );
+    w.zveno.settings();
+    w.until("Later");
+    w.zveno.settings();
     let left: Vec<_> = w.seen.iter().filter(|t| french(t)).collect();
     assert!(left.is_empty(), "restés en français : {left:#?}");
 

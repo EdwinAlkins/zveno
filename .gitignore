@@ -4,6 +4,7 @@
 
 # Compilations
 target/
+/site/versions.json
 __pycache__/
 *.pyc
 

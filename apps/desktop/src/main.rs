@@ -353,6 +353,7 @@ fn main() -> eframe::Result {
                     },
                     move || ctx.request_repaint(),
                 ));
+                zveno.attach_updates(zveno::updates::fetch, zveno::updates::packaged());
                 // B05 · proposer une note quand une autre application ouvre le micro.
                 let ctx = cc.egui_ctx.clone();
                 zveno.attach_visio(zveno::capture::meeting_apps::Watcher::start(move || {

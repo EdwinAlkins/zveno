@@ -21,5 +21,6 @@ pub mod system;
 mod testing;
 pub mod tray;
 pub mod ui;
+pub mod updates;
 mod web;
 mod zip;
