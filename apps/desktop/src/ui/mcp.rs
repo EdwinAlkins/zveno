@@ -1,6 +1,6 @@
 //! L10 · Accès des agents IA : l'interrupteur des Réglages et le guide d'installation.
+use crate::i18n::tr;
 use eframe::egui::{self, RichText};
-use zveno_core::t;
 
 use super::{Zveno, theme};
 use crate::mcp::{
@@ -34,99 +34,34 @@ impl State {
 
 /// Étape avant le texte à coller, puis les suivantes.
 fn steps(agent: Agent) -> (&'static str, [&'static str; 2]) {
-    let terminal = t!(
-        "1. Collez cette commande dans un terminal.",
-        "1. Paste this command into a terminal."
-    );
+    let terminal = tr!("agents-paste-command");
     match agent {
         Agent::ClaudeCode => (
             terminal,
-            [
-                t!("2. Ouvrez Claude Code.", "2. Open Claude Code."),
-                t!(
-                    "3. Tapez /mcp : « zveno » doit apparaître.",
-                    "3. Type /mcp: “zveno” should be listed."
-                ),
-            ],
+            [tr!("agents-claude-code-open"), tr!("agents-check")],
         ),
         Agent::ClaudeDesktop => (
-            t!(
-                "1. Dans Claude, ouvrez Settings → Developer → Edit Config, puis collez ce texte dans claude_desktop_config.json.",
-                "1. In Claude, open Settings → Developer → Edit Config, then paste this text into claude_desktop_config.json."
-            ),
-            [
-                t!(
-                    "Fichier déjà rempli ? Ajoutez seulement « zveno » dans « mcpServers », sans effacer le reste.",
-                    "File not empty? Only add “zveno” inside “mcpServers” and keep the rest."
-                ),
-                t!(
-                    "2. Quittez complètement Claude, puis rouvrez-le.",
-                    "2. Quit Claude completely, then open it again."
-                ),
-            ],
+            tr!("agents-claude-paste"),
+            [tr!("agents-claude-merge"), tr!("agents-claude-restart")],
         ),
-        Agent::Codex => (
-            terminal,
-            [
-                t!(
-                    "2. Ouvrez une nouvelle session Codex.",
-                    "2. Open a new Codex session."
-                ),
-                t!(
-                    "3. Tapez /mcp : « zveno » doit apparaître.",
-                    "3. Type /mcp: “zveno” should be listed."
-                ),
-            ],
-        ),
+        Agent::Codex => (terminal, [tr!("agents-codex-open"), tr!("agents-check")]),
         Agent::Hermes => (
             terminal,
-            [
-                t!(
-                    "2. Gardez les quatre outils proposés.",
-                    "2. Keep the four tools it offers."
-                ),
-                t!(
-                    "3. Ouvrez une nouvelle session Hermes.",
-                    "3. Open a new Hermes session."
-                ),
-            ],
+            [tr!("agents-hermes-tools"), tr!("agents-hermes-open")],
         ),
     }
 }
 
 impl Zveno {
     pub(super) fn mcp_settings(&mut self, ui: &mut egui::Ui) {
-        theme::section(
-            ui,
-            t!("Agents IA", "AI agents"),
-            t!(
-                "Un agent comme Claude, Codex ou Hermes peut chercher et lire toutes vos notes, vos comptes rendus et vos verbatims, sans rien modifier. Ce qu'il lit peut être envoyé à son fournisseur. Vous pouvez couper l'accès à tout moment.",
-                "An agent such as Claude, Codex or Hermes can search and read all your notes, summaries and transcripts, without changing anything. What it reads may be sent to its provider. You can turn access off at any time."
-            ),
-        );
+        theme::section(ui, tr!("agents-title"), tr!("agents-help"));
         let mut on = self.mcp.on;
-        if theme::checkbox(
-            ui,
-            true,
-            &mut on,
-            t!(
-                "Activer le MCP (notes et verbatim)",
-                "Enable MCP (notes and transcripts)"
-            ),
-        )
-        .changed()
-        {
+        if theme::checkbox(ui, true, &mut on, tr!("agents-enable")).changed() {
             self.set_mcp(on);
         }
         if self.mcp.on {
             ui.add_space(6.);
-            if ui
-                .add(theme::secondary(
-                    ui,
-                    t!("Installer dans un agent…", "Set up in an agent…"),
-                ))
-                .clicked()
-            {
+            if ui.add(theme::secondary(ui, tr!("agents-set-up"))).clicked() {
                 self.open_mcp_guide(Agent::ClaudeCode);
             }
         }
@@ -178,12 +113,9 @@ impl Zveno {
             .show(ctx, |ui| {
                 ui.set_width(ui.ctx().content_rect().width().clamp(320., 600.) - 40.);
                 ui.horizontal(|ui| {
-                    ui.label(
-                        RichText::new(t!("Installer dans un agent", "Set up in an agent"))
-                            .font(theme::title(ui, 22.)),
-                    );
+                    ui.label(RichText::new(tr!("agents-set-up-title")).font(theme::title(ui, 22.)));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        open = !ui.small_button(t!("Fermer", "Close")).clicked();
+                        open = !ui.small_button(tr!("close")).clicked();
                     });
                 });
                 ui.add_space(8.);
@@ -210,9 +142,9 @@ impl Zveno {
                     });
                 ui.add_space(6.);
                 let copy = if guide.copied {
-                    t!("Copié", "Copied")
+                    tr!("copied")
                 } else {
-                    t!("Copier", "Copy")
+                    tr!("copy")
                 };
                 if ui.add(theme::primary(ui, copy)).clicked() {
                     ui.ctx().copy_text(code);
@@ -224,14 +156,7 @@ impl Zveno {
                     ui.add_space(4.);
                 }
                 ui.add_space(8.);
-                theme::muted(
-                    ui,
-                    t!(
-                        "Essayez : « Résume ma dernière réunion dans Zveno. »",
-                        "Try: “Summarize my last meeting in Zveno.”"
-                    ),
-                    theme::SECONDARY,
-                );
+                theme::muted(ui, tr!("agents-try"), theme::SECONDARY);
             });
         if !open || modal.should_close() {
             self.mcp.guide = None;

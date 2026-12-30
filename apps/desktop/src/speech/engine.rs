@@ -184,7 +184,7 @@ pub fn measure_speed(config: &Config) -> Result<Speed, &'static str> {
         whisper.warm_up();
         let start = Instant::now();
         whisper.decode(&pcm)?;
-        Ok(start.elapsed())
+        Ok::<_, &'static str>(start.elapsed())
     };
     // La carte d'abord : si elle est inutilisable, inutile d'attendre le processeur.
     let gpu = timed(true)?;

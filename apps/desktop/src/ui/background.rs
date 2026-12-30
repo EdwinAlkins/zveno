@@ -1,8 +1,8 @@
 //! B01 · Vie en arrière-plan : réglage du lancement à l'ouverture de session. Le fichier
 //! XDG autostart est écrit ou retiré par `crate::autostart`, seulement sur un clic.
 use super::{Zveno, theme};
+use crate::i18n::tr;
 use eframe::egui;
-use zveno_core::{t, tf};
 
 impl Zveno {
     /// B01 · Lancement à l'ouverture de session, en arrière-plan.
@@ -10,31 +10,13 @@ impl Zveno {
         let Some(dir) = crate::autostart::dir() else {
             return;
         };
-        theme::section(
-            ui,
-            t!("Ouverture de session", "Login"),
-            t!(
-                "Zveno attend dans la barre du haut et prévient avant les réunions. Rien n'est enregistré sans votre accord.",
-                "Zveno waits in the top bar and notifies you before meetings. Nothing is recorded without your consent."
-            ),
-        );
+        theme::section(ui, tr!("autostart-title"), tr!("autostart-help"));
         let mut on = crate::autostart::enabled_in(&dir);
-        if super::theme::checkbox(
-            ui,
-            true,
-            &mut on,
-            t!(
-                "Lancer Zveno à l'ouverture de session, fenêtre masquée",
-                "Start Zveno at login, with its window hidden"
-            ),
-        )
-        .changed()
+        if super::theme::checkbox(ui, true, &mut on, tr!("autostart-enable")).changed()
             && let Err(e) = crate::autostart::set_in(&dir, on, &crate::autostart::program())
         {
-            self.errors.push(tf!(
-                "Lancement automatique non modifié : {e}",
-                "Automatic start not changed: {e}"
-            ));
+            self.errors
+                .push(tr!("autostart-failed", error = e.to_string()));
         }
     }
 }

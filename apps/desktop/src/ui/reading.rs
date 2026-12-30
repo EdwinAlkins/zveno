@@ -1,6 +1,7 @@
 //! Relecture manuelle. L'original et son curseur appartiennent toujours à l'éditeur.
 use super::provider::{RemoteForm, remote_transport};
 use super::{Request, Zveno};
+use crate::i18n::tr;
 use crate::storage::{ReviewChoice, ReviewPage};
 use eframe::egui;
 use zveno_core::{
@@ -756,14 +757,7 @@ impl Zveno {
 
     /// L04 · Gabarit proposé à l'ouverture de la relecture, sauf réunion récurrente déjà réglée.
     pub(super) fn template_settings(&mut self, ui: &mut egui::Ui) {
-        super::theme::section(
-            ui,
-            t!("Gabarit de compte rendu", "Summary template"),
-            t!(
-                "Gabarit proposé pour chaque nouvelle note. Pour une réunion récurrente de l'agenda, Zveno reprend le dernier gabarit choisi pour elle.",
-                "Template offered for each new note. For a recurring calendar meeting, Zveno reuses the last template chosen for it."
-            ),
-        );
+        super::theme::section(ui, tr!("template-title"), tr!("template-help"));
         let before = self.templates.default;
         ui.horizontal_wrapped(|ui| {
             for template in Template::ALL {
@@ -778,20 +772,9 @@ impl Zveno {
             self.save_preference(DEFAULT_KEY, chosen.key());
         }
         ui.add_space(6.);
-        if super::theme::checkbox(
-            ui,
-            true,
-            &mut self.templates.stamps,
-            t!(
-                "Écrire l’heure des passages cités dans le compte rendu",
-                "Write the time of cited passages in the summary"
-            ),
-        )
-        .on_hover_text(t!(
-            "Pour les prochains comptes rendus. Les sources restent accessibles dans la relecture.",
-            "Applies to future summaries. Sources stay available in the review panel."
-        ))
-        .changed()
+        if super::theme::checkbox(ui, true, &mut self.templates.stamps, tr!("template-times"))
+            .on_hover_text(tr!("template-times-help"))
+            .changed()
         {
             let value = if self.templates.stamps { "oui" } else { "non" };
             self.save_preference(crate::inference::report::STAMPS_KEY, value);

@@ -1,5 +1,6 @@
 //! Préparation sans flux. Seul le bouton de confirmation peut ouvrir les deux lecteurs.
 
+use crate::i18n::tr;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::time::{Duration, Instant};
 use zveno_core::lang::{self, Lang};
@@ -22,10 +23,7 @@ pub(super) const GPU_KEY: &str = "acceleration_transcription";
 pub(super) const ECHO_KEY: &str = "echo_micro";
 pub(super) const SPEECH_KEY: &str = "langue_transcription";
 fn gpu_label() -> &'static str {
-    t!(
-        "Accélérer la transcription avec Vulkan",
-        "Speed up transcription with Vulkan"
-    )
+    tr!("transcription-use-gpu")
 }
 
 /// Réglages de la transcription. Rien ne démarre sans le bouton de confirmation.
@@ -206,7 +204,7 @@ impl Setup {
 fn spoken(ui: &mut egui::Ui, english: &mut bool) -> bool {
     let before = *english;
     ui.horizontal_wrapped(|ui| {
-        ui.label(t!("Langue parlée", "Spoken language"));
+        ui.label(tr!("transcription-spoken-language"));
         ui.selectable_value(english, false, Lang::Fr.name());
         ui.selectable_value(english, true, Lang::En.name());
     });
@@ -291,17 +289,11 @@ fn device(source: &Source) -> &str {
 impl Zveno {
     pub(super) fn transcription_settings(&mut self, ui: &mut egui::Ui) {
         let hint = if !self.transcription.gpu_available {
-            t!(
-                "Le moteur zveno-whisper-vk manque à côté de zveno-whisper. La transcription reste disponible sur le processeur.",
-                "The zveno-whisper-vk engine is missing next to zveno-whisper. Transcription still works on the processor."
-            )
+            tr!("transcription-engine-missing-gpu")
         } else {
-            t!(
-                "Ces choix s’appliquent aux prochains enregistrements.",
-                "These choices apply to future recordings."
-            )
+            tr!("transcription-help")
         };
-        theme::section(ui, t!("Transcription locale", "Local transcription"), hint);
+        theme::section(ui, tr!("transcription-title"), hint);
         if let Some(config) = &mut self.transcription.config
             && spoken(ui, &mut config.english)
         {
@@ -322,15 +314,10 @@ impl Zveno {
         {
             // Pendant une capture, la mesure prendrait le processeur à la transcription.
             let idle = self.recorder.status().phase == Phase::Idle;
-            self.speech_speed.show(
-                ui,
-                idle,
-                t!(
-                    "Transcrit une même phrase fictive avec les deux moteurs (environ 30 s).",
-                    "Transcribes the same fictional sentence with both engines (about 30 s)."
-                ),
-                move || crate::speech::measure_speed(&config).ok(),
-            );
+            self.speech_speed
+                .show(ui, idle, tr!("transcription-speed-help"), move || {
+                    crate::speech::measure_speed(&config).ok()
+                });
         }
         self.echo_settings(ui);
         self.speech_setup(ui);
@@ -340,22 +327,16 @@ impl Zveno {
     fn echo_settings(&mut self, ui: &mut egui::Ui) {
         let before = self.recorder.echo;
         ui.horizontal_wrapped(|ui| {
-            ui.label(t!("Écho sans casque", "Echo without headphones"));
+            ui.label(tr!("echo-title"));
             for method in Method::ALL {
                 let name = match method {
-                    Method::Sonora => t!("Classique", "Classic"),
-                    Method::Dtln => t!("Petit modèle IA", "Small AI model"),
-                    Method::Off => t!("Aucun traitement", "No processing"),
+                    Method::Sonora => tr!("echo-classic"),
+                    Method::Dtln => tr!("echo-model"),
+                    Method::Off => tr!("echo-off"),
                 };
                 ui.selectable_value(&mut self.recorder.echo, method, name);
             }
-            theme::help(
-                ui,
-                t!(
-                    "Retire de votre micro la voix des participants qui sort des haut-parleurs. Le petit modèle IA garde mieux votre voix quand vous parlez en même temps, mais calcule davantage. « Aucun traitement » garde le son brut, pour comparer. Le choix vaut pour le prochain enregistrement. Tout reste sur cet ordinateur.",
-                    "Removes the participants’ voices, played by the speakers, from your microphone. The small AI model keeps your voice better when you talk at the same time, but computes more. “No processing” keeps the raw sound, to compare. The choice applies to the next recording. Everything stays on this computer."
-                ),
-            );
+            theme::help(ui, tr!("echo-help"));
         });
         if self.recorder.echo != before {
             self.save_preference(ECHO_KEY, self.recorder.echo.key());

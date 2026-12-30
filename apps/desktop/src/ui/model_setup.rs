@@ -1,9 +1,9 @@
 //! Mise en place des modèles locaux depuis les réglages : moteur trouvé tout seul, modèle
 //! trouvé, choisi ou téléchargé sur un clic (progression, pause, reprise). S05 pour la
 //! synthèse, T02 pour la transcription.
+use crate::i18n::tr;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::Receiver;
-use zveno_core::{t, tf};
 
 use super::{Zveno, theme};
 use crate::inference::model::{self, Download, ModelSpec, Phase, SYNTHESIS, TRANSCRIPTION};
@@ -21,10 +21,7 @@ pub(super) struct State {
 
 /// Les notes, l'agenda et une IA en ligne restent utilisables.
 fn too_old() -> &'static str {
-    t!(
-        "Le processeur de cet ordinateur est trop ancien pour les moteurs locaux (AVX2 requis).",
-        "This computer's processor is too old for the local engines (AVX2 required)."
-    )
+    tr!("model-processor-too-old")
 }
 
 impl State {
@@ -84,22 +81,17 @@ fn install_card(
             ui.set_width(ui.available_width().min(560.));
             ui.horizontal(|ui| {
                 ui.label(
-                    RichText::new(tf!(
-                        "Installer le modèle {}",
-                        "Install the {} model",
-                        spec.name
-                    ))
-                    .font(theme::title(ui, 19.)),
+                    RichText::new(tr!("model-install", name = spec.name))
+                        .font(theme::title(ui, 19.)),
                 );
                 theme::help(ui, purpose);
             });
             theme::muted(
                 ui,
-                tf!(
-                    "{} à télécharger une fois depuis Hugging Face (licence {}).",
-                    "{} to download once from Hugging Face ({} license).",
-                    model::human(spec.size),
-                    spec.license
+                tr!(
+                    "model-install-help",
+                    size = model::human(spec.size),
+                    license = spec.license
                 ),
                 theme::SECONDARY,
             );
@@ -111,32 +103,27 @@ fn install_card(
                 let elapsed = since.0.elapsed().as_secs_f64();
                 let rate = (done.saturating_sub(since.1)) as f64 / elapsed.max(0.001);
                 let text = match download.phase() {
-                    Phase::Verifying => {
-                        t!("Vérification de l’empreinte…", "Verifying the checksum…").to_owned()
-                    }
+                    Phase::Verifying => tr!("model-verifying").to_owned(),
                     Phase::Downloading if elapsed > 2. && rate > 0. => {
                         let left = (total - done) as f64 / rate;
-                        tf!(
-                            "{} sur {} · environ {} min restantes",
-                            "{} of {} · about {} min left",
-                            model::human(done),
-                            model::human(total),
-                            (left / 60.).ceil() as u64
+                        tr!(
+                            "model-downloading-left",
+                            done = model::human(done),
+                            total = model::human(total),
+                            minutes = (left / 60.).ceil()
                         )
                     }
                     Phase::Downloading => {
-                        tf!(
-                            "{} sur {}",
-                            "{} of {}",
-                            model::human(done),
-                            model::human(total)
+                        tr!(
+                            "model-downloading",
+                            done = model::human(done),
+                            total = model::human(total)
                         )
                     }
                 };
                 ui.add(egui::ProgressBar::new(fraction).text(text));
                 ui.add_space(6.);
-                if download.phase() == Phase::Downloading
-                    && ui.button(t!("Mettre en pause", "Pause")).clicked()
+                if download.phase() == Phase::Downloading && ui.button(tr!("model-pause")).clicked()
                 {
                     download.cancel();
                 }
@@ -148,9 +135,9 @@ fn install_card(
                 });
                 ui.horizontal_wrapped(|ui| {
                     let label = if resume {
-                        t!("Reprendre le téléchargement", "Resume download")
+                        tr!("model-resume")
                     } else {
-                        t!("Télécharger le modèle", "Download model")
+                        tr!("model-download")
                     };
                     if ui.add_enabled(!busy, theme::primary(ui, label)).clicked() {
                         action = Action::Download;
@@ -178,7 +165,7 @@ fn file_name(path: &Path) -> String {
 fn model_row(ui: &mut egui::Ui, text: String, busy: bool) -> bool {
     ui.horizontal_wrapped(|ui| {
         theme::muted(ui, text, theme::SECONDARY);
-        ui.add_enabled(!busy, egui::Button::new(t!("Changer…", "Change…")).small())
+        ui.add_enabled(!busy, egui::Button::new(tr!("model-change")).small())
             .clicked()
     })
     .inner
@@ -269,13 +256,7 @@ impl Zveno {
                     self.local_choice = None;
                     self.save_preference(model::CHOSEN_KEY, "");
                     self.refresh_local();
-                    self.model_setup.status = Some(
-                        t!(
-                            "Modèle installé : la synthèse locale est prête.",
-                            "Model installed: local summaries are ready."
-                        )
-                        .into(),
-                    );
+                    self.model_setup.status = Some(tr!("model-summary-ready").into());
                 }
                 Event::Downloaded(Err(e)) | Event::Picked(Err(e)) => {
                     self.model_setup.status = Some(e)
@@ -288,13 +269,7 @@ impl Zveno {
                     self.model_setup.status = None;
                 }
                 Event::Picked(Ok(Some(_))) => {
-                    self.model_setup.status = Some(
-                        t!(
-                            "Ce fichier n’est pas un modèle GGUF.",
-                            "This file is not a GGUF model."
-                        )
-                        .into(),
-                    );
+                    self.model_setup.status = Some(tr!("model-not-gguf").into());
                 }
             }
         }
@@ -303,8 +278,8 @@ impl Zveno {
     fn pick_model(&mut self, ctx: &egui::Context) {
         self.model_setup.pick = pick(
             ctx,
-            t!("Choisir un modèle de synthèse", "Choose a summary model"),
-            t!("Modèle GGUF (.gguf)", "GGUF model (.gguf)"),
+            tr!("model-choose-summary"),
+            tr!("model-gguf-files"),
             &["*.gguf"],
         );
     }
@@ -317,10 +292,7 @@ impl Zveno {
                     self.speech_choice = None;
                     self.save_preference(model::SPEECH_CHOSEN_KEY, "");
                     self.refresh_speech();
-                    self.speech_setup.status = Some(
-                        t!("Modèle installé : la transcription est prête pour la prochaine capture.", "Model installed: transcription is ready for the next recording.")
-                            .into(),
-                    );
+                    self.speech_setup.status = Some(tr!("model-transcription-ready").into());
                 }
                 Event::Downloaded(Err(e)) | Event::Picked(Err(e)) => {
                     self.speech_setup.status = Some(e)
@@ -333,13 +305,7 @@ impl Zveno {
                     self.speech_setup.status = None;
                 }
                 Event::Picked(Ok(Some(_))) => {
-                    self.speech_setup.status = Some(
-                        t!(
-                            "Ce fichier n’est pas un modèle Whisper (ggml).",
-                            "This file is not a Whisper model (ggml)."
-                        )
-                        .into(),
-                    );
+                    self.speech_setup.status = Some(tr!("model-not-whisper").into());
                 }
             }
         }
@@ -350,7 +316,7 @@ impl Zveno {
     pub(super) fn speech_setup(&mut self, ui: &mut egui::Ui) -> bool {
         self.speech_events();
         if let Some(path) = self.transcription.model() {
-            let text = tf!("Modèle : {}", "Model: {}", file_name(path));
+            let text = tr!("model-file", name = file_name(path));
             if model_row(ui, text, self.speech_setup.busy()) {
                 self.pick_speech(ui.ctx());
             }
@@ -362,14 +328,7 @@ impl Zveno {
             return false;
         }
         if !crate::speech::program_available() {
-            theme::muted(
-                ui,
-                t!(
-                    "Moteur de transcription absent de cette installation. Réinstallez Zveno, ou compilez zveno-whisper (README).",
-                    "The transcription engine is missing from this installation. Reinstall Zveno, or build zveno-whisper (README)."
-                ),
-                theme::UI,
-            );
+            theme::muted(ui, tr!("model-transcription-engine-missing"), theme::UI);
             return false;
         }
         let dir = self.data_dir.clone();
@@ -378,11 +337,8 @@ impl Zveno {
             &mut self.speech_setup,
             dir.as_deref(),
             &TRANSCRIPTION,
-            t!(
-                "Ensuite, vos réunions sont transcrites sur cet ordinateur : le son ne part nulle part.",
-                "Your meetings are then transcribed on this computer: the audio goes nowhere."
-            ),
-            t!("Choisir un fichier .bin…", "Choose a .bin file…"),
+            tr!("model-transcription-help"),
+            tr!("model-choose-bin"),
         ) {
             Action::Download => self.start_download(ui.ctx(), true),
             Action::Choose => self.pick_speech(ui.ctx()),
@@ -394,11 +350,8 @@ impl Zveno {
     fn pick_speech(&mut self, ctx: &egui::Context) {
         self.speech_setup.pick = pick(
             ctx,
-            t!(
-                "Choisir un modèle de transcription",
-                "Choose a transcription model"
-            ),
-            t!("Modèle Whisper (.bin)", "Whisper model (.bin)"),
+            tr!("model-choose-transcription"),
+            tr!("model-whisper-files"),
             &["*.bin"],
         );
     }
@@ -424,11 +377,10 @@ impl Zveno {
         self.model_events();
         let busy = self.model_setup.busy();
         if let (Some(local), Some(origin)) = (&self.local, &self.local_origin) {
-            let text = tf!(
-                "Modèle : {} · {}",
-                "Model: {} · {}",
-                file_name(&local.config().model),
-                origin.label()
+            let text = tr!(
+                "model-file-origin",
+                name = file_name(&local.config().model),
+                origin = origin.label()
             );
             if model_row(ui, text, busy) {
                 self.pick_model(ui.ctx());
@@ -445,14 +397,7 @@ impl Zveno {
             return false;
         }
         if model::find_program().is_none() {
-            theme::muted(
-                ui,
-                t!(
-                    "Moteur de synthèse absent de cette installation. Réinstallez Zveno, ou compilez zveno-llama (README, « Synthèse locale sur le poste »).",
-                    "The summary engine is missing from this installation. Reinstall Zveno, or build zveno-llama (README)."
-                ),
-                theme::UI,
-            );
+            theme::muted(ui, tr!("model-summary-engine-missing"), theme::UI);
             return false;
         }
         let dir = self.data_dir.clone();
@@ -461,11 +406,8 @@ impl Zveno {
             &mut self.model_setup,
             dir.as_deref(),
             &SYNTHESIS,
-            t!(
-                "Ensuite, les synthèses, rattrapages et questions sont calculés sur cet ordinateur : rien ne part ailleurs.",
-                "Summaries, catch-ups and questions are then computed on this computer: nothing is sent elsewhere."
-            ),
-            t!("Choisir un fichier .gguf…", "Choose a .gguf file…"),
+            tr!("model-summary-help"),
+            tr!("model-choose-gguf"),
         ) {
             Action::Download => self.start_download(ui.ctx(), false),
             Action::Choose => self.pick_model(ui.ctx()),

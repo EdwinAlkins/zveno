@@ -1,7 +1,7 @@
 //! C22 · Journal technique vu par la personne : niveau, export et effacement.
 //! Le contenu et ses garanties sont dans `crate::log`.
+use crate::i18n::tr;
 use std::time::{Duration, Instant};
-use zveno_core::{t, tf};
 
 use super::{Zveno, theme};
 use crate::log::{self, Detail, Every};
@@ -57,9 +57,9 @@ impl std::ops::Deref for Errors {
 
 fn weight(bytes: u64) -> String {
     if bytes < 1_000_000 {
-        tf!("{} Ko", "{} KB", bytes.div_ceil(1000))
+        tr!("size-kilobytes", size = bytes.div_ceil(1000))
     } else {
-        tf!("{} Mo", "{} MB", bytes.div_ceil(1_000_000))
+        tr!("size-megabytes", size = bytes.div_ceil(1_000_000))
     }
 }
 
@@ -110,81 +110,46 @@ impl Zveno {
 
     pub(super) fn diagnostics_settings(&mut self, ui: &mut egui::Ui) {
         let p = theme::palette(ui.ctx());
-        theme::section(
-            ui,
-            t!("Journal technique", "Technical log"),
-            t!(
-                "Aide à comprendre un problème après coup. Il reste sur cet ordinateur, sans texte de réunion, de note ni de titre.",
-                "Helps understand a problem afterwards. It stays on this computer and contains no meeting, note or title text."
-            ),
-        );
+        theme::section(ui, tr!("log-title"), tr!("log-help"));
         if log::dir().is_none() {
-            ui.colored_label(
-                p.signal,
-                t!(
-                    "Journal indisponible pour ce lancement.",
-                    "Log unavailable for this run."
-                ),
-            );
+            ui.colored_label(p.signal, tr!("log-unavailable"));
             return;
         }
         let mut detail = log::detail();
         ui.horizontal(|ui| {
-            ui.label(t!("Niveau de détail", "Level of detail"));
+            ui.label(tr!("log-detail"));
             for choice in Detail::ALL {
                 ui.selectable_value(&mut detail, choice, choice.label());
             }
         });
         if detail != log::detail() && log::set_detail(detail).is_err() {
-            self.diagnostics.message = Some(
-                t!(
-                    "Niveau changé, mais non retenu.",
-                    "Level changed, but not remembered."
-                )
-                .into(),
-            );
+            self.diagnostics.message = Some(tr!("log-detail-not-saved").into());
         }
         ui.add_space(6.);
         ui.horizontal_wrapped(|ui| {
             if ui
-                .add(theme::primary(
-                    ui,
-                    t!("Exporter le diagnostic", "Export diagnostics"),
-                ))
-                .on_hover_text(t!(
-                    "Archive zip : fichiers du journal et informations système",
-                    "Zip archive: log files and system information"
-                ))
+                .add(theme::primary(ui, tr!("log-export")))
+                .on_hover_text(tr!("log-export-help"))
                 .clicked()
             {
                 self.export_diagnostics();
             }
             if self.diagnostics.confirm_erase {
                 if ui
-                    .add(theme::secondary(
-                        ui,
-                        t!("Confirmer l’effacement", "Confirm erasure"),
-                    ))
+                    .add(theme::secondary(ui, tr!("log-erase-confirm")))
                     .clicked()
                 {
                     self.diagnostics.confirm_erase = false;
                     self.diagnostics.size.0 = None;
                     self.diagnostics.message = Some(match log::erase() {
-                        Ok(()) => t!("Journal effacé.", "Log erased.").into(),
-                        Err(_) => t!(
-                            "Effacement incomplet, réessayez.",
-                            "Not everything was erased, try again."
-                        )
-                        .into(),
+                        Ok(()) => tr!("log-erased").into(),
+                        Err(_) => tr!("log-erase-failed").into(),
                     });
                 }
-                if ui.add(theme::secondary(ui, t!("Garder", "Keep"))).clicked() {
+                if ui.add(theme::secondary(ui, tr!("keep"))).clicked() {
                     self.diagnostics.confirm_erase = false;
                 }
-            } else if ui
-                .add(theme::secondary(ui, t!("Tout effacer…", "Erase all…")))
-                .clicked()
-            {
+            } else if ui.add(theme::secondary(ui, tr!("log-erase"))).clicked() {
                 self.diagnostics.confirm_erase = true;
             }
         });
@@ -199,12 +164,11 @@ impl Zveno {
         }
         theme::muted(
             ui,
-            tf!(
-                "{} · gardé {} jours, {} au plus",
-                "{} · kept {} days, {} at most",
-                weight(*size),
-                log::KEPT_DAYS,
-                weight(log::KEPT_BYTES),
+            tr!(
+                "log-kept",
+                size = weight(*size),
+                days = log::KEPT_DAYS,
+                limit = weight(log::KEPT_BYTES)
             ),
             theme::SMALL,
         );
@@ -222,12 +186,8 @@ impl Zveno {
         ];
         let dir = std::path::PathBuf::from(super::export::default_export_dir());
         self.diagnostics.message = Some(match log::export(&dir, &state) {
-            Ok(path) => tf!("Créé : {}", "Created: {}", path.display()),
-            Err(_) => t!(
-                "Diagnostic non créé : vérifiez l’espace libre du dossier Documents.",
-                "Diagnostics not created: check the free space in the Documents folder."
-            )
-            .into(),
+            Ok(path) => tr!("log-exported", path = path.display().to_string()),
+            Err(_) => tr!("log-export-failed").into(),
         });
     }
 }

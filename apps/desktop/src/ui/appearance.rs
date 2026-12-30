@@ -3,12 +3,12 @@
 //! winit 0.30 ne connaît pas le thème du système sous Linux et egui retombe alors sur le
 //! sombre. La préférence est donc lue par le portail XDG Settings, changements compris, et
 //! devient le thème de repli d'egui : celui que montre le choix « Système ».
+use crate::i18n::tr;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use eframe::egui::{self, Theme, ThemePreference};
-use zveno_core::t;
 
 use super::{Zveno, theme};
 
@@ -134,20 +134,13 @@ impl Zveno {
     }
 
     pub(super) fn appearance_settings(&mut self, ui: &mut egui::Ui) {
-        theme::section(
-            ui,
-            t!("Apparence", "Appearance"),
-            t!(
-                "« Système » suit le mode clair ou sombre de votre bureau.",
-                "“System” follows your desktop's light or dark mode."
-            ),
-        );
+        theme::section(ui, tr!("appearance"), tr!("appearance-help"));
         let mut chosen = self.appearance;
         ui.horizontal_wrapped(|ui| {
             for (choice, label) in [
-                (ThemePreference::System, t!("Système", "System")),
-                (ThemePreference::Light, t!("Clair", "Light")),
-                (ThemePreference::Dark, t!("Sombre", "Dark")),
+                (ThemePreference::System, tr!("system-default")),
+                (ThemePreference::Light, tr!("appearance-light")),
+                (ThemePreference::Dark, tr!("appearance-dark")),
             ] {
                 ui.selectable_value(&mut chosen, choice, label);
             }

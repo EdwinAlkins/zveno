@@ -1,7 +1,7 @@
 //! Accélération matérielle des moteurs locaux : choix de l'utilisateur, avec une estimation
 //! mesurée sur ce poste pour savoir si la carte graphique aide vraiment.
+use crate::i18n::tr;
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
-use zveno_core::{t, tf};
 
 use super::{Zveno, theme};
 use crate::inference::{LocalTransport, Speed, measure_speed};
@@ -48,7 +48,7 @@ impl State {
             if ui
                 .add_enabled(
                     enabled && !busy,
-                    theme::secondary(ui, t!("Estimer le gain", "Estimate the gain")),
+                    theme::secondary(ui, tr!("speed-estimate")),
                 )
                 .on_hover_text(hint)
                 .clicked()
@@ -67,11 +67,7 @@ impl State {
             }
             if busy {
                 ui.spinner();
-                theme::muted(
-                    ui,
-                    t!("Mesure en cours, environ 30 s…", "Measuring, about 30 s…"),
-                    theme::SECONDARY,
-                );
+                theme::muted(ui, tr!("speed-measuring"), theme::SECONDARY);
                 ui.ctx()
                     .request_repaint_after(std::time::Duration::from_millis(250));
             }
@@ -81,13 +77,7 @@ impl State {
                 ui.label(RichText::new(verdict(speed)).size(theme::SECONDARY));
             }
             Some(None) => {
-                ui.colored_label(
-                    theme::palette(ui.ctx()).signal,
-                    t!(
-                        "Mesure impossible : moteur indisponible.",
-                        "Could not measure: engine unavailable."
-                    ),
-                );
+                ui.colored_label(theme::palette(ui.ctx()).signal, tr!("speed-failed"));
             }
             None => {}
         }
@@ -96,35 +86,27 @@ impl State {
 
 /// Secondes avec une décimale, virgule en français.
 fn decimal(x: f64) -> String {
-    format!("{x:.1}").replace('.', t!(",", "."))
+    format!("{x:.1}").replace('.', tr!("decimal-separator"))
 }
 
 /// Phrase d'estimation lisible.
 pub fn verdict(speed: &Speed) -> String {
     let (cpu, gpu) = (speed.cpu.as_secs_f64(), speed.gpu.as_secs_f64());
-    let line = tf!(
-        "Processeur : {} s · carte graphique : {} s.",
-        "Processor: {} s · graphics card: {} s.",
-        decimal(cpu),
-        decimal(gpu)
-    );
+    let line = tr!("speed-result", cpu = decimal(cpu), gpu = decimal(gpu));
     if speed.worth_it() {
-        tf!(
-            "{line} La carte graphique est environ {} fois plus rapide : activez-la.",
-            "{line} The graphics card is about {} times faster: turn it on.",
-            decimal(cpu / gpu.max(0.001))
+        tr!(
+            "speed-gpu-faster",
+            line = line,
+            times = decimal(cpu / gpu.max(0.001))
         )
     } else {
-        tf!(
-            "{line} Sur ce poste, la carte graphique n’accélère pas : gardez le processeur.",
-            "{line} On this computer the graphics card is not faster: keep using the processor."
-        )
+        tr!("speed-gpu-slower", line = line)
     }
 }
 
 impl Zveno {
     pub(super) fn acceleration_settings(&mut self, ui: &mut egui::Ui) {
-        theme::section(ui, t!("Synthèse locale", "Local summaries"), "");
+        theme::section(ui, tr!("local-summaries"), "");
         if !self.model_setup(ui) {
             return;
         }
@@ -139,21 +121,12 @@ impl Zveno {
         let changed = ui
             .add_enabled(
                 available && !busy,
-                egui::Checkbox::new(
-                    &mut gpu,
-                    t!(
-                        "Utiliser la carte graphique (Vulkan)",
-                        "Use the graphics card (Vulkan)"
-                    ),
-                ),
+                egui::Checkbox::new(&mut gpu, tr!("use-gpu")),
             )
             .on_disabled_hover_text(if available {
-                t!("Estimation en cours…", "Estimating…")
+                tr!("speed-estimating")
             } else {
-                t!(
-                    "Moteur Vulkan absent : voir le README pour le compiler.",
-                    "Vulkan engine missing: see the README to build it."
-                )
+                tr!("gpu-engine-missing")
             })
             .changed();
         if changed {
@@ -167,15 +140,10 @@ impl Zveno {
             self.acceleration_pref = Some(value.into());
             self.save_preference(KEY, value);
         }
-        self.acceleration.show(
-            ui,
-            available,
-            t!(
-                "Pose une même question fictive aux deux moteurs (environ 30 s).",
-                "Asks both engines the same fictional question (about 30 s)."
-            ),
-            move || measure_speed(&config).ok(),
-        );
+        self.acceleration
+            .show(ui, available, tr!("speed-summary-help"), move || {
+                measure_speed(&config).ok()
+            });
     }
 }
 

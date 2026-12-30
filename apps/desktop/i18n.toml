@@ -1,0 +1,5 @@
+# The build fails if a text used in the code is missing from this language.
+fallback_language = "en"
+
+[fluent]
+assets_dir = "i18n"
