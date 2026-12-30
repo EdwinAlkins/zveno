@@ -1,0 +1,32 @@
+apps/desktop/src/storage/jobs.rs
+  h_6b94330157977f 12,216-220,222-223
+apps/desktop/src/storage/live.rs
+  h_6b94330157977f 4,10,80
+apps/desktop/src/storage/mod.rs
+  h_6b94330157977f 36
+apps/desktop/src/storage/passages.rs
+  h_6b94330157977f 4,12-43,114,117,132
+apps/desktop/src/storage/reader.rs
+  h_6b94330157977f 10,191
+apps/desktop/src/storage/reports.rs
+  h_6b94330157977f 139
+apps/desktop/src/storage/timeline_tests.rs
+  h_6b94330157977f 360-413
+apps/desktop/src/ui/verbatim.rs
+  h_6b94330157977f 99-100,449,465,469-471,829,857,922,972,1001-1043
+crates/zveno-core/src/echo.rs
+  h_6b94330157977f 1-226
+crates/zveno-core/src/lib.rs
+  h_6b94330157977f 48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1b73a950b5085ec49e8811e1394348f13d80c99f",
+  "prompts": {},
+  "humans": {
+    "h_6b94330157977f": {
+      "author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    }
+  }
+}
