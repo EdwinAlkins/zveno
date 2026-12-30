@@ -5,7 +5,7 @@ use crate::inference::{LocalTransport, Progress, report};
 pub use zveno_application::InsertedReport;
 use zveno_application::{self as service, Insert, Prepare, Ready, Repository};
 use zveno_core::report::{AUTHOR, ambiguous, generated};
-use zveno_core::{NoteId, Notebook, Pending, RevisionNumber, Segment, SessionId};
+use zveno_core::{NoteId, Notebook, Pending, RevisionNumber, Segment, SessionId, Track};
 #[derive(Debug)]
 pub enum ReportError {
     Service(service::Error<StoreError>),
@@ -61,6 +61,22 @@ pub(super) struct Work {
     generation: String,
     progress: Progress,
     worker: JoinHandle<Result<zveno_core::report::Document, crate::inference::TransportError>>,
+}
+
+/// Ce que l'annulation d'écho a laissé passer jusqu'au texte. Des nombres, aucune parole.
+fn log_echoes(passages: &[super::Passage]) {
+    let count = |track| passages.iter().filter(|p| p.segment.track == track).count();
+    let echoes = || passages.iter().filter(|p| p.echo);
+    let mut fields = vec![
+        ("passages_micro", count(Track::Microphone).into()),
+        ("passages_sortie", count(Track::Output).into()),
+        ("echos_masques", echoes().count().into()),
+    ];
+    if let (Some(first), Some(last)) = (echoes().next(), echoes().next_back()) {
+        fields.push(("premier_ms", first.segment.start_ms.into()));
+        fields.push(("dernier_ms", last.segment.start_ms.into()));
+    }
+    crate::log::info("echo.textes", &fields);
 }
 
 impl Store {
@@ -133,8 +149,9 @@ impl Store {
         if self.reports.contains_key(note) {
             return Err(service::Error::Stale.into());
         }
-        let sources = self
-            .timeline(session)?
+        let timeline = self.timeline(session)?;
+        log_echoes(&timeline);
+        let sources = timeline
             .into_iter()
             .filter(|p| !p.echo)
             .map(|p| p.segment)

@@ -336,7 +336,7 @@ impl Zveno {
         self.speech_setup(ui);
     }
 
-    /// Deux méthodes le temps de l'essai en réunion réelle.
+    /// Méthodes gardées le temps de les comparer en réunion réelle.
     fn echo_settings(&mut self, ui: &mut egui::Ui) {
         let before = self.recorder.echo;
         ui.horizontal_wrapped(|ui| {
@@ -345,14 +345,15 @@ impl Zveno {
                 let name = match method {
                     Method::Sonora => t!("Classique", "Classic"),
                     Method::Dtln => t!("Petit modèle IA", "Small AI model"),
+                    Method::Off => t!("Aucun traitement", "No processing"),
                 };
                 ui.selectable_value(&mut self.recorder.echo, method, name);
             }
             theme::help(
                 ui,
                 t!(
-                    "Retire de votre micro la voix des participants qui sort des haut-parleurs. Le petit modèle IA garde mieux votre voix quand vous parlez en même temps, mais calcule davantage. Tout reste sur cet ordinateur.",
-                    "Removes the participants’ voices, played by the speakers, from your microphone. The small AI model keeps your voice better when you talk at the same time, but computes more. Everything stays on this computer."
+                    "Retire de votre micro la voix des participants qui sort des haut-parleurs. Le petit modèle IA garde mieux votre voix quand vous parlez en même temps, mais calcule davantage. « Aucun traitement » garde le son brut, pour comparer. Le choix vaut pour le prochain enregistrement. Tout reste sur cet ordinateur.",
+                    "Removes the participants’ voices, played by the speakers, from your microphone. The small AI model keeps your voice better when you talk at the same time, but computes more. “No processing” keeps the raw sound, to compare. The choice applies to the next recording. Everything stays on this computer."
                 ),
             );
         });

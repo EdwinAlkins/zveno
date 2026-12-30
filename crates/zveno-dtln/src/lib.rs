@@ -13,16 +13,6 @@ const BINS: usize = WINDOW / 2 + 1;
 const UNITS: usize = 128;
 const EPSILON: f32 = 1e-7;
 
-/// Plus grand retard cherché entre le son joué et son écho dans le micro.
-const LONGEST: usize = RATE * 6 / 10;
-/// Durée comparée pour mesurer ce retard.
-const COMPARED: usize = RATE * 2;
-const FOURIER: usize = 65_536;
-/// Le modèle attend une référence un peu en avance sur l'écho.
-const AHEAD: usize = RATE / 100;
-/// Mesure du retard deux fois par seconde.
-const EVERY: usize = RATE / 2;
-
 struct Weights(std::slice::Iter<'static, [u8; 2]>);
 
 impl Weights {
@@ -232,106 +222,52 @@ fn levels(spectrum: &[f32; WINDOW]) -> [f32; BINS] {
     })
 }
 
-/// Annuleur en continu. Rend autant d'échantillons qu'il en reçoit, 32 ms plus tard.
+/// Annuleur en continu. Rend autant d'échantillons qu'il en reçoit, 32 ms plus tard. L'appelant
+/// aligne le son joué sur son écho : le modèle ne rattrape lui-même qu'un petit écart.
 pub struct Canceller {
     model: Model,
-    fourier: Fft4g,
-    /// Dernières secondes des deux flux, qui se terminent au même instant.
     mic: Vec<f32>,
     played: Vec<f32>,
-    /// Échantillons reçus et pas encore traités, à la fin des deux historiques.
-    waiting: usize,
-    measured: usize,
-    delay: usize,
     out: Vec<f32>,
 }
 
 impl Default for Canceller {
     fn default() -> Self {
-        let past = COMPARED + LONGEST;
         Self {
             model: Model::new(),
-            fourier: Fft4g::new(FOURIER),
-            mic: vec![0.; past],
-            played: vec![0.; past],
-            waiting: 0,
-            measured: 0,
-            delay: 0,
+            mic: Vec::new(),
+            played: Vec::new(),
             out: vec![0.; HOP],
         }
     }
 }
 
 impl Canceller {
-    /// `delay` : retard de l'écho supposé avant la première mesure, en échantillons.
-    pub fn new(delay: usize) -> Self {
-        Self {
-            delay: delay.min(LONGEST),
-            ..Self::default()
-        }
+    /// Avance du son joué sur son écho attendue par le modèle, en échantillons.
+    pub const AHEAD: usize = RATE / 100;
+
+    /// Un grand changement d'alignement a trompé le modèle : sans remise à zéro, il mettrait
+    /// plusieurs secondes à l'oublier.
+    pub fn forget(&mut self) {
+        self.model.forget();
     }
 
-    /// `mic`, `played` et `out` ont la même longueur, d'au plus une demi-seconde.
+    /// `mic`, `played` et `out` ont la même longueur.
     pub fn process(&mut self, mic: &[i16], played: &[i16], out: &mut [i16]) {
-        assert!(mic.len() == played.len() && mic.len() == out.len() && mic.len() <= EVERY);
-        for (past, new) in [(&mut self.mic, mic), (&mut self.played, played)] {
-            past.copy_within(new.len().., 0);
-            let start = past.len() - new.len();
-            for (kept, s) in past[start..].iter_mut().zip(new) {
-                *kept = f32::from(*s) / 32_768.;
-            }
+        assert!(mic.len() == played.len() && mic.len() == out.len());
+        for (waiting, new) in [(&mut self.mic, mic), (&mut self.played, played)] {
+            waiting.extend(new.iter().map(|s| f32::from(*s) / 32_768.));
         }
-        self.waiting += mic.len();
-        self.measured += mic.len();
-        if self.measured >= EVERY {
-            self.measured = 0;
-            // Un petit écart est couvert par le modèle. Un grand l'a trompé : sans remise à
-            // zéro, il mettrait plusieurs secondes à l'oublier.
-            if let Some(delay) = self.measure()
-                && delay.abs_diff(self.delay) > AHEAD
-            {
-                self.delay = delay;
-                self.model.forget();
-            }
-        }
-        while self.waiting >= HOP {
-            let at = self.mic.len() - self.waiting;
-            let from = at - self.delay.saturating_sub(AHEAD);
-            let (mic, played) = (&self.mic[at..at + HOP], &self.played[from..from + HOP]);
+        let ready = self.mic.len() / HOP * HOP;
+        let steps = self.mic.as_chunks::<HOP>().0;
+        for (mic, played) in steps.iter().zip(self.played.as_chunks::<HOP>().0) {
             self.model.step(mic, played, &mut self.out);
-            self.waiting -= HOP;
         }
+        self.mic.drain(..ready);
+        self.played.drain(..ready);
         for (o, v) in out.iter_mut().zip(self.out.drain(..mic.len())) {
             *o = (v * 32_767.).clamp(-32_768., 32_767.) as i16;
         }
-    }
-
-    /// Retard de l'écho, par corrélation des deux dernières secondes. Rien si le micro ne
-    /// ressemble pas assez au son joué : le retard connu reste le meilleur.
-    fn measure(&self) -> Option<usize> {
-        let recent = &self.mic[LONGEST..];
-        let energy = |x: &[f32]| x.iter().map(|v| v * v).sum::<f32>();
-        let (heard, sent) = (energy(recent), energy(&self.played));
-        // Moins de -60 dB en moyenne : du silence.
-        if heard.min(sent) < COMPARED as f32 * 1e-6 {
-            return None;
-        }
-        let mut mic = vec![0.; FOURIER];
-        mic[LONGEST..LONGEST + COMPARED].copy_from_slice(recent);
-        let mut played = vec![0.; FOURIER];
-        played[..self.played.len()].copy_from_slice(&self.played);
-        self.fourier.rdft(&mut mic);
-        self.fourier.rdft(&mut played);
-        mic[0] *= played[0];
-        mic[1] *= played[1];
-        let bins = mic[2..].as_chunks_mut::<2>().0.iter_mut();
-        for ([a, b], [c, d]) in bins.zip(played[2..].as_chunks::<2>().0) {
-            (*a, *b) = (*a * *c + *b * *d, *b * *c - *a * *d);
-        }
-        self.fourier.irdft(&mut mic);
-        let peak = (0..=LONGEST).max_by(|a, b| mic[*a].abs().total_cmp(&mic[*b].abs()))?;
-        let height = mic[peak].abs() * 2. / FOURIER as f32;
-        (height > 0.2 * (heard * sent).sqrt()).then_some(peak)
     }
 }
 
@@ -352,25 +288,13 @@ mod tests {
     }
 
     #[test]
-    fn retard_mesure_et_silence_ignore() {
-        // Bruit pseudo-aléatoire : le retard n'a qu'une réponse possible.
-        let mut seed = 1u32;
-        let noise: Vec<i16> = (0..3 * RATE)
-            .map(|_| {
-                seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-                (seed >> 20) as i16 - 2048
-            })
-            .collect();
-        let mut canceller = Canceller::new(0);
-        let mut out = [0; 320];
-        let silence = [0; 320];
-        canceller.process(&silence, &silence, &mut out);
-        assert_eq!(canceller.measure(), None);
-        for n in 10..noise.len() / 320 {
-            let at = n * 320;
-            let echo: Vec<i16> = noise[at - 2000..at - 1680].iter().map(|s| s / 3).collect();
-            canceller.process(&echo, &noise[at..at + 320], &mut out);
+    fn autant_d_echantillons_rendus_que_recus() {
+        let mut canceller = Canceller::default();
+        for size in [320, 1, 127, 640] {
+            let (sound, mut out) = (vec![500; size], vec![i16::MAX; size]);
+            canceller.process(&sound, &sound, &mut out);
+            assert!(out.iter().all(|s| *s != i16::MAX));
+            assert!(canceller.mic.len() < HOP);
         }
-        assert_eq!(canceller.delay, 2000);
     }
 }

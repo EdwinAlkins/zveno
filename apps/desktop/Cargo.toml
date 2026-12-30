@@ -22,6 +22,8 @@ jiff = { version = "0.2.46", default-features = false, features = ["std", "tz-sy
 libc = "0.2.191"
 # Écho du micro sans casque : annuleur AEC3 de WebRTC, en Rust pur. Projet jeune, version figée.
 sonora = { version = "=0.3.0", default-features = false }
+# Transformée de Fourier de Sonora, pour mesurer le retard de l'écho.
+sonora-fft = "=0.3.0"
 zveno-dtln = { path = "../../crates/zveno-dtln" }
 # S05 · empreinte du modèle téléchargé, déjà dans l'arbre des dépendances.
 sha2 = "0.10.9"

@@ -1,6 +1,7 @@
 //! Une paire de lecteurs neuve par confirmation. La parole locale exige un accord distinct.
 
 use zveno_core::t;
+mod align;
 pub mod backlog;
 pub(crate) mod dictation;
 pub(crate) mod echo;
@@ -549,8 +550,17 @@ fn run(
         )
     })?)?;
     let current = || crate::sync::lock(state).capture.current(window);
-    // Au casque, rien à retirer. Sans transcription, le son n'est pas lu.
-    let reference = (job.is_some() && !selection.monitor.on_ears()).then(echo::Reference::new);
+    // Sans transcription, le son n'est pas lu.
+    let reference = job.is_some().then(echo::Reference::new);
+    let headphones = selection.monitor.on_ears();
+    crate::log::info(
+        "capture.sources",
+        &[
+            ("micro", selection.mic.bus_code().into()),
+            ("sortie", selection.monitor.bus_code().into()),
+            ("casque_declare", headphones.into()),
+        ],
+    );
     let reference = reference.as_ref();
     thread::scope(|scope| {
         let (tx, rx) = mpsc::sync_channel(4);
@@ -577,7 +587,7 @@ fn run(
                 scope.spawn(move || {
                     let mut canceller = reference
                         .filter(|_| track == 0)
-                        .map(|r| echo::Canceller::new(r.clone(), method));
+                        .map(|r| echo::Canceller::new(r.clone(), method, headphones));
                     for result in converter {
                         match result {
                             Ok(block) => {

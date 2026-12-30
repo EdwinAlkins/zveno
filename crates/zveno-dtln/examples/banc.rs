@@ -1,4 +1,4 @@
-//! Banc : `banc MICRO.pcm JOUÉ.pcm SORTIE.pcm`, i16 mono à 16 kHz.
+//! Banc : `banc MICRO.pcm JOUÉ.pcm SORTIE.pcm`, i16 mono à 16 kHz, son joué déjà aligné sur son écho.
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let read = |p: &str| -> Vec<i16> {
@@ -11,7 +11,7 @@ fn main() {
             .collect()
     };
     let (mic, played) = (read(&args[1]), read(&args[2]));
-    let mut canceller = zveno_dtln::Canceller::new(0);
+    let mut canceller = zveno_dtln::Canceller::default();
     let start = std::time::Instant::now();
     let mut worst = std::time::Duration::ZERO;
     let mut bytes = Vec::new();

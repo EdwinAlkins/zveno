@@ -48,8 +48,19 @@ impl Source {
         }
     }
 
-    /// Sortie au casque ou aux écouteurs, d'après son port : le micro ne la reprend pas. Dans
-    /// le doute, faux.
+    /// Bus en code fixe, pour le journal. Deux bus différents suivent deux horloges.
+    pub fn bus_code(&self) -> &'static str {
+        match self.bus.as_deref() {
+            Some("pci") => "pci",
+            Some("usb") => "usb",
+            Some("bluetooth") => "bluetooth",
+            Some(_) => "autre",
+            None => "inconnu",
+        }
+    }
+
+    /// Sortie qui se déclare comme un casque ou des écouteurs, d'après son port. Dans le doute,
+    /// faux.
     pub fn on_ears(&self) -> bool {
         let port = self.active_port.as_ref().unwrap_or(&self.name);
         let port = port.to_lowercase();

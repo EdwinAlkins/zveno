@@ -4006,6 +4006,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "sonora",
+ "sonora-fft",
  "ureq",
  "zveno-application",
  "zveno-core",
