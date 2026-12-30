@@ -3,8 +3,8 @@
 //! Toute écriture passe par le thread de sauvegarde. L'affichage ne touche jamais la base et
 //! ne bloque pas : les demandes sont non bloquantes et les accusés lus à chaque image.
 
+use crate::i18n::tr;
 use zveno_core::lang::{self, Lang};
-use zveno_core::t;
 mod acceleration;
 mod acks;
 pub mod actions;
@@ -86,7 +86,7 @@ pub fn title_of(text: &str) -> String {
         .lines()
         .map(|l| l.trim().trim_start_matches('#').trim())
         .find(|l| !l.is_empty())
-        .unwrap_or(t!("Sans titre", "Untitled"));
+        .unwrap_or(tr!("untitled"));
     line.chars().take(80).collect()
 }
 
@@ -100,10 +100,10 @@ fn automatic(title: &str, text: &str) -> bool {
 /// Jour lisible pour l'historique : « Aujourd'hui », « Hier », sinon « 17 décembre 2026 ».
 pub fn friendly_day(day: &str, today: &str, yesterday: &str) -> String {
     if day == today {
-        return t!("Aujourd'hui", "Today").into();
+        return tr!("today").into();
     }
     if day == yesterday {
-        return t!("Hier", "Yesterday").into();
+        return tr!("yesterday").into();
     }
     let mut parts = day.splitn(3, '-');
     match (
@@ -629,24 +629,12 @@ impl Zveno {
     fn can_switch(&mut self) -> bool {
         if self.reading.saving || self.reading.editing.is_some() {
             self.show_review();
-            self.reading.error = Some(
-                t!(
-                    "Terminez la relecture de cet ajout avant de changer de note.",
-                    "Finish reviewing this item before switching notes."
-                )
-                .into(),
-            );
+            self.reading.error = Some(tr!("finish-review").into());
             return false;
         }
         if self.verbatim.view.saving || self.verbatim.view.unfinished() {
             self.show_transcript(None);
-            self.verbatim.view.error = Some(
-                t!(
-                    "Terminez la correction avant de changer de note.",
-                    "Finish the correction before switching notes."
-                )
-                .into(),
-            );
+            self.verbatim.view.error = Some(tr!("finish-correction").into());
             return false;
         }
         self.flush();
@@ -851,13 +839,7 @@ impl Zveno {
             // File pleine : on réessaie à la prochaine image, la saisie continue.
             Some(Err(SendError::Full(_))) => {}
             Some(Err(SendError::Stopped(_))) | None => {
-                self.errors.push(
-                    t!(
-                        "Sauvegarde arrêtée : relancer l'application",
-                        "Saving has stopped: restart the application"
-                    )
-                    .into(),
-                );
+                self.errors.push(tr!("saving-stopped-restart").into());
                 editor.last_edit = None;
             }
         }
@@ -876,12 +858,8 @@ impl Zveno {
     fn send(&self, request: Request) -> Result<(), String> {
         match self.saver.as_ref().map(|s| s.send(request)) {
             Some(Ok(())) => Ok(()),
-            Some(Err(SendError::Full(_))) => Err(t!(
-                "File de sauvegarde pleine, réessayer",
-                "Save queue full, try again"
-            )
-            .into()),
-            _ => Err(t!("Sauvegarde arrêtée", "Saving has stopped").into()),
+            Some(Err(SendError::Full(_))) => Err(tr!("save-queue-full").into()),
+            _ => Err(tr!("saving-stopped").into()),
         }
     }
 
@@ -1023,10 +1001,7 @@ impl Zveno {
                                     ui.spacing_mut().item_spacing.x = 2.;
                                     self.dictation_button(ui, roomy);
                                     if ui
-                                        .selectable_label(
-                                            self.show_verbatim,
-                                            t!("Verbatim", "Transcript"),
-                                        )
+                                        .selectable_label(self.show_verbatim, tr!("transcript"))
                                         .clicked()
                                     {
                                         self.show_verbatim = !self.show_verbatim;
@@ -1035,7 +1010,7 @@ impl Zveno {
                                     if ui
                                         .selectable_label(
                                             self.reading.visible && !self.show_verbatim,
-                                            t!("Relire les ajouts", "Review items"),
+                                            tr!("review-items"),
                                         )
                                         .clicked()
                                     {
@@ -1046,10 +1021,7 @@ impl Zveno {
                                         }
                                     }
                                     if ui
-                                        .selectable_label(
-                                            self.show_preview,
-                                            t!("Aperçu", "Preview"),
-                                        )
+                                        .selectable_label(self.show_preview, tr!("preview"))
                                         .clicked()
                                     {
                                         self.show_preview = !self.show_preview;

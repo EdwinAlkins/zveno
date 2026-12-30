@@ -1,7 +1,7 @@
 //! Aiguillage des accusés du thread de sauvegarde vers chaque partie de l'interface.
 //! Lus à chaque image sans attendre (`Zveno::tick`).
 use super::*;
-use zveno_core::{t, tf};
+use crate::i18n::tr;
 
 impl Zveno {
     pub(super) fn on_ack(&mut self, ack: Ack, now: Instant) {
@@ -57,20 +57,12 @@ impl Zveno {
                     self.errors.push(e);
                 }
             }
-            Ack::AgendaLinkSaved { result } => self.agenda_link_changed(
-                result,
-                t!(
-                    "Lien rangé dans le trousseau. Lecture de l’agenda…",
-                    "Link stored in the keyring. Reading the calendar…"
-                ),
-            ),
-            Ack::AgendaLinkDeleted { result } => self.agenda_link_changed(
-                result,
-                t!(
-                    "Lien supprimé du trousseau.",
-                    "Link removed from the keyring."
-                ),
-            ),
+            Ack::AgendaLinkSaved { result } => {
+                self.agenda_link_changed(result, tr!("done-link-stored"))
+            }
+            Ack::AgendaLinkDeleted { result } => {
+                self.agenda_link_changed(result, tr!("done-link-removed"))
+            }
             Ack::Review { note, result } => self.reviewed(note, result),
             Ack::Decided { note, result } => self.decided(note, result),
             Ack::Timeline { session, result } => self.timeline_received(session, result),
@@ -122,13 +114,12 @@ impl Zveno {
                 panel.revision = revision;
                 panel.message = match &written {
                     None => None,
-                    Some(Ok(w)) if w.renamed => Some(tf!(
-                        "Créé sous un autre nom, le nom prévu existait : {}",
-                        "Created under another name, the intended one existed: {}",
-                        w.path.display()
+                    Some(Ok(w)) if w.renamed => Some(tr!(
+                        "done-created-renamed",
+                        path = w.path.display().to_string()
                     )),
-                    Some(Ok(w)) => Some(tf!("Créé : {}", "Created: {}", w.path.display())),
-                    Some(Err(err)) => Some(tf!("Échec : {err}", "Failed: {err}")),
+                    Some(Ok(w)) => Some(tr!("done-created", path = w.path.display().to_string())),
+                    Some(Err(err)) => Some(tr!("done-failed", error = err)),
                 };
                 panel.preview = Some(text);
             }
@@ -142,10 +133,7 @@ impl Zveno {
                 result: Ok(removed),
             } => {
                 if removed.residue {
-                    self.errors.push(
-                        t!("Supprimé. Un autre programme lit la base : fermez-le puis relancez Zveno pour effacer aussi son journal.", "Deleted. Another program is reading the database: close it, then restart Zveno to erase its journal too.")
-                            .into(),
-                    );
+                    self.errors.push(tr!("done-deleted-partly").into());
                 }
                 self.invalidate_report(&session);
                 self.recovered.remove(&session);

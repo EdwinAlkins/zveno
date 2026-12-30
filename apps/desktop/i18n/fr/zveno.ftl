@@ -479,3 +479,242 @@ dictation-no-microphone = Aucun micro par défaut. Choisissez-en un dans les ré
 dictation-format = Format du micro non pris en charge.
 dictation-microphone-interrupted = Micro interrompu.
 dictation-no-response = Le micro n’a pas répondu.
+
+## Saved, exported, deleted
+
+done-link-stored = Lien rangé dans le trousseau. Lecture de l’agenda…
+done-link-removed = Lien supprimé du trousseau.
+done-created-renamed = Créé sous un autre nom, le nom prévu existait : { $path }
+done-created = Créé : { $path }
+done-failed = Échec : { $error }
+done-deleted-partly = Supprimé. Un autre programme lit la base : fermez-le puis relancez Zveno pour effacer aussi son journal.
+
+## Actions in a note
+
+action-check = Vérifier cette action
+action-edit = Modifier cette action
+action-uncertain = {" "}?
+action-who = Qui ?
+action-removed = Action retirée
+action-undo = Annuler
+action-rank = Action { $rank } sur { $total }
+action-owner = Responsable
+action-nobody = Personne
+action-due = Échéance
+action-no-date = Aucune
+today = Aujourd'hui
+action-date-example = Autre : 15/01
+action-date-unknown = Date non reconnue.
+action-changed = Cette action a changé dans la note. Fermez la fiche et réessayez.
+action-confirm = Confirmer
+action-enter-key = Entrée
+action-not-an-action = Pas une action
+action-skip = Passer
+action-check-count = { $count ->
+    [one] Vérifier { $count } action
+   *[other] Vérifier { $count } actions
+}
+
+## Calendar view
+
+calendar = Agenda
+agenda-next-week = Semaine suivante
+agenda-previous-week = Semaine précédente
+agenda-none = Aucun agenda branché
+agenda-none-help = Importez l’export de Google Agenda, ou collez son adresse secrète iCal, pour voir vos réunions ici.
+agenda-connect = Brancher l’agenda
+agenda-settings = Réglages de l’agenda
+agenda-export-old = Export importé il y a { $days } j : les réunions ajoutées depuis n’apparaissent pas.
+agenda-range = L’agenda affiche deux ans en arrière et six semaines à venir.
+agenda-previous-week-button = ‹  Semaine
+agenda-empty-week = Aucune réunion cette semaine.
+agenda-join-meet = Rejoindre Google Meet
+agenda-join = Rejoindre la visio
+open-note = Ouvrir la note
+agenda-create-note = Créer une note
+prepare-note = Préparer la note
+agenda-more-people = {" "}et { $more } autres
+agenda-links = Liens
+
+## Questions and catch-up
+
+catchup-too-long = Contexte trop long. Réduisez la période ou la question.
+catchup-invalid = Réponse ou références invalides. Rien n’a été ajouté.
+catchup-limit = Limite du mois insuffisante · rien n'a été envoyé. Elle se règle dans Réglages → Assistant IA.
+catchup-unreachable = { $place } injoignable · rien n'a été envoyé.
+key-not-found = Clé introuvable dans le trousseau.
+catchup-engine-unavailable = Moteur local indisponible · rien n'a quitté le poste.
+catchup-refused = Réponse refusée ou illisible de { $place }.
+catchup-decision = Décision
+catchup-open-question = Question ouverte
+catchup-interrupted = Traitement interrompu.
+catchup-no-engine = Aucun moteur disponible.
+catchup-compute = Calculer
+at-host = chez { $host }
+on-this-computer = sur cet ordinateur
+catchup-ask = Demander
+catchup-ask-help = Poser une question sur la réunion…
+catchup-answering = « { $question } » · réponse en cours…
+catchup-title = Questions et rattrapage :
+catchup-turn-on = activer l'assistant…
+catchup-cancel = Annuler le traitement
+catchup-missed = Qu’ai-je manqué ?
+catchup-set-up = Aucun moteur : configurez le moteur local ou un fournisseur.
+catchup-summarizing = Résumé en cours…
+catchup-last-minutes = Les { $minutes } dernières minutes · { $place }
+
+## Closing the window
+
+closing-transcript-error = Verbatim · { $error }
+closing-end-error = Fin de la réunion · { $error }
+closing-item-edited = Modification d’un ajout en cours
+closing-passage-edited = Correction du passage en cours
+closing-title = Fermeture
+closing-saving = Sauvegarde en cours avant de fermer…
+closing-incomplete = Sauvegarde incomplète
+closing-last-change = La dernière modification n'est pas enregistrée : { $error }
+closing-stay = Rester et réessayer
+closing-quit = Quitter sans cette modification
+
+## Questions about all meetings
+
+untitled = Sans titre
+corpus-ask = Demander à toutes les réunions
+corpus-no-engine-readme = Moteur local non réglé (voir le README).
+corpus-nothing = Aucun passage ne parle de cela.
+corpus-no-engine = Moteur local non réglé.
+corpus-title = Toutes les réunions
+corpus-reading = { $count ->
+    [one] Lecture de { $count } passage sur cet ordinateur…
+   *[other] Lecture de { $count } passages sur cet ordinateur…
+}
+corpus-no-source = Aucune source citée : réponse à vérifier.
+corpus-computed = Calculé sur cet ordinateur
+dictation-last-sentence = Dernière phrase…
+dictation-listening = Je vous écoute
+dictation-opening = Ouverture…
+dictation-stop = Terminer la dictée · Ctrl+D
+dictation-start = Dicter dans la note · Ctrl+D
+dictation-recording = La dictée est indisponible pendant un enregistrement.
+
+## Note
+
+note-add-project = Ajouter un projet
+note-hint = Écrivez librement. Zveno enregistre tout seul.
+note-preview-empty = L'aperçu s'affiche dès que la note contient du texte.
+
+## Export
+
+export-writing = Écriture…
+export = Exporter
+summary = Compte rendu
+export-email = Mail de suivi
+export-content-help = Décisions, actions et questions acceptées seulement. Zveno n'envoie rien : copiez le texte dans votre messagerie.
+export-private = Inclure les blocs privés
+export-excluded = Exclus : verbatim brut et propositions non acceptées.
+export-folder = Dossier
+export-copy-email = Copier le mail
+export-email-copied = Mail copié.
+export-markdown = Exporter en Markdown
+export-version = Version { $number } de la note
+
+## Sidebar and window
+
+toggle-sidebar = Afficher ou masquer la barre latérale
+
+## Note linked to a meeting
+
+link-nothing-near = Aucune réunion dans l’agenda autour de cette note.
+link-unlink = Délier la réunion
+link-to-meeting = Relier à une réunion
+link-view = Voir la réunion · clic droit pour changer
+link-missing = Réunion absente de l’agenda importé · clic pour changer
+link-delete-note = Supprimer la note…
+link-delete-confirm = Supprimer « { $title } » ?
+link-delete-help = La note, son verbatim et ses propositions sont effacés de ce poste. Les sauvegardes déjà faites ne changent pas.
+link-recording-first = Arrêtez d’abord l’enregistrement de cette note.
+delete = Supprimer
+
+## Shared by several screens
+
+yesterday = Hier
+finish-review = Terminez la relecture de cet ajout avant de changer de note.
+finish-correction = Terminez la correction avant de changer de note.
+saving-stopped-restart = Sauvegarde arrêtée : relancer l'application
+save-queue-full = File de sauvegarde pleine, réessayer
+saving-stopped = Sauvegarde arrêtée
+review-items = Relire les ajouts
+preview = Aperçu
+home = Accueil
+projects = Projets
+recent-notes = Notes récentes
+my-notes = Mes notes
+first-note = Votre première note
+first-note-help = Écrivez librement. Vos notes sont sauvegardées sur cet ordinateur.
+create-note-button = +  Créer une note
+test-device = Tester un micro ou un haut-parleur
+project-empty = Aucune note dans ce projet.
+no-project = Sans projet
+
+## Command bar
+
+palette-ask-meeting = Demander à cette réunion : { $query }
+palette-current-note = Note ouverte
+palette-ask-all = Demander à toutes les réunions : { $query }
+palette-ask-all-help = Verbatim de toutes les séances, jamais vos notes · sur cet ordinateur
+palette-session = Séance
+palette-passage = Verbatim · { $who } · { $title }
+palette-hint = Rechercher dans les notes ou poser une question…
+palette-help = Tapez quelques mots. Entrée ouvre le résultat choisi ou pose la question.
+searching = Recherche…
+no-results = Aucun résultat
+image-not-loaded = [image non chargée : { $label }]
+
+## Search
+
+search-dates-reversed = La date de début dépasse la date de fin.
+search-date-format = Date attendue au format AAAA-MM-JJ.
+search-stopped = Recherche arrêtée
+search-title = Rechercher · Ctrl+F
+search-filters-on = Filtres actifs
+search-filters = Filtres
+search-clear = Effacer
+search-project = Projet exact
+search-dates = Dates incluses · UTC
+search-from = Du
+search-to = Au
+search-date-hint = AAAA-MM-JJ
+search-first-results = { $limit } premiers résultats
+search-count = { $count ->
+    [one] { $count } résultat
+   *[other] { $count } résultats
+}
+search-revision = { $day } UTC · révision { $revision }
+search-me = Moi ·{" "}
+search-passage = Verbatim · { $who }{ $session } · { $reference }
+search-view = Voir le passage
+
+## Toolbar
+
+toolbar-back = ‹  Retour
+toolbar-stop-test = Arrêter le test
+toolbar-new-note-button = +  Nouvelle note
+toolbar-audio-settings = Réglages audio
+toolbar-new-note = Nouvelle note
+toolbar-export = Exporter…
+toolbar-more = Plus d'actions
+toolbar-saved = Sauvegardé
+toolbar-saving = Sauvegarde…
+toolbar-not-saved = Échec de sauvegarde : { $error }
+toolbar-revision = Révision { $revision }
+toolbar-saved-help = Sauvegarde locale automatique
+toolbar-transcript-not-saved = Verbatim non sauvegardé · { $error }
+toolbar-save-again = Réessayer la sauvegarde
+toolbar-rejected = { $count ->
+    [one] { $count } passage du verbatim refusé
+   *[other] { $count } passages du verbatim refusés
+} par la base · les autres sont sauvegardés
+meeting-starting = Une réunion commence ?
+meeting-prepare = Préparer une note
+window-minimize = Réduire
+window-maximize = Agrandir

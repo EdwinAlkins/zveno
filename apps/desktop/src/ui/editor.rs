@@ -1,6 +1,6 @@
 //! Éditeur central de la note (titre, pastilles, texte) et aperçu local du rendu.
 use super::*;
-use zveno_core::t;
+use crate::i18n::tr;
 
 impl Zveno {
     pub(super) fn editor(&mut self, ui: &mut egui::Ui, now: Instant) {
@@ -54,7 +54,7 @@ impl Zveno {
             ui.add(
                 egui::TextEdit::singleline(&mut title)
                     .font(theme::title(ui, if width > 520. { 33. } else { 25. }))
-                    .hint_text(t!("Sans titre", "Untitled"))
+                    .hint_text(tr!("untitled"))
                     .frame(egui::Frame::NONE)
                     .desired_width(f32::INFINITY),
             );
@@ -89,7 +89,7 @@ impl Zveno {
                                 .align(egui::Align2::LEFT_CENTER)
                                 .text_color(p.muted)
                                 .hint_text(
-                                    egui::RichText::new(t!("Ajouter un projet", "Add a project"))
+                                    egui::RichText::new(tr!("note-add-project"))
                                         .size(super::theme::SECONDARY)
                                         .color(p.muted),
                                 )
@@ -133,10 +133,7 @@ impl Zveno {
                     let fill = ui.available_size();
                     egui::TextEdit::multiline(&mut text)
                         .id(editor_id())
-                        .hint_text(t!(
-                            "Écrivez librement. Zveno enregistre tout seul.",
-                            "Write freely. Zveno saves by itself."
-                        ))
+                        .hint_text(tr!("note-hint"))
                         .frame(egui::Frame::NONE)
                         .desired_width(f32::INFINITY)
                         .desired_rows(1)
@@ -177,13 +174,7 @@ impl Zveno {
         let text = self.text()?;
         let mut event = None;
         if text.trim().is_empty() {
-            ui.label(
-                egui::RichText::new(t!(
-                    "L'aperçu s'affiche dès que la note contient du texte.",
-                    "The preview appears as soon as the note contains text."
-                ))
-                .color(p.muted),
-            );
+            ui.label(egui::RichText::new(tr!("note-preview-empty")).color(p.muted));
             return None;
         }
         let body = egui::FontId::proportional(theme::BODY);

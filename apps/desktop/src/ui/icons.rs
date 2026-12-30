@@ -1,6 +1,6 @@
 //! Petits pictogrammes vectoriels tracés dans une grille de 20 points.
+use crate::i18n::tr;
 use eframe::egui::{self, Color32, Painter, Pos2, Rect, Stroke, pos2, vec2};
-use zveno_core::t;
 
 #[derive(Clone, Copy)]
 pub(super) enum Icon {
@@ -190,10 +190,7 @@ pub(super) fn toggle_sidebar(ui: &mut egui::Ui) -> bool {
     let p = super::theme::palette(ui.ctx());
     let button = ui
         .add(egui::Button::new("").min_size(vec2(30., 30.)))
-        .on_hover_text(t!(
-            "Afficher ou masquer la barre latérale",
-            "Show or hide the sidebar"
-        ));
+        .on_hover_text(tr!("toggle-sidebar"));
     draw(
         ui.painter(),
         Icon::Sidebar,

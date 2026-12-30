@@ -2,9 +2,9 @@
 //! note ». La détection elle-même (lecture des flux du serveur de son) est dans
 //! `capture::meeting_apps` ; ici, seulement l'état affiché et les actions de l'utilisateur.
 use super::Zveno;
+use crate::i18n::tr;
 use eframe::egui;
 use zveno_core::capture::Phase;
-use zveno_core::{t, tf};
 
 impl Zveno {
     pub fn attach_visio(&mut self, watcher: crate::capture::meeting_apps::Watcher) {
@@ -44,21 +44,12 @@ impl Zveno {
         };
         let (mut prepare, mut dismiss) = (false, false);
         ui.horizontal_wrapped(|ui| {
-            ui.label(
-                egui::RichText::new(tf!(
-                    "{app} utilise le micro",
-                    "{app} is using the microphone"
-                ))
-                .strong(),
-            );
-            ui.label(t!("Une réunion commence ?", "Meeting starting?"));
+            ui.label(egui::RichText::new(tr!("meeting-microphone-used", app = app)).strong());
+            ui.label(tr!("meeting-starting"));
             prepare = ui
-                .add(super::theme::primary(
-                    ui,
-                    t!("Préparer une note", "Prepare a note"),
-                ))
+                .add(super::theme::primary(ui, tr!("meeting-prepare")))
                 .clicked();
-            dismiss = ui.small_button(t!("Ignorer", "Dismiss")).clicked();
+            dismiss = ui.small_button(tr!("dismiss")).clicked();
         });
         if prepare {
             self.prepare_visio();

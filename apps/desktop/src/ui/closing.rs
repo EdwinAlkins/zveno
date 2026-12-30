@@ -1,7 +1,7 @@
 //! Fermeture de la fenêtre : attendre la sauvegarde du brouillon et la fin du traitement
 //! de la parole, ou masquer la fenêtre quand l'icône de la barre du haut existe.
 use super::*;
-use zveno_core::{t, tf};
+use crate::i18n::tr;
 
 impl Zveno {
     /// Fermeture demandée. Renvoie vrai si elle peut avoir lieu tout de suite.
@@ -20,34 +20,19 @@ impl Zveno {
     /// Ouvrir un résultat ne doit pas masquer un échec sur la note que l'on vient de quitter.
     pub(super) fn closing_status(&self) -> Option<Closing> {
         if let Some(err) = &self.verbatim.error {
-            return Some(Closing::Failed(tf!(
-                "Verbatim · {err}",
-                "Transcript · {err}"
+            return Some(Closing::Failed(tr!(
+                "closing-transcript-error",
+                error = err
             )));
         }
         if let Some(err) = self.ending.as_ref().and_then(|e| e.error.as_ref()) {
-            return Some(Closing::Failed(tf!(
-                "Fin de la réunion · {err}",
-                "End of the meeting · {err}"
-            )));
+            return Some(Closing::Failed(tr!("closing-end-error", error = err)));
         }
         if self.reading.editing.is_some() && !self.reading.saving {
-            return Some(Closing::Failed(
-                t!(
-                    "Modification d’un ajout en cours",
-                    "An item is being edited"
-                )
-                .into(),
-            ));
+            return Some(Closing::Failed(tr!("closing-item-edited").into()));
         }
         if self.verbatim.view.unfinished() {
-            return Some(Closing::Failed(
-                t!(
-                    "Correction du passage en cours",
-                    "A passage is being corrected"
-                )
-                .into(),
-            ));
+            return Some(Closing::Failed(tr!("closing-passage-edited").into()));
         }
         let mut status = (self.reading.saving
             || self.verbatim.view.saving
@@ -81,41 +66,25 @@ impl Zveno {
                 if matches!(self.closing, Some(Closing::Failed(_))) {
                     return;
                 }
-                egui::Window::new(t!("Fermeture", "Closing"))
+                egui::Window::new(tr!("closing-title"))
                     .collapsible(false)
-                    .show(ctx, |ui| {
-                        ui.label(t!(
-                            "Sauvegarde en cours avant de fermer…",
-                            "Saving before closing…"
-                        ))
-                    });
+                    .show(ctx, |ui| ui.label(tr!("closing-saving")));
                 ctx.request_repaint_after(Duration::from_millis(50));
             }
             Closing::Failed(err) => {
                 let (mut stay, mut quit) = (false, false);
-                egui::Window::new(t!("Sauvegarde incomplète", "Not everything was saved"))
+                egui::Window::new(tr!("closing-incomplete"))
                     .collapsible(false)
                     .show(ctx, |ui| {
                         ui.colored_label(
                             ui.visuals().error_fg_color,
-                            tf!(
-                                "La dernière modification n'est pas enregistrée : {err}",
-                                "The last change is not saved: {err}"
-                            ),
+                            tr!("closing-last-change", error = err),
                         );
                         ui.horizontal(|ui| {
                             stay = ui
-                                .add(super::theme::primary(
-                                    ui,
-                                    t!("Rester et réessayer", "Stay and try again"),
-                                ))
+                                .add(super::theme::primary(ui, tr!("closing-stay")))
                                 .clicked();
-                            quit = ui
-                                .button(t!(
-                                    "Quitter sans cette modification",
-                                    "Quit without this change"
-                                ))
-                                .clicked();
+                            quit = ui.button(tr!("closing-quit")).clicked();
                         });
                     });
                 if stay {

@@ -3,8 +3,8 @@
 //! Le texte est découpé en lignes typées. Images et liens deviennent du texte : rien n'est
 //! chargé, aucun chargeur d'image n'est installé dans egui (N03).
 
+use crate::i18n::tr;
 use zveno_core::actions::Action;
-use zveno_core::tf;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Line {
     Heading { level: u8, text: String },
@@ -85,10 +85,7 @@ pub fn inline(text: &str) -> String {
         let label = &rest[start + 1..close];
         let target = &rest[close + 2..end];
         if image {
-            out.push_str(&tf!(
-                "[image non chargée : {label}]",
-                "[image not loaded: {label}]"
-            ));
+            out.push_str(&tr!("image-not-loaded", label = label));
         } else {
             out.push_str(&format!("{label} ‹{target}›"));
         }

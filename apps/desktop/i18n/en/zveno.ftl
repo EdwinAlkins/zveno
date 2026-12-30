@@ -479,3 +479,242 @@ dictation-no-microphone = No default microphone. Choose one in the system settin
 dictation-format = Microphone format not supported.
 dictation-microphone-interrupted = Microphone interrupted.
 dictation-no-response = The microphone did not respond.
+
+## Saved, exported, deleted
+
+done-link-stored = Link stored in the keyring. Reading the calendar…
+done-link-removed = Link removed from the keyring.
+done-created-renamed = Created under another name, the intended one existed: { $path }
+done-created = Created: { $path }
+done-failed = Failed: { $error }
+done-deleted-partly = Deleted. Another program is reading the database: close it, then restart Zveno to erase its journal too.
+
+## Actions in a note
+
+action-check = Check this action
+action-edit = Edit this action
+action-uncertain = ?
+action-who = Who?
+action-removed = Action removed
+action-undo = Undo
+action-rank = Action { $rank } of { $total }
+action-owner = Owner
+action-nobody = Nobody
+action-due = Due
+action-no-date = None
+today = Today
+action-date-example = Other: 15 January
+action-date-unknown = Date not recognized.
+action-changed = This action has changed in the note. Close this and try again.
+action-confirm = Confirm
+action-enter-key = Enter
+action-not-an-action = Not an action
+action-skip = Skip
+action-check-count = { $count ->
+    [one] Check { $count } action
+   *[other] Check { $count } actions
+}
+
+## Calendar view
+
+calendar = Calendar
+agenda-next-week = Next week
+agenda-previous-week = Previous week
+agenda-none = No calendar connected
+agenda-none-help = Import a Google Calendar export, or paste its secret iCal address, to see your meetings here.
+agenda-connect = Connect calendar
+agenda-settings = Calendar settings
+agenda-export-old = Export imported { $days } d ago: meetings added since then are not shown.
+agenda-range = The calendar shows two years back and six weeks ahead.
+agenda-previous-week-button = ‹  Week
+agenda-empty-week = No meetings this week.
+agenda-join-meet = Join Google Meet
+agenda-join = Join the meeting
+open-note = Open note
+agenda-create-note = Create a note
+prepare-note = Prepare note
+agenda-more-people = {" "}and { $more } more
+agenda-links = Links
+
+## Questions and catch-up
+
+catchup-too-long = Context too long. Shorten the period or the question.
+catchup-invalid = Invalid response or references. Nothing was added.
+catchup-limit = Monthly limit too low · nothing was sent. Change it in Settings → AI assistant.
+catchup-unreachable = { $place } unreachable · nothing was sent.
+key-not-found = Key not found in the keyring.
+catchup-engine-unavailable = Local engine unavailable · nothing left this computer.
+catchup-refused = Rejected or unreadable response from { $place }.
+catchup-decision = Decision
+catchup-open-question = Open question
+catchup-interrupted = Processing interrupted.
+catchup-no-engine = No engine available.
+catchup-compute = Compute
+at-host = at { $host }
+on-this-computer = on this computer
+catchup-ask = Ask
+catchup-ask-help = Ask a question about the meeting…
+catchup-answering = “{ $question }” · answering…
+catchup-title = Questions and catch-up:
+catchup-turn-on = turn on the assistant…
+catchup-cancel = Cancel processing
+catchup-missed = What did I miss?
+catchup-set-up = No engine: set up the local engine or a provider.
+catchup-summarizing = Summarizing…
+catchup-last-minutes = Last { $minutes } minutes · { $place }
+
+## Closing the window
+
+closing-transcript-error = Transcript · { $error }
+closing-end-error = End of the meeting · { $error }
+closing-item-edited = An item is being edited
+closing-passage-edited = A passage is being corrected
+closing-title = Closing
+closing-saving = Saving before closing…
+closing-incomplete = Not everything was saved
+closing-last-change = The last change is not saved: { $error }
+closing-stay = Stay and try again
+closing-quit = Quit without this change
+
+## Questions about all meetings
+
+untitled = Untitled
+corpus-ask = Ask all meetings
+corpus-no-engine-readme = Local engine not set up (see the README).
+corpus-nothing = No passage mentions this.
+corpus-no-engine = Local engine not set up.
+corpus-title = All meetings
+corpus-reading = { $count ->
+    [one] Reading { $count } passage on this computer…
+   *[other] Reading { $count } passages on this computer…
+}
+corpus-no-source = No source cited: check this answer.
+corpus-computed = Computed on this computer
+dictation-last-sentence = Last sentence…
+dictation-listening = Listening
+dictation-opening = Opening…
+dictation-stop = Stop dictating · Ctrl+D
+dictation-start = Dictate into the note · Ctrl+D
+dictation-recording = Dictation is not available during a recording.
+
+## Note
+
+note-add-project = Add a project
+note-hint = Write freely. Zveno saves by itself.
+note-preview-empty = The preview appears as soon as the note contains text.
+
+## Export
+
+export-writing = Writing…
+export = Export
+summary = Summary
+export-email = Follow-up email
+export-content-help = Accepted decisions, actions and questions only. Zveno sends nothing: copy the text into your email client.
+export-private = Include private blocks
+export-excluded = Not included: raw transcript and suggestions you have not accepted.
+export-folder = Folder
+export-copy-email = Copy email
+export-email-copied = Email copied.
+export-markdown = Export as Markdown
+export-version = Note version { $number }
+
+## Sidebar and window
+
+toggle-sidebar = Show or hide the sidebar
+
+## Note linked to a meeting
+
+link-nothing-near = No meeting in the calendar around this note.
+link-unlink = Unlink meeting
+link-to-meeting = Link to a meeting
+link-view = View meeting · right-click to change
+link-missing = Meeting not in the imported calendar · click to change
+link-delete-note = Delete note…
+link-delete-confirm = Delete “{ $title }”?
+link-delete-help = The note, its transcript and its suggestions are erased from this computer. Existing backups are not affected.
+link-recording-first = Stop recording this note first.
+delete = Delete
+
+## Shared by several screens
+
+yesterday = Yesterday
+finish-review = Finish reviewing this item before switching notes.
+finish-correction = Finish the correction before switching notes.
+saving-stopped-restart = Saving has stopped: restart the application
+save-queue-full = Save queue full, try again
+saving-stopped = Saving has stopped
+review-items = Review items
+preview = Preview
+home = Home
+projects = Projects
+recent-notes = Recent notes
+my-notes = My notes
+first-note = Your first note
+first-note-help = Write freely. Your notes are saved on this computer.
+create-note-button = +  Create a note
+test-device = Test a microphone or speaker
+project-empty = No notes in this project.
+no-project = No project
+
+## Command bar
+
+palette-ask-meeting = Ask this meeting: { $query }
+palette-current-note = Open note
+palette-ask-all = Ask all meetings: { $query }
+palette-ask-all-help = Transcripts of every session, never your notes · on this computer
+palette-session = Session
+palette-passage = Transcript · { $who } · { $title }
+palette-hint = Search notes or ask a question…
+palette-help = Type a few words. Enter opens the selected result or asks the question.
+searching = Searching…
+no-results = No results
+image-not-loaded = [image not loaded: { $label }]
+
+## Search
+
+search-dates-reversed = The start date is after the end date.
+search-date-format = Expected date format: YYYY-MM-DD.
+search-stopped = Search stopped
+search-title = Search · Ctrl+F
+search-filters-on = Filters on
+search-filters = Filters
+search-clear = Clear
+search-project = Exact project
+search-dates = Dates included · UTC
+search-from = From
+search-to = To
+search-date-hint = YYYY-MM-DD
+search-first-results = First { $limit } results
+search-count = { $count ->
+    [one] { $count } result
+   *[other] { $count } results
+}
+search-revision = { $day } UTC · revision { $revision }
+search-me = Me ·{" "}
+search-passage = Transcript · { $who }{ $session } · { $reference }
+search-view = View passage
+
+## Toolbar
+
+toolbar-back = ‹  Back
+toolbar-stop-test = Stop test
+toolbar-new-note-button = +  New note
+toolbar-audio-settings = Audio settings
+toolbar-new-note = New note
+toolbar-export = Export…
+toolbar-more = More actions
+toolbar-saved = Saved
+toolbar-saving = Saving…
+toolbar-not-saved = Could not save: { $error }
+toolbar-revision = Revision { $revision }
+toolbar-saved-help = Saved locally and automatically
+toolbar-transcript-not-saved = Transcript not saved · { $error }
+toolbar-save-again = Try saving again
+toolbar-rejected = { $count ->
+    [one] { $count } transcript passage rejected
+   *[other] { $count } transcript passages rejected
+} by the database · the others are saved
+meeting-starting = Meeting starting?
+meeting-prepare = Prepare a note
+window-minimize = Minimize
+window-maximize = Maximize

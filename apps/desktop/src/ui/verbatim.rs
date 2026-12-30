@@ -697,7 +697,7 @@ mod tests {
         let out = frame(&mut zveno);
         let shown = out.shapes.iter().any(|s| {
             matches!(&s.shape, egui::Shape::Text(t)
-                if t.galley.text().contains("refusé(s) par la base"))
+                if t.galley.text().contains("1 passage du verbatim refusé par la base"))
         });
         out.drop_without_applying_deltas();
         assert!(shown);

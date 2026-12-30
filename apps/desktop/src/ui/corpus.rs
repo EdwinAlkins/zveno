@@ -1,8 +1,8 @@
 //! L06 · Questions sur toutes les réunions : recherche locale des passages de verbatim, puis
 //! réponse courte du moteur local, citée avec la note et le jour de chaque source. Les blocs
 //! de note ne sont jamais lus ici ; rien ne part chez un fournisseur.
+use crate::i18n::tr;
 use std::sync::mpsc::{Receiver, channel};
-use zveno_core::{t, tf};
 
 use super::{Request, Zveno, clock::local_day, theme};
 use crate::inference::Answer;
@@ -34,7 +34,7 @@ impl Corpus {
 /// Texte envoyé au moteur : la provenance d'abord, pour que la réponse puisse la nommer.
 pub fn engine_text(p: &CorpusPassage) -> String {
     let title = if p.title.trim().is_empty() {
-        t!("Sans titre", "Untitled")
+        tr!("untitled")
     } else {
         p.title.trim()
     };
@@ -49,15 +49,9 @@ impl Zveno {
             return;
         }
         let enabled = self.local.is_some() && !self.corpus.busy();
-        let button = ui.add_enabled(
-            enabled,
-            super::theme::secondary(ui, t!("Demander à toutes les réunions", "Ask all meetings")),
-        );
+        let button = ui.add_enabled(enabled, super::theme::secondary(ui, tr!("corpus-ask")));
         let button = if self.local.is_none() {
-            button.on_disabled_hover_text(t!(
-                "Moteur local non réglé (voir le README).",
-                "Local engine not set up (see the README)."
-            ))
+            button.on_disabled_hover_text(tr!("corpus-no-engine-readme"))
         } else {
             button
         };
@@ -106,25 +100,13 @@ impl Zveno {
         };
         let passages = match result {
             Ok(p) if p.is_empty() => {
-                return finish(
-                    self,
-                    Vec::new(),
-                    Err(t!(
-                        "Aucun passage ne parle de cela.",
-                        "No passage mentions this."
-                    )
-                    .into()),
-                );
+                return finish(self, Vec::new(), Err(tr!("corpus-nothing").into()));
             }
             Ok(p) => p,
             Err(e) => return finish(self, Vec::new(), Err(e)),
         };
         let Some(local) = self.local.clone() else {
-            return finish(
-                self,
-                passages,
-                Err(t!("Moteur local non réglé.", "Local engine not set up.").into()),
-            );
+            return finish(self, passages, Err(tr!("corpus-no-engine").into()));
         };
         let local = local.scoped(stop);
         let texts: Vec<String> = passages.iter().map(engine_text).collect();
@@ -169,7 +151,7 @@ impl Zveno {
         };
         let p = theme::palette(ctx);
         let mut open = true;
-        egui::Window::new(t!("Toutes les réunions", "All meetings"))
+        egui::Window::new(tr!("corpus-title"))
             .open(&mut open)
             .default_width(520.)
             .show(ctx, |ui| {
@@ -179,11 +161,7 @@ impl Zveno {
                     None => {
                         ui.horizontal(|ui| {
                             ui.spinner();
-                            ui.label(tf!(
-                                "Lecture de {} passage(s) sur cet ordinateur…",
-                                "Reading {} passage(s) on this computer…",
-                                shown.passages.len()
-                            ));
+                            ui.label(tr!("corpus-reading", count = shown.passages.len()));
                         });
                     }
                     Some(Err(e)) => {
@@ -197,10 +175,7 @@ impl Zveno {
                             .filter_map(|n| shown.passages.get(n.checked_sub(1)?))
                             .collect();
                         if cited.is_empty() {
-                            ui.small(t!(
-                                "Aucune source citée : réponse à vérifier.",
-                                "No source cited: check this answer."
-                            ));
+                            ui.small(tr!("corpus-no-source"));
                         }
                         for passage in cited {
                             ui.separator();
@@ -208,7 +183,7 @@ impl Zveno {
                                 RichText::new(format!(
                                     "{} · {}",
                                     if passage.title.is_empty() {
-                                        t!("Sans titre", "Untitled")
+                                        tr!("untitled")
                                     } else {
                                         &passage.title
                                     },
@@ -219,13 +194,7 @@ impl Zveno {
                             ui.label(RichText::new(&passage.text).size(super::theme::SECONDARY));
                         }
                         ui.add_space(4.);
-                        ui.small(
-                            RichText::new(t!(
-                                "Calculé sur cet ordinateur",
-                                "Computed on this computer"
-                            ))
-                            .color(p.muted),
-                        );
+                        ui.small(RichText::new(tr!("corpus-computed")).color(p.muted));
                     }
                 }
             });
