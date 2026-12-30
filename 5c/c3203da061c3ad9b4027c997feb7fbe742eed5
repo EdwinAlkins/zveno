@@ -1,0 +1,18 @@
+Cargo.toml
+  h_6b94330157977f 9-15
+tools/menage.py
+  h_6b94330157977f 1-106
+tools/paquet_deb.sh
+  h_6b94330157977f 84-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5cc3203da061c3ad9b4027c997feb7fbe742eed5",
+  "prompts": {},
+  "humans": {
+    "h_6b94330157977f": {
+      "author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    }
+  }
+}
