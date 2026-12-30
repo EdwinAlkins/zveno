@@ -1,0 +1,32 @@
+Cargo.lock
+  h_6b94330157977f 4009
+apps/desktop/Cargo.toml
+  h_6b94330157977f 25-26
+apps/desktop/src/capture/align.rs
+  h_6b94330157977f 1-173
+apps/desktop/src/capture/echo.rs
+  h_6b94330157977f 7-9,18,21,23-26,29-35,37,45-46,50,56,63-81,90,103,105-106,133-137,141-150,154-155,157,159-214,220,222,225-237,241-254,257,259,261-271,277,279-293,300-335,339-344,346-361,364,368-422,424,475-497,502-531,533-535,539-560,564-565,567,572-577,582,584-594,598,600-604,606-609
+apps/desktop/src/capture/mod.rs
+  h_6b94330157977f 4,553-563,590
+apps/desktop/src/capture/sources.rs
+  h_6b94330157977f 51-63
+apps/desktop/src/storage/reports.rs
+  h_6b94330157977f 8,66-81,152-154
+apps/desktop/src/ui/recording.rs
+  h_6b94330157977f 339,348,355-356
+crates/zveno-dtln/examples/banc.rs
+  h_6b94330157977f 1,14
+crates/zveno-dtln/src/lib.rs
+  h_6b94330157977f 225-226,238-239,246-252,255,257-259,261-263,266-267,291-297
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "eacbacfc9d548e7124239eaadda88d7c584d5d74",
+  "prompts": {},
+  "humans": {
+    "h_6b94330157977f": {
+      "author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    }
+  }
+}
