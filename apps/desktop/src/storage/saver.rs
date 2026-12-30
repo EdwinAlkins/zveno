@@ -7,11 +7,11 @@
 //! plus, elle récupère ses demandes en excès. L'écrivain reste disponible pour le verbatim.
 
 use crate::capture::journal::Incident;
+use crate::i18n::tr;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver, SyncSender, TrySendError};
 use std::thread::JoinHandle;
-use zveno_core::t;
 
 use zveno_core::{
     Applied, AuthorId, Change, Command, CommandId, Content, EditSeq, NoteError, NoteId, Notebook,
@@ -728,13 +728,7 @@ fn handle(store: &mut Store, notebook: &mut Notebook, launch: &str, request: Req
         Request::SaveRemoteKey(secret) => Ack::KeySaved {
             result: crate::inference::KeyringSecrets::app(KEY_ACCOUNT)
                 .and_then(|k| k.save(&secret))
-                .map_err(|_| {
-                    t!(
-                        "Trousseau indisponible ou verrouillé · clé non enregistrée.",
-                        "Keyring unavailable or locked · key not saved."
-                    )
-                    .into()
-                }),
+                .map_err(|_| tr!("keyring-key-not-saved").into()),
         },
         Request::ReadRemote => read_remote(store),
         Request::ActionSources(note) => Ack::ActionSources {
@@ -838,13 +832,7 @@ fn handle(store: &mut Store, notebook: &mut Notebook, launch: &str, request: Req
         Request::SaveAgendaLink(secret) => Ack::AgendaLinkSaved {
             result: crate::inference::KeyringSecrets::app(crate::agenda::LINK_ACCOUNT)
                 .and_then(|k| k.save(&secret))
-                .map_err(|_| {
-                    t!(
-                        "Trousseau indisponible ou verrouillé · lien non enregistré.",
-                        "Keyring unavailable or locked · link not saved."
-                    )
-                    .into()
-                }),
+                .map_err(|_| tr!("keyring-link-not-saved").into()),
         },
         Request::LinkMeeting { note, link } => Ack::MeetingLinked {
             result: store
@@ -854,13 +842,7 @@ fn handle(store: &mut Store, notebook: &mut Notebook, launch: &str, request: Req
         Request::DeleteAgendaLink => Ack::AgendaLinkDeleted {
             result: crate::inference::KeyringSecrets::app(crate::agenda::LINK_ACCOUNT)
                 .and_then(|k| k.delete())
-                .map_err(|_| {
-                    t!(
-                        "Trousseau indisponible ou verrouillé · lien non supprimé.",
-                        "Keyring unavailable or locked · link not removed."
-                    )
-                    .into()
-                }),
+                .map_err(|_| tr!("keyring-link-not-removed").into()),
         },
         Request::RefuseSynthesis(session) => {
             store.refuse_synthesis(&session);

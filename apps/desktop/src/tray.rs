@@ -6,6 +6,7 @@
 //! l'interface par une file et suit l'état de la capture qu'elle publie. L'icône ne démarre
 //! jamais une capture seule : « Enregistrer… » et « Reprendre… » ouvrent la fenêtre de
 //! confirmation des sources.
+use crate::i18n::tr;
 use crate::sync::Worker;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -13,7 +14,6 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use zveno_core::lang::{Lang, lang};
-use zveno_core::t;
 
 use dbus::arg::{PropMap, RefArg, Variant};
 use dbus::blocking::LocalConnection;
@@ -60,30 +60,20 @@ pub enum TrayCommand {
 
 /// Entrées du menu pour un état : identifiant, libellé, actif, commande.
 pub fn menu(state: TrayState) -> Vec<(i32, &'static str, bool, TrayCommand)> {
-    let mut items = vec![(1, t!("Ouvrir Zveno", "Open Zveno"), true, TrayCommand::Open)];
+    let mut items = vec![(1, tr!("tray-open"), true, TrayCommand::Open)];
     match state.phase {
-        TrayPhase::Idle => items.push((
-            2,
-            t!("Enregistrer…", "Record…"),
-            state.note,
-            TrayCommand::Record,
-        )),
+        TrayPhase::Idle => items.push((2, tr!("tray-record"), state.note, TrayCommand::Record)),
         TrayPhase::Active => {
-            items.push((
-                6,
-                t!("Marquer ce moment", "Mark this moment"),
-                true,
-                TrayCommand::Mark,
-            ));
+            items.push((6, tr!("tray-mark"), true, TrayCommand::Mark));
             items.push((3, "Pause", true, TrayCommand::Pause));
-            items.push((5, t!("Arrêter", "Stop"), true, TrayCommand::Stop));
+            items.push((5, tr!("stop"), true, TrayCommand::Stop));
         }
         TrayPhase::Paused => {
-            items.push((4, t!("Reprendre…", "Resume…"), true, TrayCommand::Resume));
-            items.push((5, t!("Arrêter", "Stop"), true, TrayCommand::Stop));
+            items.push((4, tr!("recording-resume-button"), true, TrayCommand::Resume));
+            items.push((5, tr!("stop"), true, TrayCommand::Stop));
         }
     }
-    items.push((9, t!("Quitter", "Quit"), true, TrayCommand::Quit));
+    items.push((9, tr!("tray-quit"), true, TrayCommand::Quit));
     items
 }
 
@@ -98,9 +88,9 @@ fn icon(state: TrayState) -> (&'static str, &'static str) {
 
 fn tooltip(state: TrayState) -> &'static str {
     match state.phase {
-        TrayPhase::Idle => t!("Zveno · aucune capture", "Zveno · not recording"),
-        TrayPhase::Active => t!("Zveno · capture en cours", "Zveno · recording"),
-        TrayPhase::Paused => t!("Zveno · capture en pause", "Zveno · recording paused"),
+        TrayPhase::Idle => tr!("tray-idle"),
+        TrayPhase::Active => tr!("tray-recording"),
+        TrayPhase::Paused => tr!("tray-paused"),
     }
 }
 

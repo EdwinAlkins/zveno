@@ -4,9 +4,9 @@
 //! archive `.zip` contenant un `.ics` par agenda ; un `.ics` seul est aussi accepté. Les agendas
 //! sont réunis dans une copie privée (`agenda.ics`, mode 600) du dossier de données, relue comme
 //! le lien. Rien n'est mis à jour tout seul : réimporter remplace la copie.
+use crate::i18n::tr;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
-use zveno_core::t;
 
 use crate::agenda::AgendaError;
 
@@ -148,21 +148,11 @@ pub fn import(from: &Path, data_dir: &Path, now_ms: i64) -> Result<Imported, Str
     let mut bytes = Vec::new();
     std::fs::File::open(from)
         .and_then(|f| f.take(MAX_BYTES as u64 + 1).read_to_end(&mut bytes))
-        .map_err(|_| t!("Fichier illisible.", "The file cannot be read.").to_owned())?;
+        .map_err(|_| tr!("calendar-file-unreadable").to_owned())?;
     if bytes.len() > MAX_BYTES {
-        return Err(t!(
-            "Fichier trop volumineux (64 Mio au plus).",
-            "File too large (64 MiB at most)."
-        )
-        .into());
+        return Err(tr!("calendar-file-too-large").into());
     }
-    let foreign = |_| {
-        t!(
-            "Ce fichier n'est pas un export d'agenda (.zip ou .ics).",
-            "This file is not a calendar export (.zip or .ics)."
-        )
-        .to_owned()
-    };
+    let foreign = |_| tr!("calendar-file-wrong-type").to_owned();
     let mut text = calendars(&bytes).map_err(foreign)?;
     let found = crate::agenda::upcoming(&text, now_ms, now_ms + crate::agenda::HORIZON_MS)
         .map_err(foreign)?;
@@ -173,20 +163,13 @@ pub fn import(from: &Path, data_dir: &Path, now_ms: i64) -> Result<Imported, Str
             .and_then(|old| {
                 crate::agenda::past_only_in(&old, &text, now_ms, &jiff::tz::TimeZone::system())
             })
-            .map_err(|_| {
-                t!("L'agenda déjà importé est illisible. Retirez-le avant d'importer celui-ci.", "The calendar already imported cannot be read. Remove it before importing this one.")
-                    .to_owned()
-            })?;
+            .map_err(|_| tr!("calendar-file-previous-unreadable").to_owned())?;
         if past.1 > 0 {
             text.push_str(&past.0);
             kept = past.1;
         }
         if text.len() > MAX_BYTES {
-            return Err(t!(
-                "Agenda et réunions passées trop volumineux (64 Mio au plus).",
-                "Calendar and past meetings are too large (64 MiB at most)."
-            )
-            .into());
+            return Err(tr!("calendar-file-merged-too-large").into());
         }
     }
     let temp = data_dir.join(format!(".{FILE_NAME}.tmp"));
@@ -208,11 +191,7 @@ pub fn import(from: &Path, data_dir: &Path, now_ms: i64) -> Result<Imported, Str
     })();
     if written.is_err() {
         let _ = std::fs::remove_file(&temp);
-        return Err(t!(
-            "Copie de l'agenda impossible dans le dossier de Zveno.",
-            "Could not copy the calendar into the Zveno folder."
-        )
-        .into());
+        return Err(tr!("calendar-file-copy-failed").into());
     }
     Ok(Imported {
         soon: found.len(),
@@ -231,11 +210,8 @@ pub fn remove(data_dir: &Path) -> std::io::Result<()> {
 /// Sélecteur de fichiers du bureau pour un export d'agenda. `Ok(None)` si la personne annule.
 pub fn pick() -> Result<Option<PathBuf>, String> {
     crate::portal::pick_file(
-        t!("Importer un export d'agenda", "Import a calendar export"),
-        t!(
-            "Export d'agenda (.zip, .ics)",
-            "Calendar export (.zip, .ics)"
-        ),
+        tr!("calendar-file-choose"),
+        tr!("calendar-file-type"),
         &["*.zip", "*.ics"],
         &["text/calendar", "application/zip"],
     )

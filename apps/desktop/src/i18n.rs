@@ -154,6 +154,11 @@ mod tests {
         assert_eq!(shown(Lang::Fr, 2), "2 propositions à relire");
         assert_eq!(shown(Lang::En, 0), "0 suggestions to review");
         assert_eq!(shown(Lang::En, 1), "1 suggestion to review");
+        let size = |lang| lang::with(lang, || crate::inference::model::human(2_700_000_000));
+        assert_eq!(
+            (size(Lang::Fr), size(Lang::En)),
+            ("2,7 Go".into(), "2.7 GB".into())
+        );
         for (lang, text) in [(Lang::Fr, "Réglages"), (Lang::En, "Settings")] {
             assert_eq!(lang::with(lang, || tr!("settings")), text);
         }

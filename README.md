@@ -155,7 +155,7 @@ cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo test --locked --workspace
 ```
 
-Interface text lives in [Fluent](https://projectfluent.org) files, one per language: `apps/desktop/i18n/en/zveno.ftl` and `apps/desktop/i18n/fr/zveno.ftl`. Use it in the code with `tr!("settings")`; English is the reference and the tests check that no language is missing a text. Screens that have not been moved yet, and everything related to meeting content (AI instructions, summary templates, exported documents), keep both languages side by side in the code with `t!("Rechercher", "Search")`, or `tf!` when the text contains values. Please use fictional data only: never attach a real meeting to an issue.
+Interface text lives in [Fluent](https://projectfluent.org) files, one per language: `apps/desktop/i18n/en/zveno.ftl` and `apps/desktop/i18n/fr/zveno.ftl`. Use it in the code with `tr!("settings")`; English is the reference and the tests check that no language is missing a text. Everything related to meeting content (AI instructions, summary templates, exported documents), the MCP tools and the command line messages keep both languages side by side in the code with `t!("Rechercher", "Search")`, or `tf!` when the text contains values. Please use fictional data only: never attach a real meeting to an issue.
 
 ## Publish a release
 

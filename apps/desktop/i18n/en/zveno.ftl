@@ -718,3 +718,125 @@ meeting-starting = Meeting starting?
 meeting-prepare = Prepare a note
 window-minimize = Minimize
 window-maximize = Maximize
+
+## Top bar menu
+
+tray-open = Open Zveno
+tray-record = Record…
+tray-mark = Mark this moment
+tray-quit = Quit
+tray-idle = Zveno · not recording
+tray-recording = Zveno · recording
+tray-paused = Zveno · recording paused
+
+## Calendar notifications
+
+notify-attachment = Attachment
+notify-untitled-meeting = Untitled meeting
+notify-starting = { $title } is starting
+notify-starts-in = { $title } in { $minutes } min
+notify-prepare = Prepare the note and choose the sources. Nothing is recorded without your consent.
+
+## Imported calendar file
+
+calendar-file-unreadable = The file cannot be read.
+calendar-file-too-large = File too large (64 MiB at most).
+calendar-file-wrong-type = This file is not a calendar export (.zip or .ics).
+calendar-file-previous-unreadable = The calendar already imported cannot be read. Remove it before importing this one.
+calendar-file-merged-too-large = Calendar and past meetings are too large (64 MiB at most).
+calendar-file-copy-failed = Could not copy the calendar into the Zveno folder.
+calendar-file-choose = Import a calendar export
+calendar-file-type = Calendar export (.zip, .ics)
+file-picker-unavailable = File picker unavailable.
+log-errors = Errors
+export-not-a-folder = { $folder } is not a folder
+export-write-failed = could not write, no file created: { $error }
+export-no-free-name = no free name for the export
+
+## Database
+
+database-not-private = folder is not private: { $path }
+database-file-refused = file refused, link or different owner: { $path }
+database-already-open = Zveno is already open on this folder
+database-restore-interrupted = restore interrupted, close anything else using the database and try again
+database-replaced = database replaced, reopen Zveno to check the restore ({ $error })
+database-too-recent = database created by a newer version (schema { $version })
+database-too-old = database is too old (schema { $version })
+database-disk-full = disk full, not saved
+database-review-changed = The note, the source or the review has changed. Refresh before accepting.
+database-passage-changed = Passage changed or unavailable. Reload the transcript.
+database-session-deleted = session deleted, result ignored
+database-inconsistent = inconsistent database: { $reason }
+
+## Keyring
+
+keyring-key-not-saved = Keyring unavailable or locked · key not saved.
+keyring-link-not-saved = Keyring unavailable or locked · link not saved.
+keyring-link-not-removed = Keyring unavailable or locked · link not removed.
+
+## Summary requests
+
+job-maybe-sent = This may have been sent · uncertain cost. Check your billing. Trying again requires a new preview and a confirmation.
+job-local-interrupted = Local summary interrupted · nothing left this computer. Prepare a new preview to try again.
+job-cancelled = Attempt cancelled · response discarded. If sending had started, its cost remains uncertain.
+job-key-rejected = Key rejected (401). Replace it in the keyring, then confirm a new preview.
+job-quota = Rate limit reached (429). Requested wait when received · { $seconds } s. No automatic retry.
+job-quota-unknown = Rate limit reached (429). Unknown wait, no automatic retry.
+job-offline = No connection · nothing was sent.
+job-key-unavailable = Key unavailable · nothing was sent.
+job-cap-reached = Cap reached · nothing was sent.
+job-destination-refused = Destination refused · nothing was sent.
+job-redirect-refused = Redirect refused · the recipient was not changed.
+job-http-failure = HTTP failure { $code } · not sent again.
+job-month-limit = Monthly limit too low · about { $requested } tokens needed, { $available } left. Nothing more was sent. Change the limit in Settings → AI assistant.
+job-selection-too-large = Selection too large for the engine's context.
+job-rejected = Summary rejected. Invalid response or references.
+job-engine-unavailable = Local engine unavailable · nothing left this computer.
+job-nothing = Nothing to summarize: no final passage or shareable note.
+job-already-running = A summary is already running for this session.
+job-database-unavailable = Local database unavailable · nothing was sent.
+job-unusable = Unusable response. No suggestion was added.
+job-no-preview = No preview to confirm for this session.
+job-other-destination = This preview was prepared for another destination.
+job-remote-off = Remote provider disabled: tick the consent box in the settings.
+job-address-invalid = Invalid provider address.
+job-settings-changed = Settings changed since the preview · prepare a new one.
+job-running = Summarizing…
+job-too-long = Response too long · nothing was added.
+job-done = Summary done · { $saved } to review · { $refused } rejected
+job-already-suggested = {" "}· { $repeated } already suggested
+
+## Model download
+
+download-origin-variable = set by ZVENO_LLAMA_MODELE
+download-origin-settings = chosen in the settings
+download-origin-zveno = downloaded by Zveno
+download-origin-app = found in the { $app } folder
+download-interrupted = Download interrupted.
+download-partial-file = Unexpected partial file in the models folder.
+download-unreachable = Hugging Face is unreachable. Check your connection and try again.
+download-folder-failed = Could not create the models folder.
+download-no-space = Not enough space: { $size } must be free.
+download-inconsistent = Inconsistent response from the server. Try again later.
+download-refused = Download refused (HTTP { $status }).
+download-size = Unexpected size: this is not the expected file.
+download-write-failed = Could not write the model.
+download-paused = Download paused. It will resume where it stopped.
+download-connection-lost = Connection lost. Try again: the download will resume.
+download-disk-full = Could not write the model (disk full?).
+download-too-big = File larger than expected: download abandoned.
+download-incomplete = Download incomplete. Try again: it will resume where it stopped.
+download-checksum = Unexpected file checksum: file deleted, please download it again.
+download-install-failed = Could not install the model.
+size-gigabytes = { $size } GB
+
+## Transcription engine
+
+engine-audio-length = Invalid audio duration
+engine-unavailable = Local engine unavailable
+engine-model-unavailable = Local model unavailable
+engine-interrupted = Local engine interrupted
+engine-timed-out = Local engine timed out
+engine-response = Invalid local response
+engine-decoder-interrupted = Decoder interrupted
+engine-no-text = Speech detected but no text

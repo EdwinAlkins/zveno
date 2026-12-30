@@ -9,6 +9,7 @@
 //!
 //! Pas de `tracing` : ses macros acceptent tout texte, et `tracing-appender` borne le nombre de
 //! fichiers, pas leur taille. La file est celle de la bibliothèque standard.
+use crate::i18n::tr;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write as _};
 use std::os::unix::fs::OpenOptionsExt;
@@ -17,7 +18,6 @@ use std::sync::atomic::{AtomicU8, AtomicU64, Ordering};
 use std::sync::mpsc::{self, SyncSender};
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
-use zveno_core::t;
 
 /// Décision du porteur du 22 décembre 2026.
 pub const KEPT_DAYS: i64 = 14;
@@ -60,7 +60,7 @@ impl Detail {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Errors => t!("Erreurs", "Errors"),
+            Self::Errors => tr!("log-errors"),
             Self::Info => "Info",
             Self::Debug => "Debug",
         }

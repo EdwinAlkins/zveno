@@ -718,3 +718,125 @@ meeting-starting = Une réunion commence ?
 meeting-prepare = Préparer une note
 window-minimize = Réduire
 window-maximize = Agrandir
+
+## Top bar menu
+
+tray-open = Ouvrir Zveno
+tray-record = Enregistrer…
+tray-mark = Marquer ce moment
+tray-quit = Quitter
+tray-idle = Zveno · aucune capture
+tray-recording = Zveno · capture en cours
+tray-paused = Zveno · capture en pause
+
+## Calendar notifications
+
+notify-attachment = Pièce jointe
+notify-untitled-meeting = Réunion sans titre
+notify-starting = { $title } commence
+notify-starts-in = { $title } dans { $minutes } min
+notify-prepare = Préparer la note et choisir les sources. Rien n'est enregistré sans votre accord.
+
+## Imported calendar file
+
+calendar-file-unreadable = Fichier illisible.
+calendar-file-too-large = Fichier trop volumineux (64 Mio au plus).
+calendar-file-wrong-type = Ce fichier n'est pas un export d'agenda (.zip ou .ics).
+calendar-file-previous-unreadable = L'agenda déjà importé est illisible. Retirez-le avant d'importer celui-ci.
+calendar-file-merged-too-large = Agenda et réunions passées trop volumineux (64 Mio au plus).
+calendar-file-copy-failed = Copie de l'agenda impossible dans le dossier de Zveno.
+calendar-file-choose = Importer un export d'agenda
+calendar-file-type = Export d'agenda (.zip, .ics)
+file-picker-unavailable = Sélecteur de fichiers indisponible.
+log-errors = Erreurs
+export-not-a-folder = { $folder } n'est pas un dossier
+export-write-failed = écriture impossible, aucun fichier créé : { $error }
+export-no-free-name = aucun nom libre pour l'export
+
+## Database
+
+database-not-private = répertoire non privé : { $path }
+database-file-refused = fichier refusé, lien ou autre propriétaire : { $path }
+database-already-open = un carnet est déjà ouvert sur ce dossier
+database-restore-interrupted = restauration interrompue, fermez les autres accès à la base puis réessayez
+database-replaced = base remplacée, rouvrez Zveno pour vérifier la restauration ({ $error })
+database-too-recent = base créée par une version plus récente (schéma { $version })
+database-too-old = base trop ancienne (schéma { $version })
+database-disk-full = disque plein, sauvegarde non effectuée
+database-review-changed = La note, la preuve ou la relecture a changé. Actualisez avant de valider.
+database-passage-changed = Passage modifié ou indisponible. Rechargez le verbatim.
+database-session-deleted = séance supprimée, résultat ignoré
+database-inconsistent = base incohérente : { $reason }
+
+## Keyring
+
+keyring-key-not-saved = Trousseau indisponible ou verrouillé · clé non enregistrée.
+keyring-link-not-saved = Trousseau indisponible ou verrouillé · lien non enregistré.
+keyring-link-not-removed = Trousseau indisponible ou verrouillé · lien non supprimé.
+
+## Summary requests
+
+job-maybe-sent = Envoi possiblement effectué · coût incertain. Vérifiez la facturation. Une nouvelle tentative exige un nouvel aperçu et une confirmation.
+job-local-interrupted = Synthèse locale interrompue · rien n’a quitté le poste. Relancez un aperçu pour réessayer.
+job-cancelled = Tentative annulée · réponse écartée. Si l’envoi avait commencé, son coût reste incertain.
+job-key-rejected = Clé refusée (401). Remplacez-la dans le trousseau puis confirmez un nouvel aperçu.
+job-quota = Quota atteint (429). Délai demandé à la réception · { $seconds } s. Aucune relance automatique.
+job-quota-unknown = Quota atteint (429). Délai inconnu, aucune relance automatique.
+job-offline = Connexion indisponible · rien envoyé.
+job-key-unavailable = Clé indisponible · rien envoyé.
+job-cap-reached = Plafond atteint · rien envoyé.
+job-destination-refused = Destination refusée · rien envoyé.
+job-redirect-refused = Redirection refusée · aucun changement de destinataire.
+job-http-failure = Échec HTTP { $code } · aucun renvoi.
+job-month-limit = Limite du mois insuffisante · environ { $requested } tokens nécessaires, { $available } restants. Aucun envoi supplémentaire. La limite se règle dans Réglages → Assistant IA.
+job-selection-too-large = Sélection trop grande pour le contexte du moteur.
+job-rejected = Synthèse refusée. Réponse ou références invalides.
+job-engine-unavailable = Moteur local indisponible · rien n’a quitté le poste.
+job-nothing = Rien à synthétiser : aucun passage définitif ni note partageable.
+job-already-running = Une synthèse est déjà en cours pour cette séance.
+job-database-unavailable = Base locale indisponible · rien envoyé.
+job-unusable = Réponse non exploitable. Aucune proposition ajoutée.
+job-no-preview = Aucun aperçu à confirmer pour cette séance.
+job-other-destination = Aperçu préparé pour une autre destination.
+job-remote-off = Voie distante fermée : cochez le consentement dans les réglages.
+job-address-invalid = Adresse du fournisseur invalide.
+job-settings-changed = Réglages modifiés depuis l’aperçu · préparez-en un nouveau.
+job-running = Synthèse en cours…
+job-too-long = Réponse trop longue · aucun ajout.
+job-done = Synthèse terminée · { $saved } à relire · { $refused } refusées
+job-already-suggested = {" "}· { $repeated } déjà proposées
+
+## Model download
+
+download-origin-variable = imposé par ZVENO_LLAMA_MODELE
+download-origin-settings = choisi dans les réglages
+download-origin-zveno = téléchargé par Zveno
+download-origin-app = trouvé dans le dossier de { $app }
+download-interrupted = Téléchargement interrompu.
+download-partial-file = Fichier partiel inattendu dans le dossier des modèles.
+download-unreachable = Hugging Face injoignable. Vérifiez la connexion puis réessayez.
+download-folder-failed = Dossier des modèles impossible à créer.
+download-no-space = Place insuffisante : il faut { $size } de libre.
+download-inconsistent = Réponse incohérente du serveur. Réessayez plus tard.
+download-refused = Téléchargement refusé (HTTP { $status }).
+download-size = Taille inattendue : le fichier du serveur n'est pas celui attendu.
+download-write-failed = Écriture du modèle impossible.
+download-paused = Téléchargement mis en pause. Il reprendra où il s'est arrêté.
+download-connection-lost = Connexion coupée. Réessayez : le téléchargement reprendra.
+download-disk-full = Écriture du modèle impossible (disque plein ?).
+download-too-big = Fichier plus grand qu'attendu : téléchargement abandonné.
+download-incomplete = Téléchargement incomplet. Réessayez : il reprendra où il s'est arrêté.
+download-checksum = Empreinte du fichier inattendue : fichier supprimé, téléchargement à refaire.
+download-install-failed = Installation du modèle impossible.
+size-gigabytes = { $size } Go
+
+## Transcription engine
+
+engine-audio-length = Durée audio invalide
+engine-unavailable = Moteur local indisponible
+engine-model-unavailable = Modèle local indisponible
+engine-interrupted = Moteur local interrompu
+engine-timed-out = Délai du moteur local dépassé
+engine-response = Réponse locale invalide
+engine-decoder-interrupted = Décodeur interrompu
+engine-no-text = Parole détectée sans texte
