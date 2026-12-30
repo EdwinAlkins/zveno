@@ -6,6 +6,13 @@ resolver = "3"
 edition = "2024"
 publish = false
 
+# Une trentaine d'exécutables d'essai contiennent chacun tout le programme. Garder seulement les
+# lignes, pour situer une panique. Pour un débogueur : CARGO_PROFILE_DEV_DEBUG=full.
+[profile.dev]
+debug = "line-tables-only"
+[profile.dev.package."*"]
+debug = false
+
 # Calcul du son en temps réel : trop lent sans optimisation, même en développement.
 [profile.dev.package.zveno-dtln]
 opt-level = 3

@@ -81,3 +81,5 @@ CTL
 mkdir -p "$(dirname "$out")"
 fakeroot dpkg-deb --root-owner-group --build "$stage" "$out" >/dev/null
 echo "$out"
+# Cargo garde toutes les compilations passées.
+python3 "$root/tools/menage.py"
