@@ -1,0 +1,46 @@
+apps/desktop/i18n/en/zveno.ftl
+  h_6b94330157977f 246-480
+apps/desktop/i18n/fr/zveno.ftl
+  h_6b94330157977f 246-480
+apps/desktop/src/capture/dictation.rs
+  h_6b94330157977f 9,17,89-91,130,135,141-142,144,172,206,212
+apps/desktop/src/capture/graph.rs
+  h_6b94330157977f 4,15-16,26,57
+apps/desktop/src/capture/meeting_apps.rs
+  h_6b94330157977f 4,97-98
+apps/desktop/src/capture/meter.rs
+  h_6b94330157977f 8,94,104,113-114,126,136,174,179,195,198,214,226
+apps/desktop/src/capture/mod.rs
+  h_6b94330157977f 11,45,131-132,320,360,524,540-541,597,608,633,647
+apps/desktop/src/capture/parec.rs
+  h_6b94330157977f 3,45,51
+apps/desktop/src/capture/session.rs
+  h_6b94330157977f 3,16,19
+apps/desktop/src/capture/sources.rs
+  h_6b94330157977f 8,338-341
+apps/desktop/src/capture/voice.rs
+  h_6b94330157977f 3,126-127,167
+apps/desktop/src/capture/watchdog.rs
+  h_6b94330157977f 9,24,49-52,59-61
+apps/desktop/src/i18n.rs
+  h_6b94330157977f 98
+apps/desktop/src/ui/reading.rs
+  h_6b94330157977f 53,56,59,149-150,155,158-159,166,179,212,221-228,232-235,246,248,263,326-327,339,353-356,364,375,384-385,429-430,442-443,446,478,483,488,501-504,509,523,546,550,557,560,568,572,579,597,599,632,638,648,653,656
+apps/desktop/src/ui/recording.rs
+  h_6b94330157977f 8,120,140,145,155,164,173,231,237,249,441,458-461,464,466,473,476-478,485,487,497,506,516,526-528,547,549,571-573,579,581,587,589,677,826,830-832,838-842,844-848,851-854,858-860,864-866,870-872,877,889,896-899,905-910,912-913,918-925,932-936,942-945,949-954,960,969,976,979-984,996,1001-1004,1010,1014,1018-1019,1037-1038,1040,1046-1049,1053-1057
+apps/desktop/src/ui/report.rs
+  h_6b94330157977f 4,10-11,13,15,17,19,129-131,201,204,206,218,236,238-241,244,270,275,278,281,289,296,304,306-310,312-317,341,362,365
+apps/desktop/src/ui/verbatim.rs
+  h_6b94330157977f 5,91,112,114,116,192,199,205,208,225-231,233-234,236-240,264,273,277,380-381,389,395
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7e346f5ad858288fe932bd15cd3f641a638a6b00",
+  "prompts": {},
+  "humans": {
+    "h_6b94330157977f": {
+      "author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    }
+  }
+}
