@@ -1,0 +1,58 @@
+Cargo.lock
+  h_6b94330157977f 100-108,201-209,249-257,421,470-475,565-573,612,674-675,679-689,1003-1011,1035-1079,1383,1402-1476,1511-1529,1801-1816,2533-2554,2710-2744,2843-2851,2933-2944,3178-3183,3318-3328,3338-3346,3432-3456,3587-3596,3947-3955,4327-4336,4372-4373,4383,4386
+README.md
+  h_6b94330157977f 158
+apps/desktop/Cargo.toml
+  h_6b94330157977f 39-41
+apps/desktop/i18n.toml
+  h_6b94330157977f 1-5
+apps/desktop/i18n/en/zveno.ftl
+  h_6b94330157977f 1-237,240-246
+apps/desktop/i18n/fr/zveno.ftl
+  h_6b94330157977f 1-237,240-246
+apps/desktop/src/i18n.rs
+  h_6b94330157977f 1-161
+apps/desktop/src/lib.rs
+  h_6b94330157977f 9
+apps/desktop/src/speech/engine.rs
+  h_6b94330157977f 187
+apps/desktop/src/ui/acceleration.rs
+  h_6b94330157977f 3,51,70,80,89,95,97-100,103,109,124,127,129,143-146
+apps/desktop/src/ui/agenda.rs
+  h_6b94330157977f 4,6,18,27-28,30,33,35,145,154,168,173-174,180,192,194-201,211,216,230,232,241,258,292,294,308,310,318-321
+apps/desktop/src/ui/appearance.rs
+  h_6b94330157977f 6,137,141-143
+apps/desktop/src/ui/background.rs
+  h_6b94330157977f 4,13,15,18-19
+apps/desktop/src/ui/consent.rs
+  h_6b94330157977f 4,12,47,51,53,60-61,74,76
+apps/desktop/src/ui/devices.rs
+  h_6b94330157977f 10,76,97,106,111,125,133,143,150,159,161,188,190,267,273,275,279-283,295,297,319,326,328,338,340,342
+apps/desktop/src/ui/diagnostics.rs
+  h_6b94330157977f 3,60,62,113,115,120,126,131-132,139,145-146,149,152,167-171,189-190
+apps/desktop/src/ui/live.rs
+  h_6b94330157977f 3,116,119,127,129
+apps/desktop/src/ui/mcp.rs
+  h_6b94330157977f 2,37,41,44-45,47,50,57,59,64,116,118,145,147,159
+apps/desktop/src/ui/model_setup.rs
+  h_6b94330157977f 4,24,84-85,91-94,106,109-113,117-120,126,138,140,168,259,272,281-282,295,308,319,331,340-341,353-354,380-383,400,409-410
+apps/desktop/src/ui/provider.rs
+  h_6b94330157977f 5,152,163,165,185,192,195,200,206,217,230,238,241,244-248,251-254,270,273
+apps/desktop/src/ui/reading.rs
+  h_6b94330157977f 4,760,775-777
+apps/desktop/src/ui/recording.rs
+  h_6b94330157977f 3,26,207,292,294,296,317-320,330,333-334,339
+apps/desktop/src/ui/settings.rs
+  h_6b94330157977f 3,53-56,86,89,116
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3e760f4ba7777317e32edf5bd4ceaf37f653502e",
+  "prompts": {},
+  "humans": {
+    "h_6b94330157977f": {
+      "author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    }
+  }
+}

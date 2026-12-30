@@ -1,0 +1,27 @@
+apps/desktop/src/ui/provider.rs
+  s_9e69e36a6be9dd::t_b1e76af74dab7d 6,226
+crates/zveno-core/src/report.rs
+  s_9e69e36a6be9dd::t_a044a3bb8e6c7f 2-3,5-6,8,12,17-18,22-24,47-51,135-136,164-167
+crates/zveno-i18n/i18n/en/zveno.ftl
+  s_9e69e36a6be9dd::t_1748e15db12d8d 860-1018
+crates/zveno-i18n/i18n/fr/zveno.ftl
+  s_9e69e36a6be9dd::t_839b96689050d7 860-1018
+probes/editor/Cargo.lock
+  s_9e69e36a6be9dd::t_f43f705c0e35be 89-97,122-130,158-166,336-341,382-390,412-420,427-437,454-464,510,735-743,767-811,1070-1144,1169-1187,1381-1396,2003-2024,2129-2163,2217-2225,2263,2286-2296,2442-2447,2535-2545,2555-2563,2631-2661,2734-2743,3079-3087,3411-3420,3441-3455
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0cd77c05c83d49e404264a9fc8b30a7cb5e2ad5f",
+  "prompts": {},
+  "sessions": {
+    "s_9e69e36a6be9dd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "839e5630-ba45-43c5-8954-ed47e733d65d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "William Nauroy <william.nauroy+zveno@gmail.com>"
+    }
+  }
+}
