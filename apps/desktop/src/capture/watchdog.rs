@@ -6,8 +6,8 @@
 //! (source coupée ou mauvais périphérique) et transcription en retard. Chaque incident est
 //! annoncé une fois, puis levé quand la situation revient à la normale. Une pause demandée
 //! par l'utilisateur n'est pas un incident.
-use crate::i18n::tr;
 use std::time::{Duration, Instant};
+use zveno_i18n::tr;
 
 use zveno_core::capture::Phase;
 

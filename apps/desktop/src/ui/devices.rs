@@ -7,10 +7,10 @@ use crate::capture::{
     meter::{Meter, Reading},
     sources::{self, Inventory, InventoryError, Kind, Source},
 };
-use crate::i18n::tr;
 use eframe::egui::{self, Color32, RichText, Stroke, vec2};
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::time::{Duration, Instant};
+use zveno_i18n::tr;
 
 #[derive(Default)]
 pub(super) struct Devices {
@@ -142,7 +142,7 @@ impl Devices {
             let label = if output {
                 tr!("devices-outputs")
             } else {
-                "Microphones"
+                tr!("devices-microphones")
             };
             ui.horizontal(|ui| {
                 ui.label(RichText::new(label).strong().size(17.));
@@ -389,7 +389,7 @@ pub(super) fn gauge(ui: &mut egui::Ui, db: Option<f32>) {
         bars(ui, vec2(width, 16.), db);
         let label = match db {
             None => "— dBFS".into(),
-            Some(v) if !v.is_finite() => "Silence".into(),
+            Some(v) if !v.is_finite() => tr!("silence").into(),
             Some(v) => format!("{v:.0} dBFS"),
         };
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {

@@ -2,9 +2,9 @@
 //! invite à comparer les passages. Elle ne tranche jamais à la place du lecteur.
 use crate::actions::{self, When, dates};
 use crate::{RevisionNumber, Segment, SegmentId, Stability};
-use crate::{t, tf};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
+use zveno_i18n::tr;
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub enum Nature {
@@ -201,11 +201,7 @@ pub fn compare_sources(points: &mut Vec<Claim>, sources: &[Segment]) {
             if cited.insert(s.id.clone()) {
                 additional.push(Claim {
                     nature: Nature::Comparison,
-                    text: tf!(
-                        "Position possiblement contraire à « {} »",
-                        "Possibly contradicts “{}”",
-                        p.text
-                    ),
+                    text: tr!("report-contradiction", text = p.text.as_str()),
                     owner: None,
                     due: BTreeSet::new(),
                     divergence: false,
@@ -265,19 +261,17 @@ pub fn compose(summary: &str, mut points: Vec<Claim>, stamps: bool, day: i64) ->
             }
         }
     }
-    let mut out = format!("{}\n\n", super::heading());
+    let mut out = format!("## {}\n\n", super::heading());
     if !summary.trim().is_empty() {
         out.push_str(summary.trim());
-        out.push_str(if stamps {
-            t!("\n\n_Résumé automatique à vérifier. Les sources ci-dessous concernent les points détaillés._\n\n", "\n\n_Automatic summary, please check it. The sources below refer to the detailed points._\n\n")
+        let caution = if stamps {
+            tr!("report-check-with-sources")
         } else {
-            t!("\n\n_Résumé automatique à vérifier._\n\n", "\n\n_Automatic summary, please check it._\n\n")
-        });
+            tr!("report-check")
+        };
+        out.push_str(&format!("\n\n_{caution}_\n\n"));
     } else if points.is_empty() {
-        out.push_str(t!(
-            "Aucun point vérifiable relevé.\n\n",
-            "No verifiable points found.\n\n"
-        ));
+        out.push_str(&format!("{}\n\n", tr!("report-no-points")));
     }
     let mut links = Vec::new();
     let mut previous = None;
@@ -285,12 +279,12 @@ pub fn compose(summary: &str, mut points: Vec<Claim>, stamps: bool, day: i64) ->
         if previous != Some(point.nature) {
             previous = Some(point.nature);
             let title = match point.nature {
-                Nature::Note => t!("Vos notes dans la réunion", "Your notes in the meeting"),
-                Nature::Point => t!("Points importants", "Key points"),
-                Nature::Decision => t!("Décisions", "Decisions"),
-                Nature::Action => "Actions",
-                Nature::Question => t!("Questions ouvertes", "Open questions"),
-                Nature::Comparison => t!("Passages à comparer", "Passages to compare"),
+                Nature::Note => tr!("report-your-notes"),
+                Nature::Point => tr!("report-key-points"),
+                Nature::Decision => tr!("report-decisions"),
+                Nature::Action => tr!("report-actions"),
+                Nature::Question => tr!("report-open-questions"),
+                Nature::Comparison => tr!("report-compare"),
             };
             out.push_str(&format!("### {title}\n\n"));
         }
@@ -307,10 +301,7 @@ pub fn compose(summary: &str, mut points: Vec<Claim>, stamps: bool, day: i64) ->
         let start = out.len();
         out.push_str(&point.text);
         if point.divergence {
-            out.push_str(t!(
-                "\n  ⚠ Décisions divergentes à comparer",
-                "\n  ⚠ Conflicting decisions, please compare"
-            ));
+            out.push_str(&format!("\n  ⚠ {}", tr!("report-divergence")));
         }
         // Le lien couvre le texte seul : il reste valable quand les champs sont confirmés.
         let end = out.len();
@@ -325,9 +316,9 @@ pub fn compose(summary: &str, mut points: Vec<Claim>, stamps: bool, day: i64) ->
                 .iter()
                 .map(|c| timestamp(c.start_ms))
                 .collect::<Vec<_>>();
-            out.push_str(&tf!(
-                "\n  Verbatim · {}",
-                "\n  Transcript · {}",
+            out.push_str(&format!(
+                "\n  {} · {}",
+                tr!("transcript"),
                 times.join(" · ")
             ));
         }
@@ -473,7 +464,7 @@ mod tests {
 
     #[test]
     fn compte_rendu_reconnu_apres_un_changement_de_langue() {
-        use crate::lang::{Lang, with};
+        use zveno_i18n::lang::{Lang, with};
         let english = with(Lang::En, || {
             compose("Budget approved.", vec![], false, DAY).text
         });

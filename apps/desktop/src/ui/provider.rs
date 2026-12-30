@@ -2,8 +2,8 @@
 //! consentement, jauge de tokens du mois et construction des transports distants.
 //! Rien ne part sans consentement enregistré ni confirmation de l'aperçu (ADR 005).
 use super::{Request, Zveno};
-use crate::i18n::tr;
 use eframe::egui;
+use zveno_i18n::tr;
 
 /// Réglages de la voie distante en cours de saisie. La clé n'est gardée que jusqu'au clic.
 #[derive(Default)]
@@ -223,7 +223,7 @@ impl Zveno {
                                 .custom_formatter(|n, _| thousands(n as u64))
                                 .custom_parser(parse_tokens),
                         );
-                        ui.label("tokens");
+                        ui.label(tr!("provider-tokens"));
                         for n in LIMITS {
                             ui.selectable_value(&mut form.monthly_tokens, n, short(n));
                         }

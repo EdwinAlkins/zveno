@@ -6,14 +6,14 @@
 //! l'interface par une file et suit l'état de la capture qu'elle publie. L'icône ne démarre
 //! jamais une capture seule : « Enregistrer… » et « Reprendre… » ouvrent la fenêtre de
 //! confirmation des sources.
-use crate::i18n::tr;
 use crate::sync::Worker;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use zveno_core::lang::{Lang, lang};
+use zveno_i18n::lang::{Lang, lang};
+use zveno_i18n::tr;
 
 use dbus::arg::{PropMap, RefArg, Variant};
 use dbus::blocking::LocalConnection;
@@ -65,7 +65,7 @@ pub fn menu(state: TrayState) -> Vec<(i32, &'static str, bool, TrayCommand)> {
         TrayPhase::Idle => items.push((2, tr!("tray-record"), state.note, TrayCommand::Record)),
         TrayPhase::Active => {
             items.push((6, tr!("tray-mark"), true, TrayCommand::Mark));
-            items.push((3, "Pause", true, TrayCommand::Pause));
+            items.push((3, tr!("pause"), true, TrayCommand::Pause));
             items.push((5, tr!("stop"), true, TrayCommand::Stop));
         }
         TrayPhase::Paused => {

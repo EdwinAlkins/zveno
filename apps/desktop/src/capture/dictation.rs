@@ -6,7 +6,6 @@ use super::{
     session::Session,
     sources::{self, Kind},
 };
-use crate::i18n::tr;
 use crate::speech::{Config, Decoder, Stream, Whisper};
 use std::io::{BufRead, BufReader};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -15,6 +14,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 use zveno_core::{SessionId, Track};
+use zveno_i18n::tr;
 
 /// Un micro oublié ne reste pas ouvert.
 const SILENCE: Duration = Duration::from_secs(60);

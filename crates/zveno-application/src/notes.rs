@@ -1,6 +1,8 @@
 //! Notes personnelles rapprochées de la transcription. Elles disent ce qui compte pour la
 //! personne, jamais ce qui a été dit : seul un passage de la réunion sert de preuve.
 use std::collections::BTreeMap;
+use zveno_i18n::lang::{Lang, with};
+use zveno_i18n::tr;
 
 /// Une ligne plus longue est coupée : c'est un repère, pas une source.
 const LINE_CHARS: usize = 200;
@@ -52,6 +54,14 @@ fn number(term: &str) -> bool {
     term.chars().all(|c| c.is_ascii_digit() || c == '-')
 }
 
+/// Ligne des participants reprise de l'agenda, dans toute langue de l'application.
+fn is_attendees(line: &str) -> bool {
+    Lang::ALL.into_iter().any(|l| {
+        let rest = with(l, || line.strip_prefix(tr!("participants")));
+        rest.is_some_and(|r| r.starts_with(" · "))
+    })
+}
+
 /// Lignes utiles d'une note : sans compte rendu déjà écrit, titres, date ni participants.
 pub fn lines<'a>(blocks: impl Iterator<Item = &'a str>) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
@@ -59,7 +69,7 @@ pub fn lines<'a>(blocks: impl Iterator<Item = &'a str>) -> Vec<String> {
         let text = zveno_core::report::without_report(block);
         for line in text.lines() {
             let line = line.trim();
-            if line.starts_with('#') || line.starts_with("Participants · ") {
+            if line.starts_with('#') || is_attendees(line) {
                 continue;
             }
             let line = line.trim_start_matches(|c: char| "-*•>[]".contains(c) || c.is_whitespace());
@@ -120,7 +130,7 @@ mod tests {
     fn lignes_utiles_sans_compte_rendu_ni_participants() {
         let note = format!(
             "2026-12-22 · 10:00 – 11:00\nParticipants · Alice Martin\n\n## Budget\n- [ ] Relancer  Thomas\n- \n## Compte rendu\n\nBudget validé.\n\n{}\nAprès coup",
-            zveno_core::report::FOOTER
+            zveno_core::report::footer()
         );
         assert_eq!(
             lines([note.as_str()].into_iter()),

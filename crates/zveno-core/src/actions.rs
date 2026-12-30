@@ -6,13 +6,16 @@
 //! ```
 //! Le texte de la note fait foi. Un « ? » marque une proposition : Zveno n'attribue rien seul.
 use crate::export::civil;
-use crate::t;
 use std::collections::BTreeSet;
 use std::ops::Range;
+use zveno_i18n::lang::{Lang, with};
+use zveno_i18n::tr;
 
 const SEPARATOR: &str = " · ";
-/// Écrits dans la note quand personne n'est nommé, dans les deux langues.
-const NOBODY: [&str; 2] = ["Qui", "Who"];
+/// Écrit dans la note quand personne n'est nommé.
+fn nobody() -> &'static str {
+    tr!("action-owner-missing")
+}
 
 /// Échéance dite pendant la réunion, avant d'être ramenée à un jour précis.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -466,11 +469,8 @@ pub fn confirmed(text: &str, owner: &str, due: Option<i64>, done: bool) -> Strin
 
 /// Champs proposés, à la suite du texte d'une action du compte rendu.
 pub fn suggested(owner: Option<&str>, due: Option<i64>) -> String {
-    let mark = t!(" ?", "?");
-    let mut out = format!(
-        "{SEPARATOR}{}{mark}",
-        owner.unwrap_or(t!(NOBODY[0], NOBODY[1]))
-    );
+    let mark = tr!("action-to-confirm");
+    let mut out = format!("{SEPARATOR}{}{mark}", owner.unwrap_or(nobody()));
     if let Some(due) = due {
         out.push_str(&format!("{SEPARATOR}{}{mark}", iso(due)));
     }
@@ -569,7 +569,7 @@ fn read_fields(action: &mut Action) {
             && value.chars().next().is_some_and(char::is_uppercase)
             && value.chars().count() <= 60
         {
-            if NOBODY.contains(&value) {
+            if Lang::ALL.into_iter().any(|l| with(l, || value == nobody())) {
                 action.unassigned = true;
             } else {
                 action.owner = Some(Field {
@@ -616,7 +616,7 @@ fn former_fields(line: &str, reference: i64) -> Option<Fields> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::lang::{Lang, with};
+    use zveno_i18n::lang::{Lang, with};
 
     /// Vendredi 18 décembre 2026.
     const FRIDAY: i64 = 20_805;

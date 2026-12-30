@@ -1,7 +1,7 @@
 //! E01 · Page Réglages, rangée en rubriques : l'utile d'abord (gabarits, assistant, agenda),
 //! le technique (appareils audio) en dernier. Chaque rubrique délègue à son module.
-use crate::i18n::tr;
-use zveno_core::lang::{self, Lang};
+use zveno_i18n::lang::{self, Lang};
+use zveno_i18n::tr;
 
 use eframe::egui;
 
@@ -54,7 +54,7 @@ impl SettingsTab {
             Self::Assistant => tr!("settings-tab-assistant"),
             Self::Agenda => tr!("settings-tab-calendar"),
             Self::Privacy => tr!("settings-tab-privacy"),
-            Self::Audio => "Audio",
+            Self::Audio => tr!("settings-audio"),
         }
     }
 }

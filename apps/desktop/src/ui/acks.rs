@@ -1,7 +1,7 @@
 //! Aiguillage des accusés du thread de sauvegarde vers chaque partie de l'interface.
 //! Lus à chaque image sans attendre (`Zveno::tick`).
 use super::*;
-use crate::i18n::tr;
+use zveno_i18n::tr;
 
 impl Zveno {
     pub(super) fn on_ack(&mut self, ack: Ack, now: Instant) {

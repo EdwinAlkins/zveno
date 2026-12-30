@@ -1,7 +1,7 @@
 //! Portails du bureau (XDG) : sélecteur de fichiers, utilisable sous Wayland et en bac à sable.
-use crate::i18n::tr;
 use std::path::PathBuf;
 use std::time::Duration;
+use zveno_i18n::tr;
 
 /// Chemin local d'une URI `file://` renvoyée par le portail.
 fn file_uri_path(uri: &str) -> Option<PathBuf> {

@@ -4369,8 +4369,6 @@ dependencies = [
  "dbus-secret-service-keyring-store",
  "eframe",
  "egui",
- "i18n-embed",
- "i18n-embed-fl",
  "jiff",
  "keyring-core",
  "libc",
@@ -4383,11 +4381,11 @@ dependencies = [
  "sha2 0.10.9",
  "sonora",
  "sonora-fft",
- "unic-langid",
  "ureq",
  "zveno-application",
  "zveno-core",
  "zveno-dtln",
+ "zveno-i18n",
 ]
 
 [[package]]
@@ -4395,6 +4393,7 @@ name = "zveno-application"
 version = "0.1.0"
 dependencies = [
  "zveno-core",
+ "zveno-i18n",
 ]
 
 [[package]]
@@ -4402,6 +4401,7 @@ name = "zveno-core"
 version = "0.1.0"
 dependencies = [
  "serde_json",
+ "zveno-i18n",
 ]
 
 [[package]]
@@ -4409,4 +4409,12 @@ name = "zveno-dtln"
 version = "0.1.0"
 dependencies = [
  "sonora-fft",
+]
+
+[[package]]
+name = "zveno-i18n"
+version = "0.1.0"
+dependencies = [
+ "i18n-embed",
+ "i18n-embed-fl",
 ]

@@ -2,9 +2,9 @@
 mod engine;
 pub use engine::{Config, Decoder, Whisper, development_target, measure_speed, program_available};
 
-use crate::i18n::tr;
 use std::sync::Mutex;
 use std::time::Instant;
+use zveno_i18n::tr;
 
 use crate::capture::pcm::{Block, FRAMES, PERIOD, RATE};
 use zveno_core::{RevisionNumber, Segment, SegmentId, SessionId, Stability, Track};

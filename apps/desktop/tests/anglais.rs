@@ -13,8 +13,8 @@ use zveno::mcp::install::Agent;
 use zveno::storage::Store;
 use zveno::ui::Zveno;
 use zveno::ui::settings::{self, SettingsTab};
-use zveno_core::lang::{self, Lang, with};
 use zveno_core::{RevisionNumber, SegmentId, SourceRef};
+use zveno_i18n::lang::{self, Lang, with};
 
 use eframe::egui;
 

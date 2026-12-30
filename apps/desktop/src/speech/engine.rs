@@ -1,9 +1,9 @@
 //! Protocole local de tools/whisper_bench.cpp. Aucune commande shell, aucun fichier de son.
 //! Le chargement et chaque décodage sont surveillés, y compris si un tube cesse de répondre.
-use crate::i18n::tr;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant};
+use zveno_i18n::tr;
 
 use crate::inference::{Speed, Stop};
 use crate::process::{Engine, Failure, Limits, Priority};

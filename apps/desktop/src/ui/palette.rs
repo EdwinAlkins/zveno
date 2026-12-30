@@ -2,9 +2,9 @@
 //! une question à la réunion ouverte ou à toutes les réunions. Elle assemble des briques
 //! existantes : une recherche indépendante de celle de la barre latérale, la question sur la
 //! réunion (L02) et la question sur toutes les réunions (L06). Rien n'est envoyé sans Entrée.
-use crate::i18n::tr;
 use eframe::egui;
 use zveno_core::NoteId;
+use zveno_i18n::tr;
 
 use super::search::Search;
 use super::{Zveno, theme};
@@ -118,7 +118,7 @@ impl Zveno {
             if hit.segment_text.is_some() {
                 let who = match hit.track.as_deref() {
                     Some("micro") => tr!("me"),
-                    _ => "Participants",
+                    _ => tr!("participants"),
                 };
                 let title = self
                     .entries
@@ -134,7 +134,7 @@ impl Zveno {
                     tr!("palette-passage", who = who, title = title),
                 ));
             } else {
-                let mut detail = String::from("Note");
+                let mut detail = String::from(tr!("note"));
                 if !hit.project.is_empty() {
                     detail.push_str(&format!(" · {}", hit.project));
                 }

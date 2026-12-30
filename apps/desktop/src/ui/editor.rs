@@ -1,6 +1,6 @@
 //! Éditeur central de la note (titre, pastilles, texte) et aperçu local du rendu.
 use super::*;
-use crate::i18n::tr;
+use zveno_i18n::tr;
 
 impl Zveno {
     pub(super) fn editor(&mut self, ui: &mut egui::Ui, now: Instant) {

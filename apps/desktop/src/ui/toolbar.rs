@@ -1,6 +1,6 @@
 //! Barre du haut : navigation, état de sauvegarde, commandes de capture et menu.
 use super::*;
-use crate::i18n::tr;
+use zveno_i18n::tr;
 
 impl Zveno {
     pub(super) fn top_bar(&mut self, ui: &mut egui::Ui) {

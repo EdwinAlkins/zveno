@@ -1,7 +1,7 @@
 //! Fermeture de la fenêtre : attendre la sauvegarde du brouillon et la fin du traitement
 //! de la parole, ou masquer la fenêtre quand l'icône de la barre du haut existe.
 use super::*;
-use crate::i18n::tr;
+use zveno_i18n::tr;
 
 impl Zveno {
     /// Fermeture demandée. Renvoie vrai si elle peut avoir lieu tout de suite.

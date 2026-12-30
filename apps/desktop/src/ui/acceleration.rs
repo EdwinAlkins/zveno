@@ -1,7 +1,7 @@
 //! Accélération matérielle des moteurs locaux : choix de l'utilisateur, avec une estimation
 //! mesurée sur ce poste pour savoir si la carte graphique aide vraiment.
-use crate::i18n::tr;
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
+use zveno_i18n::tr;
 
 use super::{Zveno, theme};
 use crate::inference::{LocalTransport, Speed, measure_speed};

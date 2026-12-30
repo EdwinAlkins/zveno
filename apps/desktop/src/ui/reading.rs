@@ -1,13 +1,13 @@
 //! Relecture manuelle. L'original et son curseur appartiennent toujours à l'éditeur.
 use super::provider::{RemoteForm, remote_transport};
 use super::{Request, Zveno};
-use crate::i18n::tr;
 use crate::storage::{ReviewChoice, ReviewPage};
 use eframe::egui;
 use zveno_core::{
     Decision, Inspection, NoteId, ProposalId, Review, SaveStatus, SegmentId, SourceRef,
 };
 use zveno_core::{synthesis, templates::Template};
+use zveno_i18n::tr;
 
 #[derive(Default)]
 pub(super) struct Reading {

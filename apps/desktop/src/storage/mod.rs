@@ -39,11 +39,11 @@ pub use reading::{Reading, ReviewChoice, ReviewPage};
 pub use saver::{Ack, Acks, QUEUE_CAPACITY, Request, Saver, SendError};
 pub use search::{CorpusPassage, Filter, Hit, HitKind, corpus_query, fts_query};
 
-use crate::i18n::tr;
 use std::fs::{DirBuilder, File, OpenOptions, TryLockError};
 use std::io;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
+use zveno_i18n::tr;
 
 use rusqlite::{Connection, ErrorCode, OptionalExtension, Transaction, params};
 use zveno_core::{

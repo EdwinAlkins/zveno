@@ -26,7 +26,6 @@ macro_rules! identifier {
 
 pub mod actions;
 mod draft;
-pub mod lang;
 mod note;
 mod proposal;
 mod transcript;

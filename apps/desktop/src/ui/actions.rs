@@ -1,11 +1,11 @@
 //! E03 · Confirmer les actions : repères cliquables dans l'aperçu, puis une fiche par action avec
 //! le passage du verbatim, des noms et des dates à choisir. Rien n'est attribué sans validation.
-use crate::i18n::tr;
 use std::time::Instant;
+use zveno_i18n::tr;
 
 use eframe::egui::{self, RichText};
 use zveno_core::actions::{self, Action};
-use zveno_core::{NoteId, Segment, SegmentId, t};
+use zveno_core::{NoteId, Segment, SegmentId};
 
 use super::{Request, Zveno, clock, now_ms, theme, verbatim};
 use crate::storage::ActionSource;
@@ -414,7 +414,7 @@ impl Zveno {
         names.extend(actions::names(&action.text));
         names.extend(heard.iter().flat_map(|s| actions::names(&s.text)));
         names.truncate(MAX_NAMES - 1);
-        names.push(t!("Moi", "Me").into());
+        names.push(tr!("me").into());
         names.extend(
             self.note_actions()
                 .into_iter()

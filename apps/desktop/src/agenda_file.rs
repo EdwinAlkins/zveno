@@ -4,9 +4,9 @@
 //! archive `.zip` contenant un `.ics` par agenda ; un `.ics` seul est aussi accepté. Les agendas
 //! sont réunis dans une copie privée (`agenda.ics`, mode 600) du dossier de données, relue comme
 //! le lien. Rien n'est mis à jour tout seul : réimporter remplace la copie.
-use crate::i18n::tr;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
+use zveno_i18n::tr;
 
 use crate::agenda::AgendaError;
 

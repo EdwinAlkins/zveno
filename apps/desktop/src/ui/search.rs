@@ -1,8 +1,8 @@
 //! Recherche dans les versions enregistrées. Une seule lecture en vol, même pendant la frappe.
 
-use crate::i18n::tr;
 use eframe::egui;
 use zveno_core::NoteId;
+use zveno_i18n::tr;
 
 use super::clock::local_day;
 use crate::storage::{Filter, Hit, Request, Saver, SendError};
@@ -252,7 +252,7 @@ impl Search {
                 if let Some(text) = &hit.segment_text {
                     let who = match hit.track.as_deref() {
                         Some("micro") => tr!("search-me"),
-                        Some(_) => "Participants · ",
+                        Some(_) => tr!("search-participants"),
                         None => "",
                     };
                     egui::CollapsingHeader::new(tr!(

@@ -1,14 +1,19 @@
-//! Textes de l'interface, au format Fluent : un fichier par langue dans `i18n/`.
+//! Tous les textes de Zveno, au format Fluent : un fichier par langue dans `i18n/`.
 //!
-//! L'anglais est la référence : `tr!` refuse de compiler un texte ou une variable qui n'y est
-//! pas. Un essai vérifie les autres langues. Ce qui touche au contenu des réunions (consignes de
-//! l'IA, gabarits, documents produits) reste écrit dans le code avec [`zveno_core::t!`].
+//! Interface, comptes rendus, documents produits, consignes de l'IA, commandes et accès des
+//! agents passent par [`tr!`]. L'anglais est la référence : un texte ou une variable qui n'y est
+//! pas empêche de compiler. Un essai vérifie les autres langues.
+pub mod lang;
+
+#[doc(hidden)]
+pub use i18n_embed_fl;
+
 use std::borrow::Cow;
 use std::sync::LazyLock;
 
 use i18n_embed::fluent::FluentLanguageLoader;
 use i18n_embed::{I18nAssets, LanguageLoader};
-use zveno_core::lang::{Lang, lang};
+use lang::{Lang, lang};
 
 const fn source(lang: Lang) -> &'static str {
     match lang {
@@ -52,8 +57,9 @@ fn load(lang: Lang) -> FluentLanguageLoader {
     loader
 }
 
-/// Textes de la langue courante, y compris celle fixée par [`zveno_core::lang::with`].
-pub(crate) fn loader() -> &'static FluentLanguageLoader {
+/// Textes de la langue courante, y compris celle fixée par [`lang::with`].
+#[doc(hidden)]
+pub fn loader() -> &'static FluentLanguageLoader {
     static FR: LazyLock<FluentLanguageLoader> = LazyLock::new(|| load(Lang::Fr));
     static EN: LazyLock<FluentLanguageLoader> = LazyLock::new(|| load(Lang::En));
     match lang() {
@@ -64,25 +70,24 @@ pub(crate) fn loader() -> &'static FluentLanguageLoader {
 
 /// `tr!("settings")` rend un `&'static str`, lu une seule fois par langue : rien à recalculer à
 /// chaque image. `tr!("model-file", name = nom)` compose une `String`.
+#[macro_export]
 macro_rules! tr {
     ($id:literal) => {{
         static TEXT: [::std::sync::OnceLock<String>; 2] =
             [const { ::std::sync::OnceLock::new() }; 2];
-        TEXT[::zveno_core::lang::lang() as usize]
-            .get_or_init(|| ::i18n_embed_fl::fl!($crate::i18n::loader(), $id))
+        TEXT[$crate::lang::lang() as usize]
+            .get_or_init(|| $crate::i18n_embed_fl::fl!($crate::loader(), $id))
             .as_str()
     }};
     ($id:literal, $($args:tt)+) => {
-        ::i18n_embed_fl::fl!($crate::i18n::loader(), $id, $($args)+)
+        $crate::i18n_embed_fl::fl!($crate::loader(), $id, $($args)+)
     };
 }
-pub(crate) use tr;
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::collections::{BTreeMap, BTreeSet};
-    use zveno_core::lang;
 
     /// Identifiant de chaque texte et variables qu'il utilise.
     fn texts(lang: Lang) -> BTreeMap<&'static str, BTreeSet<&'static str>> {
@@ -138,10 +143,10 @@ mod tests {
             }
         }
         let mut code = String::new();
-        read(
-            &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
-            &mut code,
-        );
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        for dir in ["crates", "apps/desktop/src"] {
+            read(&root.join(dir), &mut code);
+        }
         for id in texts(Lang::En).keys() {
             assert!(code.contains(&format!("\"{id}\"")), "{id} ne sert plus");
         }
@@ -154,11 +159,6 @@ mod tests {
         assert_eq!(shown(Lang::Fr, 2), "2 propositions à relire");
         assert_eq!(shown(Lang::En, 0), "0 suggestions to review");
         assert_eq!(shown(Lang::En, 1), "1 suggestion to review");
-        let size = |lang| lang::with(lang, || crate::inference::model::human(2_700_000_000));
-        assert_eq!(
-            (size(Lang::Fr), size(Lang::En)),
-            ("2,7 Go".into(), "2.7 GB".into())
-        );
         for (lang, text) in [(Lang::Fr, "Réglages"), (Lang::En, "Settings")] {
             assert_eq!(lang::with(lang, || tr!("settings")), text);
         }

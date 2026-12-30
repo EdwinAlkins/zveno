@@ -2,9 +2,9 @@
 //! note ». La détection elle-même (lecture des flux du serveur de son) est dans
 //! `capture::meeting_apps` ; ici, seulement l'état affiché et les actions de l'utilisateur.
 use super::Zveno;
-use crate::i18n::tr;
 use eframe::egui;
 use zveno_core::capture::Phase;
+use zveno_i18n::tr;
 
 impl Zveno {
     pub fn attach_visio(&mut self, watcher: crate::capture::meeting_apps::Watcher) {

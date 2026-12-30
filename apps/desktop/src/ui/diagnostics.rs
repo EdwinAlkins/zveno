@@ -1,7 +1,7 @@
 //! C22 · Journal technique vu par la personne : niveau, export et effacement.
 //! Le contenu et ses garanties sont dans `crate::log`.
-use crate::i18n::tr;
 use std::time::{Duration, Instant};
+use zveno_i18n::tr;
 
 use super::{Zveno, theme};
 use crate::log::{self, Detail, Every};

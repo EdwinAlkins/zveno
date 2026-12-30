@@ -6,13 +6,13 @@
 //! téléchargé dans le dossier de données, puis celui d'une autre application connue
 //! (Meetily). S'il manque, le carnet le télécharge **sur demande** depuis une adresse et une
 //! empreinte figées, avec reprise après coupure.
-use crate::i18n::tr;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, channel};
 use std::time::Duration;
+use zveno_i18n::tr;
 
 /// Modèle téléchargeable, figé par révision, taille et empreinte.
 #[derive(Clone, Copy, Debug)]
@@ -622,5 +622,13 @@ mod tests {
         assert!(result.is_err() && part.is_symlink());
         assert_eq!(std::fs::read(&victim).unwrap(), DATA);
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn taille_ecrite_dans_chaque_langue() {
+        use zveno_i18n::lang::{Lang, with};
+        let size = |lang| with(lang, || human(2_700_000_000));
+        assert_eq!(size(Lang::Fr), "2,7 Go");
+        assert_eq!(size(Lang::En), "2.7 GB");
     }
 }

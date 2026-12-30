@@ -1,8 +1,8 @@
 //! B01 · Vie en arrière-plan : réglage du lancement à l'ouverture de session. Le fichier
 //! XDG autostart est écrit ou retiré par `crate::autostart`, seulement sur un clic.
 use super::{Zveno, theme};
-use crate::i18n::tr;
 use eframe::egui;
+use zveno_i18n::tr;
 
 impl Zveno {
     /// B01 · Lancement à l'ouverture de session, en arrière-plan.

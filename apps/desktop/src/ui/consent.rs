@@ -1,8 +1,8 @@
 //! B04 · Prévenir les participants : rappel au démarrage d'une capture et message prêt à
 //! copier dans le chat de la visio. Zveno n'envoie rien.
 use super::{Zveno, theme};
-use crate::i18n::tr;
 use eframe::egui::{self, RichText};
+use zveno_i18n::tr;
 
 /// Préférences : message personnalisé et rappel désactivé.
 pub const MESSAGE_KEY: &str = "message_participants";

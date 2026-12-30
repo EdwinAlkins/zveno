@@ -1,10 +1,10 @@
 //! L03 · Propositions pendant la réunion : cadence, réglage et rappel discret.
 use super::{Request, Zveno, theme};
-use crate::i18n::tr;
 use crate::storage::{LiveStage, LiveState};
 use eframe::egui;
 use std::time::{Duration, Instant};
 use zveno_core::SessionId;
+use zveno_i18n::tr;
 
 pub(super) const KEY: &str = "propositions_direct";
 const EVERY: Duration = Duration::from_secs(15);

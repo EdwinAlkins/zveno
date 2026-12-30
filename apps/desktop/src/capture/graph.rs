@@ -1,9 +1,9 @@
 //! Contrôle indépendant des niveaux. Une consultation lente de pactl ne doit jamais
 //! retarder la pause, la fermeture des lecteurs ni l'écoute des événements logind.
 use super::{Selection, sources};
-use crate::i18n::tr;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::time::{Duration, Instant};
+use zveno_i18n::tr;
 
 pub(super) type Faults = [Option<&'static str>; 2];
 

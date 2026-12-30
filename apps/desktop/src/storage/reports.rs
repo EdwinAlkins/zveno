@@ -171,7 +171,7 @@ impl Store {
 
         let engine = local.scoped(progress.stop.clone()).in_background();
         let counter = progress.clone();
-        let lang = zveno_core::lang::lang();
+        let lang = zveno_i18n::lang::lang();
         // Les passages sont placés depuis le début de la séance, reprises comprises.
         let heard = passages.last().map_or(0, |p| p.start_ms as i64);
         let started: i64 = self
@@ -200,7 +200,7 @@ impl Store {
         };
         let worker = std::thread::Builder::new()
             .name("compte-rendu".into())
-            .spawn(move || zveno_core::lang::with(lang, write))
+            .spawn(move || zveno_i18n::lang::with(lang, write))
             .map_err(|e| {
                 let _ = self.interrupt_report(&generation);
                 ReportError::from(StoreError::Io(e))

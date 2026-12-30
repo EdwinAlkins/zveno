@@ -3,8 +3,8 @@ use super::{
     icons::{self, Icon},
     now_ms, theme,
 };
-use crate::i18n::tr;
 use eframe::egui::{self, Align2, Color32, FontId, RichText, Stroke, vec2};
+use zveno_i18n::tr;
 
 fn time(entry: &Entry) -> String {
     clock::local_time(entry.utc_ms, entry.offset_minutes)

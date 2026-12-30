@@ -1,7 +1,7 @@
 //! Export Markdown et mail de suivi (L05) : feuille modale, aperçu relu par le thread de
 //! sauvegarde, écriture du fichier sur demande seulement.
 use super::*;
-use crate::i18n::tr;
+use zveno_i18n::tr;
 
 /// Panneau d'export : aperçu exact de la révision sauvegardée, puis écriture sur demande.
 pub struct ExportPanel {

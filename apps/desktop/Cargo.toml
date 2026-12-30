@@ -9,6 +9,7 @@ publish.workspace = true
 [dependencies]
 zveno-application = { path = "../../crates/zveno-application" }
 zveno-core = { path = "../../crates/zveno-core" }
+zveno-i18n = { path = "../../crates/zveno-i18n" }
 # A02 · signaux de verrouillage et de veille de logind, déjà résolu pour le trousseau.
 dbus = "0.9.12"
 dbus-secret-service-keyring-store = { version = "1.1.0", features = ["crypto-rust"] }
@@ -36,9 +37,6 @@ serde_json = "1.0.157"
 ureq = { version = "3.6.0", default-features = false, features = ["rustls"] }
 # Même version que celle de ureq : sert à reconnaître un échec de vérification du certificat.
 rustls = { version = "0.23.49", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
-i18n-embed = { version = "0.16", default-features = false, features = ["fluent-system", "rust-embed"] }
-i18n-embed-fl = "0.10"
-unic-langid = "0.9"
 
 [[example]]
 name = "audio_probe"

@@ -1,8 +1,8 @@
 //! L'écrivain détient le résultat jusqu'à l'insertion. Chaque note peut proposer
 //! une comparaison, même après redémarrage et sans moteur installé.
 use super::{Request, Zveno, theme};
-use crate::i18n::tr;
 use crate::storage::{InsertedReport, ReportError, ReportState};
+use zveno_i18n::tr;
 
 fn message(error: ReportError) -> String {
     use zveno_application::Error;

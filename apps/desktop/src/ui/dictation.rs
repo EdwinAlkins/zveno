@@ -1,7 +1,7 @@
 //! E04 · Dicter dans la note : un bouton micro et Ctrl+D. Chaque phrase arrive au curseur, et
 //! Ctrl+Z la retire. Indisponible pendant l'enregistrement d'une réunion.
-use crate::i18n::tr;
 use std::time::{Duration, Instant};
+use zveno_i18n::tr;
 
 use eframe::egui;
 use zveno_core::NoteId;

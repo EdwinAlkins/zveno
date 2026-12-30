@@ -155,7 +155,7 @@ cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo test --locked --workspace
 ```
 
-Interface text lives in [Fluent](https://projectfluent.org) files, one per language: `apps/desktop/i18n/en/zveno.ftl` and `apps/desktop/i18n/fr/zveno.ftl`. Use it in the code with `tr!("settings")`; English is the reference and the tests check that no language is missing a text. Everything related to meeting content (AI instructions, summary templates, exported documents), the MCP tools and the command line messages keep both languages side by side in the code with `t!("Rechercher", "Search")`, or `tf!` when the text contains values. Please use fictional data only: never attach a real meeting to an issue.
+Every text Zveno shows, writes or sends to the AI lives in [Fluent](https://projectfluent.org) files, one per language: `crates/zveno-i18n/i18n/en/zveno.ftl` and `crates/zveno-i18n/i18n/fr/zveno.ftl`. Use it in the code with `tr!("settings")`. English is the reference: a text missing there does not compile, and the tests check that no language is missing one. Changing an `ai-…` text changes the summaries, so check the result with a model. Please use fictional data only: never attach a real meeting to an issue.
 
 ## Publish a release
 

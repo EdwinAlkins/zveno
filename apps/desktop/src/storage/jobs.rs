@@ -1,7 +1,6 @@
 //! Tentative unique après confirmation. L'intention est durable avant le départ.
 //! Ni requête, ni réponse brute, ni clé dans SQLite. Aucun travail à relancer au démarrage.
 use super::{Store, StoreError};
-use crate::i18n::tr;
 use crate::inference::{
     GenerationError, LOCAL_DESTINATION, LocalTransport, Preview, RemoteConfig, Simulation,
     TokenGauge, Transport, TransportError, generate,
@@ -13,6 +12,7 @@ use zveno_core::{
     NoteId, Notebook, Resolver, SessionId, SourceRef, Stability, Visibility,
     synthesis::{RawItem, Selection, validate},
 };
+use zveno_i18n::tr;
 
 fn uncertain() -> &'static str {
     tr!("job-maybe-sent")
@@ -457,7 +457,7 @@ impl Store {
         );
         let worker = std::thread::Builder::new()
             .name("synthese".into())
-            .spawn(move || zveno_core::lang::with(lang, || generate(&*transport, &request)))
+            .spawn(move || zveno_i18n::lang::with(lang, || generate(&*transport, &request)))
             .map_err(|_| GenerationError::Storage)?;
         self.jobs.insert(
             session.clone(),

@@ -1,9 +1,9 @@
 //! Mise en place des modèles locaux depuis les réglages : moteur trouvé tout seul, modèle
 //! trouvé, choisi ou téléchargé sur un clic (progression, pause, reprise). S05 pour la
 //! synthèse, T02 pour la transcription.
-use crate::i18n::tr;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::Receiver;
+use zveno_i18n::tr;
 
 use super::{Zveno, theme};
 use crate::inference::model::{self, Download, ModelSpec, Phase, SYNTHESIS, TRANSCRIPTION};

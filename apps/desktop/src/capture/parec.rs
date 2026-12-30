@@ -1,8 +1,8 @@
 //! Lecteur PCM commun au banc P02 et à la capture A02. Pas de repli sur la source par défaut.
 
-use crate::i18n::tr;
 use std::io::{self, Read};
 use std::process::{ChildStderr, ChildStdout, Command, Stdio};
+use zveno_i18n::tr;
 
 use crate::process::{Owned, Priority, spawn};
 

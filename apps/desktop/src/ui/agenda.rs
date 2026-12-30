@@ -1,9 +1,8 @@
 //! B02 · Prochaines réunions de l'agenda, réglage du lien et préparation d'une note.
 use super::{Request, Zveno, clock, theme};
 use crate::agenda::{AgendaError, Meeting, Watcher};
-use crate::i18n::tr;
 use eframe::egui::{self, RichText};
-use zveno_core::tf;
+use zveno_i18n::tr;
 
 /// Heure locale `HH:MM` et jour lisible d'un instant.
 fn when(utc_ms: i64) -> String {
@@ -61,9 +60,16 @@ fn details(m: &Meeting) -> String {
         .collect();
     if !names.is_empty() {
         let shown = names.len().min(NAMES);
-        text.push_str(&format!("Participants · {}", names[..shown].join(", ")));
+        text.push_str(&format!(
+            "{} · {}",
+            tr!("participants"),
+            names[..shown].join(", ")
+        ));
         if names.len() > shown {
-            text.push_str(&tf!(" et {} autres", " and {} more", names.len() - shown));
+            text.push_str(&tr!(
+                "note-more-attendees",
+                count = (names.len() - shown).to_string()
+            ));
         }
         text.push('\n');
     }

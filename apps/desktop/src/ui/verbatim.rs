@@ -2,10 +2,10 @@
 //! T05 · Le relais du thread de sauvegarde les écrit ; l'affichage lit son bilan.
 use super::{Request, Zveno, theme};
 use crate::capture::journal::Incident;
-use crate::i18n::tr;
 use crate::storage::{ChangePassage, Passage};
 use eframe::egui;
 use zveno_core::{SegmentId, SessionId, Stability, Track};
+use zveno_i18n::tr;
 
 #[derive(Default)]
 pub(super) struct Verbatim {
@@ -262,7 +262,7 @@ pub(super) fn time(ms: u64) -> String {
 pub(super) fn speaker(track: Track) -> &'static str {
     match track {
         Track::Microphone => tr!("me"),
-        Track::Output => "Participants",
+        Track::Output => tr!("participants"),
     }
 }
 

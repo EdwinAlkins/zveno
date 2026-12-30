@@ -11,12 +11,12 @@
 //! Google exporte aussi les absences, le télétravail, les congés et les plages « occupé »,
 //! sans marque qui les distingue. Un événement n'est une réunion que s'il réunit au moins une
 //! autre personne ou porte un lien de visio, et si le propriétaire ne l'a pas décliné.
-use crate::i18n::tr;
 use crate::sync::Worker;
 use crate::system::now_ms;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Read;
 use std::time::Duration;
+use zveno_i18n::tr;
 
 use jiff::civil::{Date, DateTime, Weekday};
 use jiff::tz::TimeZone;

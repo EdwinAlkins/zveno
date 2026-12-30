@@ -5,10 +5,10 @@
 //! décrite par le nom et la description vus au dernier lancement. Toute différence est rendue
 //! visible et demande un choix explicite : aucune substitution silencieuse.
 
-use crate::i18n::tr;
 use std::io::Read;
 use std::process::Command;
 use std::time::Duration;
+use zveno_i18n::tr;
 
 use serde::Deserialize;
 

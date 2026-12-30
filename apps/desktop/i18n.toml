@@ -1,5 +1,7 @@
-# The build fails if a text used in the code is missing from this language.
+# Read by the tr! macro at compile time. One pair of files for the whole project.
+# The build fails if a text used in the code is missing from the fallback language.
 fallback_language = "en"
 
 [fluent]
-assets_dir = "i18n"
+assets_dir = "../../crates/zveno-i18n/i18n"
+domain = "zveno"

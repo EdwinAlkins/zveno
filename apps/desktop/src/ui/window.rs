@@ -4,10 +4,10 @@
 //!
 //! Sous GNOME Wayland, la barre de secours dessinée par winit est grossière ; le carnet
 //! dessine la sienne. `ZVENO_DECORATIONS=systeme` rend les décorations du système.
-use crate::i18n::tr;
 use eframe::egui::{
     self, Color32, CursorIcon, Pos2, Rect, ResizeDirection, Sense, Stroke, Vec2, ViewportCommand,
 };
+use zveno_i18n::tr;
 
 /// Réaffiche la fenêtre au premier plan : depuis l'icône, une notification ou une relance.
 pub fn show(ctx: &egui::Context) {

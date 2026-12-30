@@ -1,7 +1,7 @@
 //! B06 · Note reliée à une réunion de l'agenda, et suppression d'une note. Le lien garde
 //! l'identifiant, le titre et l'heure de la réunion : il est retrouvé après un nouvel import.
-use crate::i18n::tr;
 use std::collections::BTreeMap;
+use zveno_i18n::tr;
 
 use super::{Request, Zveno, theme};
 use crate::agenda::{Meeting, MeetingLink, suggestions};

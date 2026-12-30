@@ -1,8 +1,8 @@
 //! Heure locale de la note : décalage et nom du fuseau, pour dater et classer (N04).
-use zveno_core::t;
 
 use zveno_core::NoteDate;
 use zveno_core::export::civil;
+use zveno_i18n::tr;
 
 /// Décalage local en minutes à cet instant, selon la base de fuseaux du système.
 pub fn local_offset_minutes(utc_ms: i64) -> i16 {
@@ -60,61 +60,45 @@ pub(super) fn local_time(utc_ms: i64, offset_minutes: i16) -> String {
 
 /// Mois de 1 à 12, en toutes lettres.
 pub(super) fn month(month: usize) -> &'static str {
-    t!(
-        [
-            "janvier",
-            "février",
-            "mars",
-            "avril",
-            "mai",
-            "juin",
-            "juillet",
-            "août",
-            "septembre",
-            "octobre",
-            "novembre",
-            "décembre",
-        ],
-        [
-            "January",
-            "February",
-            "March",
-            "April",
-            "May",
-            "June",
-            "July",
-            "August",
-            "September",
-            "October",
-            "November",
-            "December",
-        ]
-    )[month.clamp(1, 12) - 1]
+    match month.max(1) {
+        1 => tr!("month-january"),
+        2 => tr!("month-february"),
+        3 => tr!("month-march"),
+        4 => tr!("month-april"),
+        5 => tr!("month-may"),
+        6 => tr!("month-june"),
+        7 => tr!("month-july"),
+        8 => tr!("month-august"),
+        9 => tr!("month-september"),
+        10 => tr!("month-october"),
+        11 => tr!("month-november"),
+        _ => tr!("month-december"),
+    }
 }
 
 /// Jour de la semaine, lundi valant 0.
 pub(super) fn day(day: usize) -> &'static str {
-    t!(
-        [
-            "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"
-        ],
-        [
-            "Monday",
-            "Tuesday",
-            "Wednesday",
-            "Thursday",
-            "Friday",
-            "Saturday",
-            "Sunday"
-        ]
-    )[day]
+    match day {
+        0 => tr!("day-monday"),
+        1 => tr!("day-tuesday"),
+        2 => tr!("day-wednesday"),
+        3 => tr!("day-thursday"),
+        4 => tr!("day-friday"),
+        5 => tr!("day-saturday"),
+        _ => tr!("day-sunday"),
+    }
 }
 
 pub(super) fn short_day(day: usize) -> &'static str {
-    t!(
-        ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."],
-        ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-    )[day]
+    match day {
+        0 => tr!("short-monday"),
+        1 => tr!("short-tuesday"),
+        2 => tr!("short-wednesday"),
+        3 => tr!("short-thursday"),
+        4 => tr!("short-friday"),
+        5 => tr!("short-saturday"),
+        _ => tr!("short-sunday"),
+    }
 }
 
 #[cfg(test)]

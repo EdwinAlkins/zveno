@@ -5,11 +5,11 @@
 //! nom existe : la création est atomique et sans remplacement. Une écriture interrompue ne
 //! laisse jamais de fichier final partiel.
 
-use crate::i18n::tr;
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
+use zveno_i18n::tr;
 
 /// Longueur maximale du nom sans l'extension, en caractères.
 pub const MAX_NAME_CHARS: usize = 80;

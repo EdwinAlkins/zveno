@@ -6,7 +6,6 @@ pub mod autostart;
 pub mod capture;
 pub mod export;
 pub mod former_name;
-mod i18n;
 pub mod inference;
 pub mod instance;
 pub mod log;

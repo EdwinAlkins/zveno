@@ -1,7 +1,7 @@
 //! L01 · « Qu'ai-je manqué ? » : résumé des dernières minutes de verbatim définitif.
 //! La génération tourne hors de la boucle egui ; la capture continue pendant ce temps.
-use crate::i18n::tr;
 use std::sync::mpsc::{Receiver, channel};
+use zveno_i18n::tr;
 
 use super::{Request, Zveno, theme};
 use crate::inference::{Answer, Assistant, CatchUp, TokenGauge, TransportError, local_place};

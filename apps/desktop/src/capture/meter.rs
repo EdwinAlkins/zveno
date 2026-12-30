@@ -5,13 +5,13 @@ use super::{
     session::Session,
     sources::{self, Kind, Source},
 };
-use crate::i18n::tr;
 use crate::process::Owned;
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
 use std::time::{Duration, Instant};
+use zveno_i18n::tr;
 
 #[derive(Default, Clone, Copy)]
 pub(crate) struct Reading {

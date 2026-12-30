@@ -3,8 +3,8 @@
 //! Toute écriture passe par le thread de sauvegarde. L'affichage ne touche jamais la base et
 //! ne bloque pas : les demandes sont non bloquantes et les accusés lus à chaque image.
 
-use crate::i18n::tr;
-use zveno_core::lang::{self, Lang};
+use zveno_i18n::lang::{self, Lang};
+use zveno_i18n::tr;
 mod acceleration;
 mod acks;
 pub mod actions;

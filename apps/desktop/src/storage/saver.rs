@@ -7,11 +7,11 @@
 //! plus, elle récupère ses demandes en excès. L'écrivain reste disponible pour le verbatim.
 
 use crate::capture::journal::Incident;
-use crate::i18n::tr;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver, SyncSender, TrySendError};
 use std::thread::JoinHandle;
+use zveno_i18n::tr;
 
 use zveno_core::{
     Applied, AuthorId, Change, Command, CommandId, Content, EditSeq, NoteError, NoteId, Notebook,

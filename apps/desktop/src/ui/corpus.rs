@@ -1,8 +1,8 @@
 //! L06 · Questions sur toutes les réunions : recherche locale des passages de verbatim, puis
 //! réponse courte du moteur local, citée avec la note et le jour de chaque source. Les blocs
 //! de note ne sont jamais lus ici ; rien ne part chez un fournisseur.
-use crate::i18n::tr;
 use std::sync::mpsc::{Receiver, channel};
+use zveno_i18n::tr;
 
 use super::{Request, Zveno, clock::local_day, theme};
 use crate::inference::Answer;

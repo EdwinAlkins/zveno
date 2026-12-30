@@ -9,10 +9,10 @@ mod tools;
 
 use std::io::{self, BufRead, Read, Write};
 use std::path::{Path, PathBuf};
+use zveno_i18n::tr;
 
 use serde_json::{Value, json};
-use zveno_core::lang::{self, Lang};
-use zveno_core::{t, tf};
+use zveno_i18n::lang::{self, Lang};
 
 use crate::storage::{Reader, Store, StoreError};
 
@@ -49,22 +49,13 @@ pub fn run(args: impl Iterator<Item = String>) -> i32 {
         match (arg.as_str(), args.next()) {
             ("--dossier", Some(path)) => dir = Some(PathBuf::from(path)),
             _ => {
-                eprintln!(
-                    "{}",
-                    tf!("Option inconnue : {arg}", "Unknown option: {arg}")
-                );
+                eprintln!("{}", tr!("command-unknown-option", option = arg));
                 return 2;
             }
         }
     }
     let Some(dir) = dir.or_else(Store::default_dir) else {
-        eprintln!(
-            "{}",
-            t!(
-                "Dossier de données introuvable : définir XDG_DATA_HOME ou HOME",
-                "Data folder not found: set XDG_DATA_HOME or HOME"
-            )
-        );
+        eprintln!("{}", tr!("command-no-data-folder"));
         return 1;
     };
     // Une erreur d'écriture signifie que l'agent est parti : rien à lui dire.
@@ -267,13 +258,7 @@ impl Server {
 
     /// Le réglage est relu à chaque demande : le couper prend effet tout de suite.
     fn authorized(&self) -> Result<Reader, String> {
-        let closed = || {
-            t!(
-                "Accès désactivé dans Zveno. L'utilisateur peut l'activer dans Réglages → Assistant IA → Activer le MCP.",
-                "Access is turned off in Zveno. The user can turn it on in Settings → AI assistant → Enable MCP."
-            )
-            .to_owned()
-        };
+        let closed = || tr!("mcp-disabled").to_owned();
         if !Reader::exists(&self.dir) {
             return Err(closed());
         }
@@ -295,7 +280,7 @@ impl Server {
 }
 
 fn unreadable(err: &StoreError) -> String {
-    tf!("Notes illisibles : {err}", "Cannot read the notes: {err}")
+    tr!("mcp-unreadable", error = err.to_string())
 }
 
 fn identity() -> Value {

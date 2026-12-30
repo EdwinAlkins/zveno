@@ -1,7 +1,7 @@
 //! Surveillance de logind indépendante de la fréquence de rafraîchissement d'egui.
 
-use crate::i18n::tr;
 use std::time::Duration;
+use zveno_i18n::tr;
 
 use dbus::arg::{PropMap, prop_cast};
 use dbus::blocking::{Connection, stdintf::org_freedesktop_dbus::Properties};

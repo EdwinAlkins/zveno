@@ -3,10 +3,10 @@
 //! winit 0.30 ne connaît pas le thème du système sous Linux et egui retombe alors sur le
 //! sombre. La préférence est donc lue par le portail XDG Settings, changements compris, et
 //! devient le thème de repli d'egui : celui que montre le choix « Système ».
-use crate::i18n::tr;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
+use zveno_i18n::tr;
 
 use eframe::egui::{self, Theme, ThemePreference};
 

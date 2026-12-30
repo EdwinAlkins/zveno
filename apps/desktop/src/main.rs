@@ -9,8 +9,8 @@
 
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
-use zveno_core::lang::{self, Lang};
-use zveno_core::{t, tf};
+use zveno_i18n::lang::{self, Lang};
+use zveno_i18n::tr;
 
 use eframe::egui;
 use zveno::storage::Store;
@@ -159,44 +159,23 @@ fn main() -> eframe::Result {
             "--agenda" => calendar = true,
             zveno::autostart::BACKGROUND_FLAG => hidden = true,
             other => {
-                eprintln!(
-                    "{}",
-                    tf!("Option inconnue : {other}", "Unknown option: {other}")
-                );
+                eprintln!("{}", tr!("command-unknown-option", option = other));
                 std::process::exit(2);
             }
         }
     }
     if trial && dir.is_none() {
-        eprintln!(
-            "{}",
-            t!(
-                "--essai-a05 exige --dossier sur un dossier jetable",
-                "--essai-a05 requires --dossier with a disposable folder"
-            )
-        );
+        eprintln!("{}", tr!("command-trial-folder", option = "--essai-a05"));
         std::process::exit(2);
     }
     let trial_dir = trial.then(|| dir.clone()).flatten();
     if f01 && dir.is_none() {
-        eprintln!(
-            "{}",
-            t!(
-                "--f01 exige --dossier sur un dossier jetable",
-                "--f01 requires --dossier with a disposable folder"
-            )
-        );
+        eprintln!("{}", tr!("command-trial-folder", option = "--f01"));
         std::process::exit(2);
     }
     let default_dir = dir.is_none();
     let Some(dir) = dir.or_else(Store::default_dir) else {
-        eprintln!(
-            "{}",
-            t!(
-                "Dossier de données introuvable : définir XDG_DATA_HOME ou HOME",
-                "Data folder not found: set XDG_DATA_HOME or HOME"
-            )
-        );
+        eprintln!("{}", tr!("command-no-data-folder"));
         std::process::exit(1);
     };
     // D-Bus permet de réafficher le carnet. Store::open garantit l'exclusivité même sans bus.
@@ -218,13 +197,7 @@ fn main() -> eframe::Result {
         }) {
             zveno::instance::Start::First(instance) => Some(instance),
             zveno::instance::Start::Shown => {
-                eprintln!(
-                    "{}",
-                    t!(
-                        "Zveno est déjà ouvert sur ce dossier : fenêtre réaffichée.",
-                        "Zveno is already open on this folder: showing its window."
-                    )
-                );
+                eprintln!("{}", tr!("command-already-open"));
                 std::process::exit(0);
             }
             zveno::instance::Start::Unavailable => None,
@@ -243,13 +216,7 @@ fn main() -> eframe::Result {
             .map_err(|_| ())
             .and_then(|()| zveno::log::start(&logs).map_err(|_| ()));
         if opened.is_err() {
-            eprintln!(
-                "{}",
-                t!(
-                    "Journal technique indisponible.",
-                    "Technical log unavailable."
-                )
-            );
+            eprintln!("{}", tr!("command-no-log"));
         }
     }
     zveno::log::info("application.demarrage", &zveno::log::machine());
@@ -260,13 +227,7 @@ fn main() -> eframe::Result {
             // Un second lancement n'est pas une fin anormale du premier.
             zveno::log::error("base.ouverture_refusee", &[("cause", err.code().into())]);
             zveno::log::flush();
-            eprintln!(
-                "{}",
-                tf!(
-                    "Ouverture de Zveno impossible : {err}",
-                    "Zveno could not start: {err}"
-                )
-            );
+            eprintln!("{}", tr!("command-start-failed", error = err.to_string()));
             std::process::exit(1);
         }
     };
@@ -289,10 +250,7 @@ fn main() -> eframe::Result {
     {
         eprintln!(
             "{}",
-            tf!(
-                "Lancement à l'ouverture de session non repris : {err}",
-                "Start at login could not be carried over: {err}"
-            )
+            tr!("command-autostart-failed", error = err.to_string())
         );
     }
     // E05 · thème choisi dans les réglages, ou imposé par ZVENO_THEME=clair|sombre (captures, essais).
@@ -361,13 +319,7 @@ fn main() -> eframe::Result {
                 }));
             }
             if tray.is_none() && !f01 {
-                eprintln!(
-                    "{}",
-                    t!(
-                        "Icône de la barre du haut indisponible. Sous Ubuntu, activer l'extension « Ubuntu AppIndicators ».",
-                        "Top bar icon unavailable. On Ubuntu, enable the “Ubuntu AppIndicators” extension."
-                    )
-                );
+                eprintln!("{}", tr!("command-no-tray"));
             }
             if new_note && !f01 {
                 zveno.new_note();

@@ -56,7 +56,7 @@ impl App {
             "apercu" => {
                 // Compte rendu fictif, lu en mode aperçu à la place de l'éditeur.
                 let mut text = self.zveno.text().unwrap_or_default().to_owned();
-                text.push_str(zveno_core::t!("\n\n## Compte rendu\n\nLe **sondage** part dès lundi.\n\n\
+                text.push_str(sample("\n\n## Compte rendu\n\nLe **sondage** part dès lundi.\n\n\
                      ### Décisions\n\n- Sondage retenu pour choisir la date.\n\n\
                      ### Actions\n\n- **Alex** prévient les bénévoles.\n\
                      - Relire l'affiche avant jeudi.\n\n\
@@ -128,6 +128,14 @@ impl eframe::App for App {
     }
 }
 
+/// Contenu fictif d'une note, dans la langue des vues.
+fn sample(fr: &'static str, en: &'static str) -> &'static str {
+    match zveno_i18n::lang::lang() {
+        zveno_i18n::lang::Lang::Fr => fr,
+        zveno_i18n::lang::Lang::En => en,
+    }
+}
+
 fn main() -> eframe::Result {
     let mut args = std::env::args().skip(1).map(PathBuf::from);
     let (Some(base), Some(out)) = (args.next(), args.next()) else {
@@ -142,7 +150,7 @@ fn main() -> eframe::Result {
         .unwrap_or(1200.0);
     // Les vues de référence sont en français ; VUES_LANGUE=en montre l'autre version.
     if std::env::var("VUES_LANGUE").as_deref() == Ok("en") {
-        zveno_core::lang::set(zveno_core::lang::Lang::En);
+        zveno_i18n::lang::set(zveno_i18n::lang::Lang::En);
     }
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()

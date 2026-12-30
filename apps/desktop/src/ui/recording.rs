@@ -1,11 +1,10 @@
 //! Préparation sans flux. Seul le bouton de confirmation peut ouvrir les deux lecteurs.
 
-use crate::i18n::tr;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::time::{Duration, Instant};
-use zveno_core::lang::{self, Lang};
 use zveno_core::report::timestamp;
-use zveno_core::tf;
+use zveno_i18n::lang::{self, Lang};
+use zveno_i18n::tr;
 
 use eframe::egui;
 use zveno_core::capture::Phase;
@@ -396,10 +395,7 @@ impl Zveno {
         if !text.is_empty() && !text.ends_with('\n') {
             text.push('\n');
         }
-        text.push_str(&tf!(
-            "Moment marqué à {at} de la capture\n",
-            "Moment marked at {at} of the recording\n"
-        ));
+        text.push_str(&format!("{}\n", tr!("note-marked-moment", time = at)));
         self.edit(text, now);
     }
 
@@ -509,7 +505,7 @@ impl Zveno {
             return;
         }
         match status.phase {
-            Phase::Active if ui.button("Pause").clicked() => self.recorder.pause(),
+            Phase::Active if ui.button(tr!("pause")).clicked() => self.recorder.pause(),
             Phase::Paused
                 if ui
                     .add_enabled(
@@ -973,7 +969,7 @@ pub(super) fn indicators(ui: &mut egui::Ui, status: &Status, recorder: &crate::c
                         let db = status.levels[i].map(|peak| 20.0 * peak.log10());
                         let mut detail = match db {
                             Some(v) if v.is_finite() => format!("{v:.0} dBFS"),
-                            Some(_) => "Silence".into(),
+                            Some(_) => tr!("silence").into(),
                             None => tr!("recording-waiting").into(),
                         };
                         if let Some(delay) = stats.speech_delay {

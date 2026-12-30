@@ -3,11 +3,11 @@
 use super::icons::Icon;
 use super::{Zveno, clock, theme};
 use crate::agenda::Meeting;
-use crate::i18n::tr;
 use eframe::egui::{self, Align2, FontId, Rect, RichText, Sense, Stroke, pos2, vec2};
 use jiff::civil::Date;
 use jiff::tz::TimeZone;
 use jiff::{Span, Timestamp, Zoned};
+use zveno_i18n::tr;
 
 /// Hauteur d'une heure dans la grille.
 const HOUR: f32 = 46.;
@@ -734,7 +734,10 @@ fn meeting_card(
             }
 
             if !m.attendees.is_empty() {
-                section(ui, &format!("Participants · {}", m.attendees.len()));
+                section(
+                    ui,
+                    &format!("{} · {}", tr!("participants"), m.attendees.len()),
+                );
                 let names: Vec<&str> = m.attendees.iter().take(12).map(String::as_str).collect();
                 let more = m.attendees.len().saturating_sub(names.len());
                 let mut text = names.join(", ");

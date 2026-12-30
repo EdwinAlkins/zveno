@@ -1,6 +1,6 @@
 //! L10 · Accès des agents IA : l'interrupteur des Réglages et le guide d'installation.
-use crate::i18n::tr;
 use eframe::egui::{self, RichText};
+use zveno_i18n::tr;
 
 use super::{Zveno, theme};
 use crate::mcp::{

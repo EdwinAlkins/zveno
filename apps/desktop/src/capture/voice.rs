@@ -1,9 +1,9 @@
 //! Seule une confirmation avec l'option de transcription crée ces travailleurs.
 //! Un modèle local partagé, deux files et deux contextes totalement indépendants.
-use crate::i18n::tr;
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
+use zveno_i18n::tr;
 
 use super::{State, backlog, finals::Finals, pcm};
 use crate::speech;
