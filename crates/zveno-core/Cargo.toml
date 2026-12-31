@@ -6,6 +6,9 @@ license = "AGPL-3.0-only"
 edition.workspace = true
 publish.workspace = true
 
+[dependencies]
+zveno-i18n = { path = "../zveno-i18n" }
+
 [dev-dependencies]
 serde_json = "1"
 

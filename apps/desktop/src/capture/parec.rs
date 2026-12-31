@@ -2,7 +2,7 @@
 
 use std::io::{self, Read};
 use std::process::{ChildStderr, ChildStdout, Command, Stdio};
-use zveno_core::t;
+use zveno_i18n::tr;
 
 use crate::process::{Owned, Priority, spawn};
 
@@ -42,19 +42,13 @@ impl Stream {
 /// En locale C, le diagnostic de connexion doit confirmer à la fois le nom et l'index.
 pub fn diagnostic(line: &str, name: &str, index: u32) -> Option<Result<(), &'static str>> {
     if line.contains("Stream moved to device") || line.contains("Stream overrun") {
-        return Some(Err(t!(
-            "flux déplacé ou perte signalée par le serveur",
-            "stream moved or loss reported by the server"
-        )));
+        return Some(Err(tr!("capture-stream-moved")));
     }
     let (_, device) = line.split_once("Connected to device ")?;
     if device.starts_with(&format!("{name} (index: {index},")) {
         Some(Ok(()))
     } else {
-        Some(Err(t!(
-            "la cible ouverte diffère de la sélection",
-            "the opened target differs from the selection"
-        )))
+        Some(Err(tr!("capture-wrong-target")))
     }
 }
 

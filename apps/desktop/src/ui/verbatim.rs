@@ -5,7 +5,7 @@ use crate::capture::journal::Incident;
 use crate::storage::{ChangePassage, Passage};
 use eframe::egui;
 use zveno_core::{SegmentId, SessionId, Stability, Track};
-use zveno_core::{t, tf};
+use zveno_i18n::tr;
 
 #[derive(Default)]
 pub(super) struct Verbatim {
@@ -88,7 +88,7 @@ impl Timeline {
         let changed = ui
             .add(
                 egui::TextEdit::singleline(&mut self.query)
-                    .hint_text(t!("Chercher dans la séance", "Search this session"))
+                    .hint_text(tr!("transcript-search"))
                     .desired_width(f32::INFINITY),
             )
             .changed();
@@ -96,6 +96,8 @@ impl Timeline {
         let hits: Vec<_> = self
             .rows
             .iter()
+            // Un écho cité par un ancien compte rendu reste consultable.
+            .filter(|p| !p.echo || Some(&p.segment.id) == self.selected.as_ref())
             .filter(|p| query.is_empty() || p.segment.text.to_lowercase().contains(&query))
             .collect();
         let mut lines: Vec<Line> = hits.into_iter().map(Line::Passage).collect();
@@ -107,11 +109,11 @@ impl Timeline {
         }
         if lines.is_empty() {
             ui.small(if !self.loaded {
-                t!("Chargement…", "Loading…")
+                tr!("loading")
             } else if self.rows.is_empty() {
-                t!("Aucun passage enregistré.", "No passages recorded.")
+                tr!("transcript-empty")
             } else {
-                t!("Aucun passage trouvé.", "No passages found.")
+                tr!("transcript-not-found")
             });
             return;
         }
@@ -187,23 +189,23 @@ impl Timeline {
     fn detail(&mut self, ui: &mut egui::Ui, session: SessionId) -> bool {
         let Some(passage) = self.selected() else {
             if self.loaded && self.selected.is_some() {
-                ui.label(t!("Passage introuvable.", "Passage not found."));
+                ui.label(tr!("transcript-passage-missing"));
             }
             return false;
         };
         let s = &passage.segment;
         let end = passage
             .end_ms
-            .map_or(String::new(), |ms| tf!(" · fin {}", " · end {}", time(ms)));
+            .map_or(String::new(), |ms| tr!("transcript-end", time = time(ms)));
         ui.small(format!("{}{end} · v{}", caption(passage), s.revision.get()));
         if self.change.is_none() {
             ui.label(&s.text);
             let mut action = None;
             ui.horizontal_wrapped(|ui| {
-                if ui.button(t!("Corriger", "Correct")).clicked() {
+                if ui.button(tr!("transcript-correct")).clicked() {
                     action = Some(Some(s.text.clone()));
                 }
-                if ui.button(t!("Supprimer…", "Delete…")).clicked() {
+                if ui.button(tr!("transcript-delete")).clicked() {
                     action = Some(None);
                 }
             });
@@ -220,16 +222,22 @@ impl Timeline {
         let change = self.change.as_mut().unwrap();
         let (mut apply, mut cancel) = (false, false);
         ui.add_enabled_ui(!self.saving, |ui| {
-            let (label,enabled)=if let Some(text)=&mut change.text {
-                ui.add(egui::TextEdit::multiline(text).desired_width(f32::INFINITY).desired_rows(3));
-                (t!("Valider la correction", "Save correction"), !text.trim().is_empty())
+            let (label, enabled) = if let Some(text) = &mut change.text {
+                ui.add(
+                    egui::TextEdit::multiline(text)
+                        .desired_width(f32::INFINITY)
+                        .desired_rows(3),
+                );
+                (tr!("transcript-save"), !text.trim().is_empty())
             } else {
-                ui.label(t!("Supprimer toutes les versions de ce passage et les propositions qui le citent ? Les copies et exports existants restent inchangés.", "Delete every version of this passage and the suggestions that cite it? Existing copies and exports are not affected."));
-                (t!("Supprimer le passage", "Delete passage"),true)
+                ui.label(tr!("transcript-delete-help"));
+                (tr!("transcript-delete-confirm"), true)
             };
-            ui.horizontal_wrapped(|ui|{
-                apply=ui.add_enabled(enabled,super::theme::primary(ui, label)).clicked();
-                cancel=ui.button(t!("Annuler", "Cancel")).clicked();
+            ui.horizontal_wrapped(|ui| {
+                apply = ui
+                    .add_enabled(enabled, super::theme::primary(ui, label))
+                    .clicked();
+                cancel = ui.button(tr!("cancel")).clicked();
             });
         });
         if cancel {
@@ -253,8 +261,8 @@ pub(super) fn time(ms: u64) -> String {
 /// L07 · Qui parle : le micro est la personne qui prend les notes, le son système les autres.
 pub(super) fn speaker(track: Track) -> &'static str {
     match track {
-        Track::Microphone => t!("Moi", "Me"),
-        Track::Output => "Participants",
+        Track::Microphone => tr!("me"),
+        Track::Output => tr!("participants"),
     }
 }
 
@@ -262,11 +270,11 @@ pub(super) fn speaker(track: Track) -> &'static str {
 fn caption(p: &Passage) -> String {
     let source = speaker(p.segment.track);
     let state = if p.corrected {
-        t!(" · Corrigé", " · Corrected")
+        tr!("transcript-corrected")
     } else if p.segment.stability == Stability::Final {
         ""
     } else {
-        t!(" · Provisoire", " · Provisional")
+        tr!("transcript-provisional")
     };
     format!("{} · {source}{state}", time(p.segment.start_ms))
 }
@@ -369,8 +377,8 @@ impl Zveno {
         };
         let p = theme::palette(ui.ctx());
         ui.horizontal(|ui| {
-            ui.heading(t!("Verbatim", "Transcript"));
-            if ui.small_button(t!("Replier", "Collapse")).clicked() {
+            ui.heading(tr!("transcript"));
+            if ui.small_button(tr!("collapse")).clicked() {
                 self.show_verbatim = false;
             }
         });
@@ -378,20 +386,13 @@ impl Zveno {
         self.catch_up_panel(ui, &session);
         // Le message ne sert que si le verbatim reste vide faute de transcription.
         if self.transcription.model().is_none() && self.verbatim.view.rows.is_empty() {
-            theme::muted(
-                ui,
-                t!(
-                    "Transcription non installée sur ce poste : le verbatim restera vide. Vos notes fonctionnent normalement.",
-                    "Transcription is not installed on this computer: the transcript will stay empty. Your notes work normally."
-                ),
-                theme::SECONDARY,
-            );
+            theme::muted(ui, tr!("transcript-not-installed"), theme::SECONDARY);
             self.speech_setup(ui);
         }
         let view = &mut self.verbatim.view;
         if let Some(err) = &view.error {
             ui.colored_label(p.signal, err);
-            if view.change.is_none() && ui.small_button(t!("Recharger", "Reload")).clicked() {
+            if view.change.is_none() && ui.small_button(tr!("transcript-reload")).clicked() {
                 view.error = None;
                 view.loaded = false;
             }
@@ -444,6 +445,7 @@ impl Zveno {
             }
             return;
         }
+        let known = view.rows.len();
         for item in report.saved {
             if Some(&item.session) != current.as_ref()
                 || view.rows.iter().any(|p| p.segment.id == item.segment.id)
@@ -459,8 +461,12 @@ impl Zveno {
                     segment: item.segment,
                     end_ms: Some(item.end_ms),
                     corrected: false,
+                    echo: false,
                 },
             );
+        }
+        if view.rows.len() != known {
+            crate::storage::mark_echoes(&mut view.rows);
         }
     }
 
@@ -691,7 +697,7 @@ mod tests {
         let out = frame(&mut zveno);
         let shown = out.shapes.iter().any(|s| {
             matches!(&s.shape, egui::Shape::Text(t)
-                if t.galley.text().contains("refusé(s) par la base"))
+                if t.galley.text().contains("1 passage du verbatim refusé par la base"))
         });
         out.drop_without_applying_deltas();
         assert!(shown);
@@ -819,6 +825,7 @@ mod tests {
                 },
                 end_ms: Some(1_125_000),
                 corrected: false,
+                echo: false,
             }],
             ..Default::default()
         };
@@ -846,6 +853,7 @@ mod tests {
             },
             end_ms: None,
             corrected: false,
+            echo: false,
         };
         let incident = |kind, start_ms, end_ms| Incident {
             kind,
@@ -910,6 +918,7 @@ mod tests {
                 },
                 end_ms: None,
                 corrected: false,
+                echo: false,
             })
             .collect();
         let mut view = Timeline {
@@ -959,6 +968,7 @@ mod tests {
             },
             end_ms: None,
             corrected: false,
+            echo: false,
         };
         let long = "Phrase synthétique ".repeat(20);
         let mut view = Timeline {
@@ -985,6 +995,49 @@ mod tests {
         };
         assert!((left("Merci.") - left("Phrase synth")).abs() < 1.0);
         out.drop_without_applying_deltas();
+    }
+
+    #[test]
+    fn echo_du_micro_masque_sauf_s_il_est_ouvert_depuis_une_preuve() {
+        let ctx = egui::Context::default();
+        theme::install(&ctx, Some(egui::Theme::Light));
+        let passage = |id: &str, track, text: &str, echo| Passage {
+            segment: zveno_core::Segment {
+                id: SegmentId::new(id).unwrap(),
+                track,
+                start_ms: 1_000,
+                revision: zveno_core::RevisionNumber::FIRST,
+                stability: Stability::Final,
+                text: text.into(),
+            },
+            end_ms: None,
+            corrected: false,
+            echo,
+        };
+        let mut view = Timeline {
+            loaded: true,
+            rows: vec![
+                passage("s", Track::Output, "Phrase d'origine", false),
+                passage("m", Track::Microphone, "Phrase reprise", true),
+            ],
+            ..Default::default()
+        };
+        let mut shown = |selected: Option<&str>| {
+            view.selected = selected.map(|id| SegmentId::new(id).unwrap());
+            let out = ctx.run_ui(Default::default(), |ui| {
+                ui.set_width(300.);
+                view.listing(ui);
+            });
+            let found = ["origine", "reprise"].map(|needle| {
+                out.shapes.iter().any(|s| {
+                    matches!(&s.shape, egui::Shape::Text(t) if t.galley.text().contains(needle))
+                })
+            });
+            out.drop_without_applying_deltas();
+            found
+        };
+        assert_eq!(shown(None), [true, false]);
+        assert_eq!(shown(Some("m")), [true, true]);
     }
 
     #[test]

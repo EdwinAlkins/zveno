@@ -3,8 +3,8 @@
 //! Toute écriture passe par le thread de sauvegarde. L'affichage ne touche jamais la base et
 //! ne bloque pas : les demandes sont non bloquantes et les accusés lus à chaque image.
 
-use zveno_core::lang::{self, Lang};
-use zveno_core::t;
+use zveno_i18n::lang::{self, Lang};
+use zveno_i18n::tr;
 mod acceleration;
 mod acks;
 pub mod actions;
@@ -42,6 +42,7 @@ pub mod settings;
 pub mod theme;
 mod toolbar;
 pub mod trial;
+pub mod updates;
 mod verbatim;
 mod visio;
 pub mod window;
@@ -85,7 +86,7 @@ pub fn title_of(text: &str) -> String {
         .lines()
         .map(|l| l.trim().trim_start_matches('#').trim())
         .find(|l| !l.is_empty())
-        .unwrap_or(t!("Sans titre", "Untitled"));
+        .unwrap_or(tr!("untitled"));
     line.chars().take(80).collect()
 }
 
@@ -99,10 +100,10 @@ fn automatic(title: &str, text: &str) -> bool {
 /// Jour lisible pour l'historique : « Aujourd'hui », « Hier », sinon « 17 décembre 2026 ».
 pub fn friendly_day(day: &str, today: &str, yesterday: &str) -> String {
     if day == today {
-        return t!("Aujourd'hui", "Today").into();
+        return tr!("today").into();
     }
     if day == yesterday {
-        return t!("Hier", "Yesterday").into();
+        return tr!("yesterday").into();
     }
     let mut parts = day.splitn(3, '-');
     match (
@@ -303,6 +304,7 @@ pub struct Zveno {
     meeting_details: bool,
     /// L01 · Rattrapage des dernières minutes.
     catch_up: catchup::CatchUpState,
+    updates: updates::Updates,
     recorder: crate::capture::Recorder,
     /// Captures refusées : la note manuelle continue, aucun périphérique ouvert.
     pub captures_refused: u32,
@@ -368,6 +370,9 @@ impl Zveno {
         let appearance =
             appearance::from_key(&pref(appearance::APPEARANCE_KEY).unwrap_or_default());
         let speech_lang_pref = pref(recording::SPEECH_KEY);
+        let echo = pref(recording::ECHO_KEY)
+            .and_then(|key| crate::capture::echo::Method::from_key(&key))
+            .unwrap_or_default();
         let transcription = recording::Transcription::new(
             crate::speech::Config::discover(None, speech_choice.as_deref()),
             speech_gpu_pref.as_deref(),
@@ -381,6 +386,10 @@ impl Zveno {
             off: pref(consent::OFF_KEY).as_deref() == Some("non"),
             ..Default::default()
         };
+        let updates = updates::Updates::new(
+            pref(updates::KEY).as_deref() == Some("non"),
+            pref(updates::LATER_KEY).and_then(|v| crate::updates::Version::parse(&v)),
+        );
         let templates = reading::TemplatePrefs {
             default: pref(reading::DEFAULT_KEY)
                 .and_then(|k| Template::from_key(&k))
@@ -399,7 +408,8 @@ impl Zveno {
         let recovered = store.interrupted_captures();
         let reports = store.report_states(&book);
         let (mut saver, acks) = Saver::spawn(store, book, notify);
-        let recorder = crate::capture::Recorder::default();
+        let mut recorder = crate::capture::Recorder::default();
+        recorder.echo = echo;
         saver.relay_voice(recorder.finals());
         let mut zveno = Self {
             saver: Some(saver),
@@ -472,6 +482,7 @@ impl Zveno {
             }),
             acceleration: Default::default(),
             speech_speed: Default::default(),
+            updates,
             recorder,
             captures_refused: 0,
             closing: None,
@@ -618,24 +629,12 @@ impl Zveno {
     fn can_switch(&mut self) -> bool {
         if self.reading.saving || self.reading.editing.is_some() {
             self.show_review();
-            self.reading.error = Some(
-                t!(
-                    "Terminez la relecture de cet ajout avant de changer de note.",
-                    "Finish reviewing this item before switching notes."
-                )
-                .into(),
-            );
+            self.reading.error = Some(tr!("finish-review").into());
             return false;
         }
         if self.verbatim.view.saving || self.verbatim.view.unfinished() {
             self.show_transcript(None);
-            self.verbatim.view.error = Some(
-                t!(
-                    "Terminez la correction avant de changer de note.",
-                    "Finish the correction before switching notes."
-                )
-                .into(),
-            );
+            self.verbatim.view.error = Some(tr!("finish-correction").into());
             return false;
         }
         self.flush();
@@ -688,6 +687,7 @@ impl Zveno {
         self.live_tick(now);
         self.dictation_tick(now);
         self.visio_events();
+        self.updates_tick();
         self.request_timeline();
         self.request_review();
         let due = self.open.as_ref().is_some_and(|o| {
@@ -839,13 +839,7 @@ impl Zveno {
             // File pleine : on réessaie à la prochaine image, la saisie continue.
             Some(Err(SendError::Full(_))) => {}
             Some(Err(SendError::Stopped(_))) | None => {
-                self.errors.push(
-                    t!(
-                        "Sauvegarde arrêtée : relancer l'application",
-                        "Saving has stopped: restart the application"
-                    )
-                    .into(),
-                );
+                self.errors.push(tr!("saving-stopped-restart").into());
                 editor.last_edit = None;
             }
         }
@@ -864,12 +858,8 @@ impl Zveno {
     fn send(&self, request: Request) -> Result<(), String> {
         match self.saver.as_ref().map(|s| s.send(request)) {
             Some(Ok(())) => Ok(()),
-            Some(Err(SendError::Full(_))) => Err(t!(
-                "File de sauvegarde pleine, réessayer",
-                "Save queue full, try again"
-            )
-            .into()),
-            _ => Err(t!("Sauvegarde arrêtée", "Saving has stopped").into()),
+            Some(Err(SendError::Full(_))) => Err(tr!("save-queue-full").into()),
+            _ => Err(tr!("saving-stopped").into()),
         }
     }
 
@@ -972,6 +962,10 @@ impl Zveno {
             ui.ctx()
                 .request_repaint_after(std::time::Duration::from_millis(500));
         }
+        // Les Réglages ont leur propre ligne.
+        if !self.devices.visible {
+            self.update_banner(ui);
+        }
         let note = !self.browsing() && !self.devices.visible;
         let transcript = note && self.show_verbatim;
         let review = note && self.reading.visible && !transcript;
@@ -1007,10 +1001,7 @@ impl Zveno {
                                     ui.spacing_mut().item_spacing.x = 2.;
                                     self.dictation_button(ui, roomy);
                                     if ui
-                                        .selectable_label(
-                                            self.show_verbatim,
-                                            t!("Verbatim", "Transcript"),
-                                        )
+                                        .selectable_label(self.show_verbatim, tr!("transcript"))
                                         .clicked()
                                     {
                                         self.show_verbatim = !self.show_verbatim;
@@ -1019,7 +1010,7 @@ impl Zveno {
                                     if ui
                                         .selectable_label(
                                             self.reading.visible && !self.show_verbatim,
-                                            t!("Relire les ajouts", "Review items"),
+                                            tr!("review-items"),
                                         )
                                         .clicked()
                                     {
@@ -1030,10 +1021,7 @@ impl Zveno {
                                         }
                                     }
                                     if ui
-                                        .selectable_label(
-                                            self.show_preview,
-                                            t!("Aperçu", "Preview"),
-                                        )
+                                        .selectable_label(self.show_preview, tr!("preview"))
                                         .clicked()
                                     {
                                         self.show_preview = !self.show_preview;
@@ -1066,6 +1054,7 @@ impl Zveno {
         self.command_bar(ui.ctx());
         self.corpus_window(&ui.ctx().clone());
         self.capture_window(ui.ctx());
+        self.update_window(ui.ctx());
         if ui.ctx().input(|i| i.viewport().close_requested())
             && self.keep_in_background
             && !self.quitting

@@ -1,13 +1,13 @@
 //! L03 · Décisions, actions et questions proposées pendant la réunion, par tranches de verbatim
 //! définitif. Calcul sur le poste seulement. Tout passe par la relecture : rien n'entre dans
 //! la note sans décision de la personne.
-use super::{Store, StoreError};
+use super::{Passage, Store, StoreError};
 use crate::inference::{GenerationError, LOCAL_DESTINATION, Preview, Simulation, Transport};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use zveno_core::synthesis::Selection;
 use zveno_core::{
-    Inspection, Notebook, Proposal, Resolver, Review, SegmentId, SessionId, SourceRef, Stability,
+    Inspection, Notebook, Proposal, Resolver, Review, SegmentId, SessionId, SourceRef,
 };
 
 /// Assez de matière pour une tranche, en octets de verbatim.
@@ -77,9 +77,7 @@ impl Store {
             ));
         }
         let mut finals: Vec<_> = self.timeline(session)?;
-        finals.retain(|p| {
-            p.segment.stability == Stability::Final && !p.segment.text.trim().is_empty()
-        });
+        finals.retain(Passage::usable);
         let known = self.live.contains_key(session);
         let seen = self.live.entry(session.clone()).or_default();
         if stage == LiveStage::Start || !known {

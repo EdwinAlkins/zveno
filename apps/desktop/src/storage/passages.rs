@@ -1,6 +1,7 @@
 //! Les corrections sont versionnées. La suppression retire toutes les versions et les citations.
 use super::{Store, StoreError, erasure, parse, search};
 use rusqlite::{Connection, Transaction, params};
+use zveno_core::echo::{Said, echoes};
 use zveno_core::{RevisionNumber, Segment, SegmentId, SessionId, Stability, Track};
 
 #[derive(Clone, Debug)]
@@ -8,6 +9,38 @@ pub struct Passage {
     pub segment: Segment,
     pub end_ms: Option<u64>,
     pub corrected: bool,
+    /// Voix des participants reprise par le micro. Gardé en base, écarté des lectures.
+    pub echo: bool,
+}
+
+impl Passage {
+    /// Texte définitif et non vide, dit par la piste annoncée.
+    pub fn usable(&self) -> bool {
+        self.segment.stability == Stability::Final
+            && !self.segment.text.trim().is_empty()
+            && !self.echo
+    }
+}
+
+/// Un passage corrigé à la main n'est jamais un écho.
+pub(crate) fn mark_echoes(items: &mut [Passage]) {
+    let said: Vec<Said> = items
+        .iter()
+        .map(|p| Said {
+            track: p.segment.track,
+            start_ms: p.segment.start_ms,
+            end_ms: p.end_ms.unwrap_or(p.segment.start_ms),
+            text: if p.segment.stability == Stability::Final {
+                &p.segment.text
+            } else {
+                ""
+            },
+        })
+        .collect();
+    let found = echoes(&said);
+    for (p, echo) in items.iter_mut().zip(found) {
+        p.echo = echo && !p.corrected;
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -78,8 +111,10 @@ pub(super) fn timeline(conn: &Connection, session: &SessionId) -> Result<Vec<Pas
             },
             end_ms: row.get::<_, Option<i64>>(6)?.map(|t| t as u64),
             corrected: row.get(7)?,
+            echo: false,
         });
     }
+    mark_echoes(&mut items);
     Ok(items)
 }
 
@@ -94,9 +129,7 @@ impl Store {
         let finals: Vec<(u64, String)> = self
             .timeline(session)?
             .into_iter()
-            .filter(|p| {
-                p.segment.stability == Stability::Final && !p.segment.text.trim().is_empty()
-            })
+            .filter(Passage::usable)
             .map(|p| (p.segment.start_ms, p.segment.text))
             .collect();
         let last = finals.iter().map(|(start, _)| *start).max().unwrap_or(0);

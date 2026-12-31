@@ -1,9 +1,9 @@
 //! Commandes de rédaction. Le coordinateur exécute prepare et insert sur l'écrivain,
 //! et la seule extraction sur un travailleur sans accès au carnet.
-use zveno_core::tf;
 use zveno_core::{
     Change, NoteId, Notebook, Pending, RevisionNumber, Segment, SessionId, Stability, report,
 };
+use zveno_i18n::tr;
 pub mod notes;
 
 /// L01 · Point relevé pour reprendre le fil, avec les passages cités (index dans la liste
@@ -251,7 +251,7 @@ pub fn draft<P: Provider + ?Sized>(
             .collect();
         points.extend(Claim::from_sources(
             Nature::Note,
-            &tf!("« {note} »", "“{note}”"),
+            &tr!("report-quoted-note", note = note.as_str()),
             cited,
         ));
     }

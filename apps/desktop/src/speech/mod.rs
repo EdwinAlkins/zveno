@@ -1,10 +1,10 @@
 //! T03 · Un découpeur par piste et par ouverture. Le décodage reste local.
-use zveno_core::t;
 mod engine;
 pub use engine::{Config, Decoder, Whisper, development_target, measure_speed, program_available};
 
 use std::sync::Mutex;
 use std::time::Instant;
+use zveno_i18n::tr;
 
 use crate::capture::pcm::{Block, FRAMES, PERIOD, RATE};
 use zveno_core::{RevisionNumber, Segment, SegmentId, SessionId, Stability, Track};
@@ -157,7 +157,7 @@ impl<'a, D: Decoder> Stream<'a, D> {
         let mut decoder = self
             .decoder
             .lock()
-            .map_err(|_| t!("Décodeur interrompu", "Decoder interrupted"))?;
+            .map_err(|_| tr!("engine-decoder-interrupted"))?;
         // Une seule reprise, sur le même PCM encore en mémoire.
         let decoded = decoder
             .decode(&self.audio)
@@ -172,10 +172,7 @@ impl<'a, D: Decoder> Stream<'a, D> {
         }
         let decoded = decoded?;
         if decoded.trim().is_empty() {
-            return Err(t!(
-                "Parole détectée sans texte",
-                "Speech detected but no text"
-            ));
+            return Err(tr!("engine-no-text"));
         }
         let text = without_overlap(&previous, &decoded);
         if overlap {

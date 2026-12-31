@@ -9,7 +9,7 @@ use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use zveno_core::{t, tf};
+use zveno_i18n::tr;
 
 use crate::process::{Engine, Failure, Limits, Priority};
 
@@ -402,17 +402,18 @@ impl CatchUpReply {
     }
 }
 
+/// Première ligne d'une demande, comprise par le moteur : elle choisit la grammaire.
+const CATCHUP_MODE: &str = "MODE rattrapage\n";
+const QUESTION_MODE: &str = "MODE question\n";
+
 fn catch_up_body(notes: &[String], passages: &[String]) -> Result<String, TransportError> {
-    let mut head = String::from("MODE rattrapage\n");
+    let mut head = String::from(CATCHUP_MODE);
     if !notes.is_empty() {
-        head.push_str(t!(
-            "Notes personnelles, prises à part. Ce ne sont pas des propos tenus :\n",
-            "Personal notes, taken separately. Nobody said these words in the meeting:\n"
-        ));
+        head.push_str(&format!("{}\n", tr!("ai-notes-apart")));
         for note in notes {
             head.push_str(&format!("- {}\n", one_line(note)?));
         }
-        head.push_str(t!("Relève en priorité ce que la transcription dit de ces sujets. N'écris rien qui figure seulement dans ces notes.\n\n", "Focus first on what the transcript says about these topics. Do not write anything that appears only in these notes.\n\n"));
+        head.push_str(&format!("{}\n\n", tr!("ai-notes-focus")));
     }
     numbered(&head, passages, CONTEXT)
 }
@@ -425,7 +426,7 @@ pub(super) fn numbered(
     if passages.len() > CATCHUP_LINES {
         return Err(TransportError::Context);
     }
-    let mut body = tf!("{head}Transcription :\n", "{head}Transcript:\n");
+    let mut body = format!("{head}{}\n", tr!("ai-transcript"));
     for (i, text) in passages.iter().enumerate() {
         if text.len() > limit {
             return Err(TransportError::Context);
@@ -554,9 +555,9 @@ pub(super) fn one_line(question: &str) -> Result<String, TransportError> {
 fn question_body(question: &str, passages: &[String]) -> Result<String, TransportError> {
     let question = one_line(question)?;
     numbered(
-        &tf!(
-            "MODE question\nQuestion : {question}\n\n",
-            "MODE question\nQuestion: {question}\n\n"
+        &format!(
+            "{QUESTION_MODE}{}\n\n",
+            tr!("ai-question", question = question)
         ),
         passages,
         CONTEXT,
@@ -565,7 +566,7 @@ fn question_body(question: &str, passages: &[String]) -> Result<String, Transpor
 
 /// Lieu de calcul du moteur local, tel qu'il est affiché (« calculé sur cet ordinateur »).
 pub fn local_place() -> &'static str {
-    t!("cet ordinateur", "this computer")
+    tr!("this-computer")
 }
 
 /// L01 et L02 · Rattrapage et questions, sur le poste ou chez le fournisseur réglé.
@@ -607,22 +608,14 @@ impl Assistant for LocalTransport {
 /// Sans passage, aucune voie n'interroge son moteur.
 pub(super) fn nothing_to_answer() -> Answer {
     Answer {
-        text: t!(
-            "Rien n'a encore été transcrit dans cette séance.",
-            "Nothing has been transcribed in this session yet."
-        )
-        .into(),
+        text: tr!("answer-nothing-yet").into(),
         passages: Vec::new(),
     }
 }
 
 pub(super) fn nothing_to_catch_up() -> CatchUp {
     CatchUp {
-        summary: t!(
-            "Rien n'a été transcrit sur cette période.",
-            "Nothing was transcribed during this period."
-        )
-        .into(),
+        summary: tr!("catchup-nothing").into(),
         points: Vec::new(),
     }
 }
@@ -687,8 +680,15 @@ impl LocalTransport {
             Some(engine) => engine,
             None => start(&self.config, stop)?,
         };
-        // Langue de la consigne et de la réponse, lue seulement en tête de la demande.
-        let body = &format!("LANGUE {}\n{body}", zveno_core::lang::lang().key());
+        // Le moteur ne contient aucun texte : la consigne ouvre chaque demande, avec sa longueur.
+        let instruction = if body.starts_with(CATCHUP_MODE) {
+            tr!("ai-catchup")
+        } else if body.starts_with(QUESTION_MODE) {
+            tr!("ai-answer")
+        } else {
+            tr!("ai-summary")
+        };
+        let body = &format!("CONSIGNE {}\n{instruction}{body}", instruction.len());
         let header = format!("{}\n", body.len());
         let reply = engine.exchange_yielding(
             &[header.as_bytes(), body.as_bytes()],
@@ -1093,8 +1093,7 @@ echo lancement >> journal
 printf '1\t1\t1\tready\n'
 while read n; do
   case "$(head -c "$n")" in
-    "LANGUE fr
-MODE question"*) echo question >> journal
+    *"MODE question"*) echo question >> journal
       printf '1\t1\t1\t{{"reponse":"Oui.","preuves":[]}}\n' ;;
     *) echo fenetre >> journal
       {window} ;;
@@ -1202,14 +1201,14 @@ done
     fn rattrapage_par_le_moteur_factice() {
         let dir = std::env::temp_dir().join(format!("zveno-llama-l01-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        // Ne répond que si la requête porte la langue puis le mode rattrapage.
+        // Ne répond que si la consigne est entière, en anglais, suivie du mode rattrapage.
         let config = fake(
             &dir,
-            "#!/bin/sh\nprintf '1\\t1\\t1\\tready\\n'\nread n\nhead -c \"$n\" > \"$0.demande\"\ndemande=$(head -n 2 \"$0.demande\" | tr '\\n' '|')\n[ \"$demande\" = 'LANGUE en|MODE rattrapage|' ] || exit 9\nprintf '5\\t5\\t5\\t{\"resume\":\"On garde l envoi horaire.\",\"points\":[{\"type\":\"decision\",\"texte\":\"Envoi horaire\",\"preuves\":[2]}]}\\n'\n",
+            "#!/bin/sh\nprintf '1\\t1\\t1\\tready\\n'\nread n\nhead -c \"$n\" > \"$0.demande\"\nread mot taille < \"$0.demande\"\n[ \"$mot\" = CONSIGNE ] || exit 9\ntail -n +2 \"$0.demande\" | head -c \"$taille\" | grep -q '^Write in English' || exit 9\ntail -n +2 \"$0.demande\" | tail -c \"+$((taille + 1))\" | head -n 1 | grep -qx 'MODE rattrapage' || exit 9\nprintf '5\\t5\\t5\\t{\"resume\":\"On garde l envoi horaire.\",\"points\":[{\"type\":\"decision\",\"texte\":\"Envoi horaire\",\"preuves\":[2]}]}\\n'\n",
         );
         let transport = LocalTransport::new(config);
         // Réunion en français, réponse demandée en anglais.
-        let got = zveno_core::lang::with(zveno_core::lang::Lang::En, || {
+        let got = zveno_i18n::lang::with(zveno_i18n::lang::Lang::En, || {
             transport.catch_up(&["Bonjour.".into(), "On reste sur l'envoi horaire.".into()])
         })
         .unwrap();

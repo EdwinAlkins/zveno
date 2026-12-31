@@ -3,17 +3,32 @@ name: Site
 on:
   push:
     branches: [main]
-    paths: ["site/**", ".github/workflows/site.yml"]
+    paths: ["site/**", "tools/versions_site.py", ".github/workflows/site.yml"]
+  release:
+    types: [published]
   workflow_dispatch: # republier à la main, depuis l'onglet Actions
 
 permissions:
   contents: read
 
 concurrency:
-  group: site
+  group: site-${{ github.event_name == 'release' && 'release' || 'main' }}
   cancel-in-progress: false # laisser finir une mise en ligne commencée
 
 jobs:
+  # Une release s'exécute sur son tag, d'où Pages refuse de publier : relancer sur main.
+  release:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write # lancer ce même workflow, et rien d'autre
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run site.yml --ref main
+
   publier:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
@@ -36,6 +51,12 @@ jobs:
             echo "::error::Images restées sous forme de pointeurs Git LFS"
             exit 1
           fi
+      - name: Liste des versions, lue par l'application
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          python3 tools/versions_site.py < "$RUNNER_TEMP/releases.json" > site/versions.json
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

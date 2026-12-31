@@ -8,6 +8,7 @@
 use std::io::Read;
 use std::process::Command;
 use std::time::Duration;
+use zveno_i18n::tr;
 
 use serde::Deserialize;
 
@@ -46,6 +47,27 @@ impl Source {
             Kind::Microphone => 1,
             Kind::Monitor { .. } => 2,
         }
+    }
+
+    /// Bus en code fixe, pour le journal. Deux bus différents suivent deux horloges.
+    pub fn bus_code(&self) -> &'static str {
+        match self.bus.as_deref() {
+            Some("pci") => "pci",
+            Some("usb") => "usb",
+            Some("bluetooth") => "bluetooth",
+            Some(_) => "autre",
+            None => "inconnu",
+        }
+    }
+
+    /// Sortie qui se déclare comme un casque ou des écouteurs, d'après son port. Dans le doute,
+    /// faux.
+    pub fn on_ears(&self) -> bool {
+        let port = self.active_port.as_ref().unwrap_or(&self.name);
+        let port = port.to_lowercase();
+        ["headphone", "headset", "earphone"]
+            .iter()
+            .any(|word| port.contains(word))
     }
 }
 
@@ -324,10 +346,10 @@ fn similar(a: &str, b: &str) -> bool {
 /// Portée d'un moniteur, à montrer avant tout démarrage (F02).
 pub fn monitor_scope(monitor: &Source) -> Option<String> {
     match &monitor.kind {
-        Kind::Monitor { sink } => Some(zveno_core::tf!(
-            "« {} » enregistre tout ce qui est joué sur la sortie {sink} : la réunion, mais aussi les notifications, la musique et les autres applications.",
-            "“{}” records everything played on the {sink} output: the meeting, but also notifications, music and other applications.",
-            monitor.description
+        Kind::Monitor { sink } => Some(tr!(
+            "capture-whole-output",
+            monitor = monitor.description.as_str(),
+            sink = sink
         )),
         Kind::Microphone => None,
     }
@@ -374,6 +396,7 @@ mod tests {
         assert_eq!(inv.sources[1].kind, Kind::Microphone);
         assert!(inv.sources[0].plugged && inv.sources[1].plugged);
         assert!(!inv.sources[2].plugged, "casque déclaré non disponible");
+        assert!(!inv.sources[0].on_ears() && inv.sources[2].on_ears());
         let (plugged, unplugged) = inv.listed(false);
         assert_eq!(plugged.len(), 1);
         assert_eq!(unplugged[0].name, "alsa_input.fictif.Headset");

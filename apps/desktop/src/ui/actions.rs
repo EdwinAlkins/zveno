@@ -1,10 +1,11 @@
 //! E03 · Confirmer les actions : repères cliquables dans l'aperçu, puis une fiche par action avec
 //! le passage du verbatim, des noms et des dates à choisir. Rien n'est attribué sans validation.
 use std::time::Instant;
+use zveno_i18n::tr;
 
 use eframe::egui::{self, RichText};
 use zveno_core::actions::{self, Action};
-use zveno_core::{NoteId, Segment, SegmentId, t, tf};
+use zveno_core::{NoteId, Segment, SegmentId};
 
 use super::{Request, Zveno, clock, now_ms, theme, verbatim};
 use crate::storage::ActionSource;
@@ -132,9 +133,9 @@ fn pill(ui: &mut egui::Ui, text: String, pending: bool) -> bool {
             .min_size(egui::vec2(0., 22.)),
     )
     .on_hover_text(if pending {
-        t!("Vérifier cette action", "Check this action")
+        tr!("action-check")
     } else {
-        t!("Modifier cette action", "Edit this action")
+        tr!("action-edit")
     })
     .on_hover_cursor(egui::CursorIcon::PointingHand)
     .clicked()
@@ -163,9 +164,15 @@ pub(super) fn row(
             ui.horizontal_wrapped(|ui| {
                 ui.label(text);
                 let mut clicked = false;
-                let mark = |confirmed: bool| if confirmed { "" } else { t!(" ?", "?") };
+                let mark = |confirmed: bool| {
+                    if confirmed {
+                        ""
+                    } else {
+                        tr!("action-uncertain")
+                    }
+                };
                 if action.unassigned {
-                    clicked |= pill(ui, t!("Qui ?", "Who?").into(), !action.done);
+                    clicked |= pill(ui, tr!("action-who").into(), !action.done);
                 } else if let Some(owner) = &action.owner {
                     clicked |= pill(
                         ui,
@@ -241,10 +248,7 @@ impl Zveno {
     pub(super) fn actions_chip(&mut self, ui: &mut egui::Ui) {
         let count = self.note_actions().iter().filter(|a| a.pending()).count();
         if count > 0 {
-            let label = match count {
-                1 => t!("Vérifier 1 action", "Check 1 action").to_owned(),
-                n => tf!("Vérifier {n} actions", "Check {n} actions"),
-            };
+            let label = tr!("action-check-count", count = count);
             if pill(ui, label, true) {
                 self.check_actions();
             }
@@ -265,8 +269,8 @@ impl Zveno {
         if self.actions.undo.is_none() {
             return;
         }
-        theme::muted(ui, t!("Action retirée", "Action removed"), theme::SECONDARY);
-        if ui.link(t!("Annuler", "Undo")).clicked() {
+        theme::muted(ui, tr!("action-removed"), theme::SECONDARY);
+        if ui.link(tr!("action-undo")).clicked() {
             self.undo_removal();
         }
     }
@@ -410,7 +414,7 @@ impl Zveno {
         names.extend(actions::names(&action.text));
         names.extend(heard.iter().flat_map(|s| actions::names(&s.text)));
         names.truncate(MAX_NAMES - 1);
-        names.push(t!("Moi", "Me").into());
+        names.push(tr!("me").into());
         names.extend(
             self.note_actions()
                 .into_iter()
@@ -461,13 +465,13 @@ impl Zveno {
                 ui.horizontal(|ui| {
                     let title = match card.queue {
                         Some((rank, total)) if total > 1 => {
-                            tf!("Action {rank} sur {total}", "Action {rank} of {total}")
+                            tr!("action-rank", rank = rank, total = total)
                         }
                         _ => "Action".to_owned(),
                     };
                     ui.label(RichText::new(title).font(theme::title(ui, 22.)));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        close = ui.small_button(t!("Fermer", "Close")).clicked();
+                        close = ui.small_button(tr!("close")).clicked();
                     });
                 });
                 ui.add_space(8.);
@@ -483,7 +487,7 @@ impl Zveno {
                 );
                 match heard.as_deref() {
                     None => {
-                        theme::muted(ui, t!("Chargement…", "Loading…"), theme::SECONDARY);
+                        theme::muted(ui, tr!("loading"), theme::SECONDARY);
                     }
                     Some([]) => {}
                     Some(heard) => {
@@ -502,17 +506,14 @@ impl Zveno {
                                         );
                                         if ui
                                             .link(RichText::new(place).size(theme::SMALL))
-                                            .on_hover_text(t!(
-                                                "Ouvrir ce passage du verbatim",
-                                                "Open this transcript passage"
-                                            ))
+                                            .on_hover_text(tr!("open-passage"))
                                             .clicked()
                                         {
                                             jump = Some(s.id.clone());
                                         }
                                         theme::muted(
                                             ui,
-                                            tf!("« {} »", "“{}”", s.text.trim()),
+                                            tr!("quotation", text = s.text.trim()),
                                             theme::SECONDARY,
                                         );
                                     });
@@ -521,7 +522,7 @@ impl Zveno {
                     }
                 }
                 ui.add_space(12.);
-                ui.strong(t!("Responsable", "Owner"));
+                ui.strong(tr!("action-owner"));
                 ui.horizontal_wrapped(|ui| {
                     for name in &names {
                         if ui.selectable_label(card.owner == *name, name).clicked() {
@@ -535,7 +536,7 @@ impl Zveno {
                     }
                     let field = ui.add(
                         egui::TextEdit::singleline(&mut card.owner)
-                            .hint_text(t!("Personne", "Nobody"))
+                            .hint_text(tr!("action-nobody"))
                             .desired_width(150.),
                     );
                     if card.focus {
@@ -545,7 +546,7 @@ impl Zveno {
                     submitted(&field);
                 });
                 ui.add_space(10.);
-                ui.strong(t!("Échéance", "Due"));
+                ui.strong(tr!("action-due"));
                 ui.horizontal_wrapped(|ui| {
                     let next = |weekday| actions::When::Weekday(weekday).day(today);
                     let mut days: Vec<i64> = card.action.due.iter().map(|f| f.value).collect();
@@ -558,7 +559,7 @@ impl Zveno {
                     days.retain(|d| seen.insert(*d));
                     let free = card.typed.trim().is_empty();
                     if ui
-                        .selectable_label(free && card.due.is_none(), t!("Aucune", "None"))
+                        .selectable_label(free && card.due.is_none(), tr!("action-no-date"))
                         .clicked()
                     {
                         card.due = None;
@@ -566,7 +567,7 @@ impl Zveno {
                     }
                     for day in days {
                         let label = if day == today {
-                            t!("Aujourd'hui", "Today").to_owned()
+                            tr!("today").to_owned()
                         } else {
                             friendly(day, today)
                         };
@@ -581,7 +582,7 @@ impl Zveno {
                     submitted(
                         &ui.add(
                             egui::TextEdit::singleline(&mut card.typed)
-                                .hint_text(t!("Autre : 15/01", "Other: 15 January"))
+                                .hint_text(tr!("action-date-example"))
                                 .desired_width(130.),
                         ),
                     );
@@ -589,10 +590,7 @@ impl Zveno {
                 let due = card.chosen_due(today);
                 match due {
                     Err(()) => {
-                        ui.colored_label(
-                            p.signal,
-                            t!("Date non reconnue.", "Date not recognized."),
-                        );
+                        ui.colored_label(p.signal, tr!("action-date-unknown"));
                     }
                     Ok(Some(day)) if !card.typed.trim().is_empty() => {
                         theme::muted(ui, friendly(day, today), theme::SECONDARY);
@@ -600,30 +598,24 @@ impl Zveno {
                     Ok(_) => {}
                 }
                 if card.error {
-                    ui.colored_label(
-                        p.signal,
-                        t!(
-                            "Cette action a changé dans la note. Fermez la fiche et réessayez.",
-                            "This action has changed in the note. Close this and try again."
-                        ),
-                    );
+                    ui.colored_label(p.signal, tr!("action-changed"));
                 }
                 ui.add_space(14.);
                 ui.horizontal(|ui| {
                     let ready = due.is_ok() && !card.text.trim().is_empty();
                     let confirm = ui
-                        .add_enabled(ready, theme::primary(ui, t!("Confirmer", "Confirm")))
-                        .on_hover_text(t!("Entrée", "Enter"));
+                        .add_enabled(ready, theme::primary(ui, tr!("action-confirm")))
+                        .on_hover_text(tr!("action-enter-key"));
                     if confirm.clicked() || (enter && ready) {
                         answer = Some(Answer::Confirm);
                     }
                     if ui
-                        .add(theme::secondary(ui, t!("Pas une action", "Not an action")))
+                        .add(theme::secondary(ui, tr!("action-not-an-action")))
                         .clicked()
                     {
                         answer = Some(Answer::NotAnAction);
                     }
-                    if card.queue.is_some() && ui.button(t!("Passer", "Skip")).clicked() {
+                    if card.queue.is_some() && ui.button(tr!("action-skip")).clicked() {
                         answer = Some(Answer::Skip);
                     }
                 });

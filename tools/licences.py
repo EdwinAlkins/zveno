@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CACHE = Path.home() / ".cache/edwin-granola"
 ENGINES = [("whisper.cpp", CACHE / "t02/whisper.cpp/LICENSE"),
            ("llama.cpp", CACHE / "s05/llama.cpp/LICENSE")]
+MODELS = [("DTLN-aec (modèle)", ROOT / "crates/zveno-dtln/LICENSE")]
 NAMES = ("license", "licence", "copying", "notice", "copyright", "unlicense", "ofl")
 
 
@@ -48,7 +49,7 @@ def main():
     packages = shipped(metadata)
     # Un texte identique est écrit une fois, avec tous les composants qu'il couvre.
     groups, missing = {}, []
-    for name, path in ENGINES:
+    for name, path in ENGINES + MODELS:
         groups.setdefault(path.read_text().strip(), []).append(name)
     for p in packages:
         label = f"{p['name']} {p['version']} ({p['license'] or 'voir le texte'})"

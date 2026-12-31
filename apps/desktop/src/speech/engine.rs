@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant};
-use zveno_core::t;
+use zveno_i18n::tr;
 
 use crate::inference::{Speed, Stop};
 use crate::process::{Engine, Failure, Limits, Priority};
@@ -136,7 +136,7 @@ impl Decoder for Whisper {
 
     fn decode(&mut self, pcm: &[i16]) -> Result<String, &'static str> {
         if pcm.is_empty() || pcm.len() > 320_000 {
-            return Err(t!("Durée audio invalide", "Invalid audio duration"));
+            return Err(tr!("engine-audio-length"));
         }
         self.warm_up();
         let lang = if self.config.english { "en" } else { "fr" };
@@ -184,7 +184,7 @@ pub fn measure_speed(config: &Config) -> Result<Speed, &'static str> {
         whisper.warm_up();
         let start = Instant::now();
         whisper.decode(&pcm)?;
-        Ok(start.elapsed())
+        Ok::<_, &'static str>(start.elapsed())
     };
     // La carte d'abord : si elle est inutilisable, inutile d'attendre le processeur.
     let gpu = timed(true)?;
@@ -206,12 +206,12 @@ fn start(config: &Config) -> Result<Engine, Failure> {
 
 fn reason(failure: Failure) -> &'static str {
     match failure {
-        Failure::Launch => t!("Moteur local indisponible", "Local engine unavailable"),
-        Failure::NotReady => t!("Modèle local indisponible", "Local model unavailable"),
+        Failure::Launch => tr!("engine-unavailable"),
+        Failure::NotReady => tr!("engine-model-unavailable"),
         Failure::Exited | Failure::Cancelled => {
-            t!("Moteur local interrompu", "Local engine interrupted")
+            tr!("engine-interrupted")
         }
-        Failure::Timeout => t!("Délai du moteur local dépassé", "Local engine timed out"),
-        Failure::Protocol => t!("Réponse locale invalide", "Invalid local response"),
+        Failure::Timeout => tr!("engine-timed-out"),
+        Failure::Protocol => tr!("engine-response"),
     }
 }

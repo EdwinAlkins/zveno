@@ -1,7 +1,7 @@
 //! B06 · Note reliée à une réunion de l'agenda, et suppression d'une note. Le lien garde
 //! l'identifiant, le titre et l'heure de la réunion : il est retrouvé après un nouvel import.
 use std::collections::BTreeMap;
-use zveno_core::{t, tf};
+use zveno_i18n::tr;
 
 use super::{Request, Zveno, theme};
 use crate::agenda::{Meeting, MeetingLink, suggestions};
@@ -95,12 +95,9 @@ impl Zveno {
         if found.is_empty() {
             ui.label(
                 RichText::new(if self.agenda.is_some() {
-                    t!(
-                        "Aucune réunion dans l’agenda autour de cette note.",
-                        "No meeting in the calendar around this note."
-                    )
+                    tr!("link-nothing-near")
                 } else {
-                    t!("Aucun agenda branché.", "No calendar connected.")
+                    tr!("calendar-none")
                 })
                 .size(theme::SECONDARY),
             );
@@ -112,10 +109,7 @@ impl Zveno {
         }
         if self.links.links.contains_key(note) {
             ui.separator();
-            if ui
-                .button(t!("Délier la réunion", "Unlink meeting"))
-                .clicked()
-            {
+            if ui.button(tr!("link-unlink")).clicked() {
                 chosen = Some(None);
             }
         }
@@ -139,7 +133,7 @@ impl Zveno {
                     });
                 meeting_label(start, title)
             }
-            None => t!("Relier à une réunion", "Link to a meeting").to_owned(),
+            None => tr!("link-to-meeting").to_owned(),
         };
         let button = egui::Button::new(
             RichText::new(text)
@@ -154,20 +148,14 @@ impl Zveno {
             .on_hover_cursor(egui::CursorIcon::PointingHand);
         match linked {
             Some((_, Some(meeting))) => {
-                let response = response.on_hover_text(t!(
-                    "Voir la réunion · clic droit pour changer",
-                    "View meeting · right-click to change"
-                ));
+                let response = response.on_hover_text(tr!("link-view"));
                 if response.clicked() {
                     self.show_meeting(&meeting);
                 }
                 response.context_menu(|ui| self.meeting_menu(ui, note));
             }
             Some((_, None)) => {
-                let response = response.on_hover_text(t!(
-                    "Réunion absente de l’agenda importé · clic pour changer",
-                    "Meeting not in the imported calendar · click to change"
-                ));
+                let response = response.on_hover_text(tr!("link-missing"));
                 egui::Popup::menu(&response).show(|ui| self.meeting_menu(ui, note));
             }
             None => {
@@ -179,14 +167,9 @@ impl Zveno {
     /// Menu du clic droit sur une note de la liste.
     pub(super) fn note_context_menu(&mut self, response: &egui::Response, note: &NoteId) {
         response.context_menu(|ui| {
-            ui.menu_button(t!("Relier à une réunion", "Link to a meeting"), |ui| {
-                self.meeting_menu(ui, note)
-            });
+            ui.menu_button(tr!("link-to-meeting"), |ui| self.meeting_menu(ui, note));
             ui.separator();
-            if ui
-                .button(t!("Supprimer la note…", "Delete note…"))
-                .clicked()
-            {
+            if ui.button(tr!("link-delete-note")).clicked() {
                 self.links.deleting = Some(note.clone());
                 ui.close();
             }
@@ -209,25 +192,28 @@ impl Zveno {
         egui::Modal::new(egui::Id::unique("supprimer-note")).show(ctx, |ui| {
             ui.set_width(380.);
             let title = if entry.title.trim().is_empty() {
-                t!("Sans titre", "Untitled")
+                tr!("untitled")
             } else {
                 entry.title.as_str()
             };
-            ui.label(RichText::new(tf!("Supprimer « {title} » ?", "Delete “{title}”?")).font(theme::title(ui, 20.)));
+            ui.label(
+                RichText::new(tr!("link-delete-confirm", title = title))
+                    .font(theme::title(ui, 20.)),
+            );
             ui.add_space(6.);
-            theme::muted(ui, t!("La note, son verbatim et ses propositions sont effacés de ce poste. Les sauvegardes déjà faites ne changent pas.", "The note, its transcript and its suggestions are erased from this computer. Existing backups are not affected."), theme::SECONDARY);
+            theme::muted(ui, tr!("link-delete-help"), theme::SECONDARY);
             if capturing {
                 ui.add_space(6.);
-                ui.colored_label(p.signal, t!("Arrêtez d’abord l’enregistrement de cette note.", "Stop recording this note first."));
+                ui.colored_label(p.signal, tr!("link-recording-first"));
             }
             ui.add_space(12.);
             ui.horizontal(|ui| {
-                close = ui.button(t!("Annuler", "Cancel")).clicked();
+                close = ui.button(tr!("cancel")).clicked();
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     confirm = ui
                         .add_enabled(
                             !capturing,
-                            egui::Button::new(RichText::new(t!("Supprimer", "Delete")).color(p.paper))
+                            egui::Button::new(RichText::new(tr!("delete")).color(p.paper))
                                 .fill(p.signal),
                         )
                         .clicked();

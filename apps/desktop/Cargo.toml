@@ -9,6 +9,7 @@ publish.workspace = true
 [dependencies]
 zveno-application = { path = "../../crates/zveno-application" }
 zveno-core = { path = "../../crates/zveno-core" }
+zveno-i18n = { path = "../../crates/zveno-i18n" }
 # A02 · signaux de verrouillage et de veille de logind, déjà résolu pour le trousseau.
 dbus = "0.9.12"
 dbus-secret-service-keyring-store = { version = "1.1.0", features = ["crypto-rust"] }
@@ -20,6 +21,11 @@ keyring-core = "1.1.0"
 # B02 · heures des réunions de l'agenda : fuseaux nommés et changements d'heure, base du système.
 jiff = { version = "0.2.46", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo"] }
 libc = "0.2.191"
+# Écho du micro sans casque : annuleur AEC3 de WebRTC, en Rust pur. Projet jeune, version figée.
+sonora = { version = "=0.3.0", default-features = false }
+# Transformée de Fourier de Sonora, pour mesurer le retard de l'écho.
+sonora-fft = "=0.3.0"
+zveno-dtln = { path = "../../crates/zveno-dtln" }
 # S05 · empreinte du modèle téléchargé, déjà dans l'arbre des dépendances.
 sha2 = "0.10.9"
 # B02 · export Google Agenda : archive .zip compressée en deflate, sans autre dépendance.

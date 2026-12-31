@@ -1,14 +1,16 @@
 //! Une paire de lecteurs neuve par confirmation. La parole locale exige un accord distinct.
 
-use zveno_core::t;
+mod align;
 pub mod backlog;
 pub(crate) mod dictation;
+pub(crate) mod echo;
 pub(crate) mod finals;
 mod graph;
 pub mod journal;
 pub(crate) mod meter;
 mod voice;
 use crate::speech;
+use zveno_i18n::tr;
 pub mod meeting_apps;
 pub mod parec;
 pub mod pcm;
@@ -41,10 +43,7 @@ impl Selection {
             || !inventory.sources.contains(&self.mic)
             || !inventory.sources.contains(&self.monitor)
         {
-            return Err(t!(
-                "Les sources ont changé. Vérifiez à nouveau les deux pistes.",
-                "The sources have changed. Check both tracks again."
-            ));
+            return Err(tr!("capture-sources-changed"));
         }
         Ok(())
     }
@@ -130,14 +129,8 @@ struct State {
 
 fn losses() -> [(journal::Kind, &'static str); 2] {
     [
-        (
-            journal::Kind::Lost,
-            t!("Conversion audio en retard", "Audio conversion is behind"),
-        ),
-        (
-            journal::Kind::Untranscribed,
-            t!("Transcription en retard", "Transcription is behind"),
-        ),
+        (journal::Kind::Lost, tr!("capture-conversion-late")),
+        (journal::Kind::Untranscribed, tr!("transcription-late")),
     ]
 }
 
@@ -325,13 +318,7 @@ impl State {
         let at = now.duration_since(self.origin.unwrap_or(now));
         self.totals[track].interruption = Some((at, why));
         if self.capture.phase() == Phase::Starting || self.missing == [true; 2] {
-            self.interrupt(
-                window,
-                t!(
-                    "Pistes indisponibles. Vérifiez les sources avant de reprendre.",
-                    "Tracks unavailable. Check the sources before resuming."
-                ),
-            );
+            self.interrupt(window, tr!("capture-tracks-unavailable"));
         }
     }
 
@@ -371,13 +358,7 @@ impl State {
             gap.cause,
         ));
         if matches!(gap.cause, pcm::Loss::Invalid | pcm::Loss::Closed) {
-            self.interrupt(
-                window,
-                t!(
-                    "Conversion audio interrompue.",
-                    "Audio conversion interrupted."
-                ),
-            );
+            self.interrupt(window, tr!("capture-conversion-interrupted"));
         }
     }
 
@@ -409,6 +390,8 @@ pub(crate) struct Recorder {
     /// T05 · Vidée par le relais du thread de sauvegarde, pas par l'affichage.
     finals: Arc<finals::Finals>,
     worker: Option<thread::JoinHandle<()>>,
+    /// Méthode des prochaines captures.
+    pub echo: echo::Method,
 }
 
 impl Recorder {
@@ -492,8 +475,9 @@ impl Recorder {
             "capture.demande",
             &[("transcription", job.is_some().into())],
         );
+        let echo = self.echo;
         self.worker = Some(thread::spawn(move || {
-            if let Err(reason) = run(&state, window, selection, job.as_ref()) {
+            if let Err(reason) = run(&state, window, selection, job.as_ref(), echo) {
                 crate::log::warn("capture.arretee", &[("cause", reason.into())]);
                 crate::sync::lock(&state).interrupt(window, reason);
             }
@@ -535,15 +519,23 @@ fn run(
     window: Window,
     selection: Selection,
     job: Option<&voice::Job>,
+    method: echo::Method,
 ) -> Result<(), &'static str> {
     let session = session::Session::watch()?;
-    selection.verify(&sources::probe().map_err(|_| {
-        t!(
-            "Impossible de revérifier les sources audio.",
-            "Could not check the audio sources again."
-        )
-    })?)?;
+    selection.verify(&sources::probe().map_err(|_| tr!("capture-recheck-failed"))?)?;
     let current = || crate::sync::lock(state).capture.current(window);
+    // Sans transcription, le son n'est pas lu.
+    let reference = job.is_some().then(echo::Reference::new);
+    let headphones = selection.monitor.on_ears();
+    crate::log::info(
+        "capture.sources",
+        &[
+            ("micro", selection.mic.bus_code().into()),
+            ("sortie", selection.monitor.bus_code().into()),
+            ("casque_declare", headphones.into()),
+        ],
+    );
+    let reference = reference.as_ref();
     thread::scope(|scope| {
         let (tx, rx) = mpsc::sync_channel(4);
         let mut streams = [None, None];
@@ -555,8 +547,8 @@ fn run(
                     return Ok(());
                 }
                 let channels = source.channels();
-                let (stream, pcm, log) = parec::Stream::open(&source.name, channels)
-                    .map_err(|_| t!("Impossible de lancer parec.", "Could not start parec."))?;
+                let (stream, pcm, log) =
+                    parec::Stream::open(&source.name, channels).map_err(|_| tr!("parec-failed"))?;
                 streams[track] = Some(stream);
                 let (mut input, converter) =
                     pcm::queue(parec::SAMPLE_RATE as usize, channels, pcm::CAPACITY)
@@ -567,17 +559,37 @@ fn run(
                     voice::Feed::new(send)
                 });
                 scope.spawn(move || {
+                    let mut canceller = reference
+                        .filter(|_| track == 0)
+                        .map(|r| echo::Canceller::new(r.clone(), method, headphones));
                     for result in converter {
-                        let mut state = crate::sync::lock(state);
                         match result {
                             Ok(block) => {
-                                state.converted(window, track, &block);
-                                if let Some(feed) = &mut speech {
-                                    feed.push(&mut state, track, block);
+                                crate::sync::lock(state).converted(window, track, &block);
+                                if track == 1
+                                    && let Some(reference) = reference
+                                {
+                                    reference.push(&block);
+                                }
+                                // Le calcul se fait sans tenir le verrou.
+                                let block = match &mut canceller {
+                                    Some(canceller) => canceller.push(block),
+                                    None => Some(block),
+                                };
+                                if let (Some(feed), Some(block)) = (&mut speech, block) {
+                                    feed.push(&mut crate::sync::lock(state), track, block);
                                 }
                             }
-                            Err(gap) => state.gap(window, track, gap),
+                            Err(gap) => crate::sync::lock(state).gap(window, track, gap),
                         }
+                    }
+                    if let Some(mut canceller) = canceller {
+                        while let Some(block) = canceller.next() {
+                            if let Some(feed) = &mut speech {
+                                feed.push(&mut crate::sync::lock(state), track, block);
+                            }
+                        }
+                        canceller.report();
                     }
                     if let Some(feed) = speech {
                         feed.close(&mut crate::sync::lock(state), track);
@@ -592,10 +604,7 @@ fn run(
                             .unwrap()
                             .observe(window, track, end, block, &mut input)
                     });
-                    let _ = audio.send((
-                        track,
-                        Err(t!("Flux audio interrompu", "Audio stream interrupted")),
-                    ));
+                    let _ = audio.send((track, Err(tr!("capture-stream-interrupted"))));
                 });
                 let events = tx.clone();
                 scope.spawn(move || {
@@ -606,13 +615,7 @@ fn run(
                             return;
                         }
                     }
-                    let _ = events.send((
-                        track,
-                        Err(t!(
-                            "Connexion audio interrompue",
-                            "Audio connection interrupted"
-                        )),
-                    ));
+                    let _ = events.send((track, Err(tr!("capture-connection-interrupted"))));
                 });
             }
 
@@ -637,7 +640,7 @@ fn run(
                     }
                     Ok((track, Err(reason))) => faults[track] = Some(reason),
                     Err(mpsc::RecvTimeoutError::Disconnected) => {
-                        return Err(t!("Lecteurs arrêtés.", "Readers stopped."));
+                        return Err(tr!("capture-readers-stopped"));
                     }
                     Err(mpsc::RecvTimeoutError::Timeout) => {}
                 }
@@ -651,10 +654,7 @@ fn run(
                     }
                 }
                 if connected != [true; 2] && Instant::now() >= deadline {
-                    return Err(t!(
-                        "Impossible de confirmer les deux pistes.",
-                        "Could not confirm both tracks."
-                    ));
+                    return Err(tr!("capture-tracks-not-confirmed"));
                 }
             }
             Ok(())

@@ -1,8 +1,8 @@
 //! Seule la sélection validée donne leur identité aux sources. La numérotation
 //! du moteur porte sur les fragments réellement visibles dans chaque fenêtre.
 use super::TransportError;
-use zveno_core::t;
 use zveno_core::{SourceRef, synthesis::MAX_QUOTE_CHARS};
+use zveno_i18n::tr;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Source {
@@ -48,10 +48,10 @@ impl<'a> Window<'a> {
             self.fragments.last().map(|f| f.source.note()),
             piece.source.note(),
         ) {
-            (None, true) => t!("Notes de la personne :\n", "Personal notes:\n"),
-            (None, false) => t!("Transcription :\n", "Transcript:\n"),
-            (Some(true), false) => t!("\nTranscription :\n", "\nTranscript:\n"),
-            _ => "",
+            (None, true) => format!("{}\n", tr!("ai-notes")),
+            (None, false) => format!("{}\n", tr!("ai-transcript")),
+            (Some(true), false) => format!("\n{}\n", tr!("ai-transcript")),
+            _ => String::new(),
         };
         // Une seule ligne physique par fragment, même en présence d'un faux en-tête.
         format!(

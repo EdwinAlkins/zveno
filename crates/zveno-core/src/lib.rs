@@ -26,7 +26,6 @@ macro_rules! identifier {
 
 pub mod actions;
 mod draft;
-pub mod lang;
 mod note;
 mod proposal;
 mod transcript;
@@ -45,6 +44,7 @@ pub use proposal::{
 pub use transcript::{Segment, SegmentId, Stability, Track, Transcript, TranscriptError};
 
 pub mod capture;
+pub mod echo;
 pub mod export;
 pub mod report;
 pub mod review;

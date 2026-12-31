@@ -1,7 +1,7 @@
 //! L01 · « Qu'ai-je manqué ? » : résumé des dernières minutes de verbatim définitif.
 //! La génération tourne hors de la boucle egui ; la capture continue pendant ce temps.
 use std::sync::mpsc::{Receiver, channel};
-use zveno_core::{t, tf};
+use zveno_i18n::tr;
 
 use super::{Request, Zveno, theme};
 use crate::inference::{Answer, Assistant, CatchUp, TokenGauge, TransportError, local_place};
@@ -71,25 +71,21 @@ impl CatchUpState {
 /// Message lisible d'un échec ; seule la voie locale garantit que rien n'est parti.
 pub(super) fn failure(error: TransportError, place: &str) -> String {
     match error {
-        TransportError::Context => t!("Contexte trop long. Réduisez la période ou la question.", "Context too long. Shorten the period or the question.").into(),
-        TransportError::InvalidResponse => {
-            t!("Réponse ou références invalides. Rien n’a été ajouté.", "Invalid response or references. Nothing was added.").into()
-        }
-        TransportError::TokenLimit { .. } => {
-            t!("Limite du mois insuffisante · rien n'a été envoyé. Elle se règle dans Réglages → Assistant IA.", "Monthly limit too low · nothing was sent. Change it in Settings → AI assistant.").into()
-        }
-        TransportError::Offline => tf!("{place} injoignable · rien n'a été envoyé.", "{place} unreachable · nothing was sent."),
-        TransportError::SecretUnavailable(_) => t!("Clé introuvable dans le trousseau.", "Key not found in the keyring.").into(),
-        _ if place == local_place() => t!("Moteur local indisponible · rien n'a quitté le poste.", "Local engine unavailable · nothing left this computer.").into(),
-        _ => tf!("Réponse refusée ou illisible de {place}.", "Rejected or unreadable response from {place}."),
+        TransportError::Context => tr!("catchup-too-long").into(),
+        TransportError::InvalidResponse => tr!("catchup-invalid").into(),
+        TransportError::TokenLimit { .. } => tr!("catchup-limit").into(),
+        TransportError::Offline => tr!("catchup-unreachable", place = place),
+        TransportError::SecretUnavailable(_) => tr!("key-not-found").into(),
+        _ if place == local_place() => tr!("catchup-engine-unavailable").into(),
+        _ => tr!("catchup-refused", place = place),
     }
 }
 
 fn kind_label(kind: &str) -> &'static str {
     match kind {
-        "decision" => t!("Décision", "Decision"),
+        "decision" => tr!("catchup-decision"),
         "action" => "Action",
-        "question_ouverte" => t!("Question ouverte", "Open question"),
+        "question_ouverte" => tr!("catchup-open-question"),
         _ => "Point",
     }
 }
@@ -115,10 +111,7 @@ impl Zveno {
     pub(super) fn discard_cancelled(&mut self) {
         if self.catch_up.stop.cancelled() {
             self.catch_up = Default::default();
-            self.catch_up.result =
-                Some(Err(
-                    t!("Traitement interrompu.", "Processing interrupted.").into()
-                ));
+            self.catch_up.result = Some(Err(tr!("catchup-interrupted").into()));
         }
         if self.corpus.stop.cancelled() {
             self.corpus = Default::default();
@@ -135,17 +128,12 @@ impl Zveno {
 
     fn assistant(&mut self) -> Result<Arc<dyn Assistant + Send + Sync>, String> {
         if let Some((config, gauge)) = self.catch_up.authorized.take() {
-            return super::provider::remote_assistant(config, gauge).ok_or_else(|| {
-                t!(
-                    "Clé introuvable dans le trousseau.",
-                    "Key not found in the keyring."
-                )
-                .into()
-            });
+            return super::provider::remote_assistant(config, gauge)
+                .ok_or_else(|| tr!("key-not-found").into());
         }
         match &self.local {
             Some(local) => Ok(Arc::new(local.scoped(self.catch_up.stop.clone()))),
-            None => Err(t!("Aucun moteur disponible.", "No engine available.").into()),
+            None => Err(tr!("catchup-no-engine").into()),
         }
     }
 
@@ -251,24 +239,24 @@ impl Zveno {
         if let Some(host) = &remote_host {
             let local = self.local.is_some();
             ui.horizontal(|ui| {
-                ui.label(RichText::new(t!("Calculer", "Compute")).size(super::theme::SECONDARY));
+                ui.label(RichText::new(tr!("catchup-compute")).size(super::theme::SECONDARY));
                 ui.add_enabled_ui(local && !self.catch_up.busy(), |ui| {
                     egui::ComboBox::from_id_salt("assistant-voie")
                         .selected_text(if self.catch_up.remote || !local {
-                            tf!("chez {host}", "at {host}")
+                            tr!("at-host", host = host)
                         } else {
-                            t!("sur cet ordinateur", "on this computer").into()
+                            tr!("on-this-computer").into()
                         })
                         .show_ui(ui, |ui| {
                             ui.selectable_value(
                                 &mut self.catch_up.remote,
                                 false,
-                                t!("sur cet ordinateur", "on this computer"),
+                                tr!("on-this-computer"),
                             );
                             ui.selectable_value(
                                 &mut self.catch_up.remote,
                                 true,
-                                tf!("chez {host}", "at {host}"),
+                                tr!("at-host", host = host),
                             );
                         })
                         .response
@@ -288,16 +276,13 @@ impl Zveno {
                 submit |= ui
                     .add_enabled(
                         ready && !self.catch_up.question.trim().is_empty(),
-                        super::theme::secondary(ui, t!("Demander", "Ask")),
+                        super::theme::secondary(ui, tr!("catchup-ask")),
                     )
                     .clicked();
                 let field = ui.add_enabled(
                     ready,
                     egui::TextEdit::singleline(&mut self.catch_up.question)
-                        .hint_text(t!(
-                            "Poser une question sur la réunion…",
-                            "Ask a question about the meeting…"
-                        ))
+                        .hint_text(tr!("catchup-ask-help"))
                         .desired_width(ui.available_width()),
                 );
                 submit |= field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
@@ -319,11 +304,8 @@ impl Zveno {
         }
         if let Some(question) = &self.catch_up.asking {
             ui.label(
-                RichText::new(tf!(
-                    "« {question} » · réponse en cours…",
-                    "“{question}” · answering…"
-                ))
-                .size(super::theme::SECONDARY),
+                RichText::new(tr!("catchup-answering", question = question))
+                    .size(super::theme::SECONDARY),
             );
         }
         let p = theme::palette(ui.ctx());
@@ -360,13 +342,8 @@ impl Zveno {
         if !self.assistant_available() && !self.catch_up.busy() {
             let open = ui
                 .horizontal_wrapped(|ui| {
-                    theme::muted(
-                        ui,
-                        t!("Questions et rattrapage :", "Questions and catch-up:"),
-                        theme::SECONDARY,
-                    );
-                    ui.link(t!("activer l'assistant…", "turn on the assistant…"))
-                        .clicked()
+                    theme::muted(ui, tr!("catchup-title"), theme::SECONDARY);
+                    ui.link(tr!("catchup-turn-on")).clicked()
                 })
                 .inner;
             if open {
@@ -374,11 +351,7 @@ impl Zveno {
             }
             return;
         }
-        if self.catch_up.busy()
-            && ui
-                .small_button(t!("Annuler le traitement", "Cancel processing"))
-                .clicked()
-        {
+        if self.catch_up.busy() && ui.small_button(tr!("catchup-cancel")).clicked() {
             self.catch_up.stop.cancel();
             self.discard_cancelled();
         }
@@ -404,17 +377,11 @@ impl Zveno {
         ui.horizontal(|ui| {
             let ready = available && !state.busy();
             let button = ui
-                .add_enabled(
-                    ready,
-                    super::theme::secondary(ui, t!("Qu’ai-je manqué ?", "What did I miss?")),
-                )
+                .add_enabled(ready, super::theme::secondary(ui, tr!("catchup-missed")))
                 .on_disabled_hover_text(if !available {
-                    t!(
-                        "Aucun moteur : configurez le moteur local ou un fournisseur.",
-                        "No engine: set up the local engine or a provider."
-                    )
+                    tr!("catchup-set-up")
                 } else {
-                    t!("Résumé en cours…", "Summarizing…")
+                    tr!("catchup-summarizing")
                 });
             ask = button.clicked();
             egui::ComboBox::from_id_salt("rattrapage-periode")
@@ -457,15 +424,14 @@ impl Zveno {
             .show(ui, |ui| {
                 // Bouton d'abord, à droite ; le titre prend la place restante, tronqué.
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    close = ui.small_button(t!("Fermer", "Close")).clicked();
+                    close = ui.small_button(tr!("close")).clicked();
                     ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                         ui.add(
                             egui::Label::new(
-                                RichText::new(tf!(
-                                    "Les {} dernières minutes · {}",
-                                    "Last {} minutes · {}",
-                                    state.minutes,
-                                    state.place
+                                RichText::new(tr!(
+                                    "catchup-last-minutes",
+                                    minutes = state.minutes,
+                                    place = state.place.as_str()
                                 ))
                                 .strong(),
                             )

@@ -3,7 +3,6 @@
 //! Le cœur décide, ce module écrit. Une révision n'est publiée dans le carnet en mémoire
 //! qu'après validation de sa transaction.
 
-use zveno_core::{t, tf};
 mod backup;
 mod derived;
 mod erasure;
@@ -33,6 +32,7 @@ mod timeline_tests;
 
 pub use backup::{Fingerprint, RestoreReport, Staged, create_backup, stage_restore};
 pub use erasure::{Erasure, Inventory};
+pub(crate) use passages::mark_echoes;
 pub use passages::{ChangePassage, Passage};
 pub use reader::{Found, Meeting, Reader};
 pub use reading::{Reading, ReviewChoice, ReviewPage};
@@ -43,6 +43,7 @@ use std::fs::{DirBuilder, File, OpenOptions, TryLockError};
 use std::io;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
+use zveno_i18n::tr;
 
 use rusqlite::{Connection, ErrorCode, OptionalExtension, Transaction, params};
 use zveno_core::{
@@ -114,106 +115,34 @@ impl std::fmt::Display for StoreError {
                 write!(
                     f,
                     "{}",
-                    tf!(
-                        "répertoire non privé : {}",
-                        "folder is not private: {}",
-                        path.display()
-                    )
+                    tr!("database-not-private", path = path.display().to_string())
                 )
             }
             StoreError::InsecureFile(path) => write!(
                 f,
                 "{}",
-                tf!(
-                    "fichier refusé, lien ou autre propriétaire : {}",
-                    "file refused, link or different owner: {}",
-                    path.display()
-                )
+                tr!("database-file-refused", path = path.display().to_string())
             ),
-            StoreError::DirectoryInUse => write!(
-                f,
-                "{}",
-                t!(
-                    "un carnet est déjà ouvert sur ce dossier",
-                    "Zveno is already open on this folder"
-                )
-            ),
-            StoreError::CheckpointBusy => write!(
-                f,
-                "{}",
-                t!(
-                    "restauration interrompue, fermez les autres accès à la base puis réessayez",
-                    "restore interrupted, close anything else using the database and try again"
-                )
-            ),
-            StoreError::RestorePending(err) => write!(
-                f,
-                "{}",
-                tf!(
-                    "base remplacée, rouvrez Zveno pour vérifier la restauration ({err})",
-                    "database replaced, reopen Zveno to check the restore ({err})"
-                )
-            ),
+            StoreError::DirectoryInUse => write!(f, "{}", tr!("database-already-open")),
+            StoreError::CheckpointBusy => write!(f, "{}", tr!("database-restore-interrupted")),
+            StoreError::RestorePending(err) => {
+                write!(f, "{}", tr!("database-replaced", error = err.to_string()))
+            }
             StoreError::NewerSchema(version) => {
-                write!(
-                    f,
-                    "{}",
-                    tf!(
-                        "base créée par une version plus récente (schéma {version})",
-                        "database created by a newer version (schema {version})"
-                    )
-                )
+                write!(f, "{}", tr!("database-too-recent", version = version))
             }
-            StoreError::OlderSchema(version) => write!(
-                f,
-                "{}",
-                tf!(
-                    "base trop ancienne (schéma {version})",
-                    "database is too old (schema {version})"
-                )
-            ),
-            StoreError::Full => write!(
-                f,
-                "{}",
-                t!(
-                    "disque plein, sauvegarde non effectuée",
-                    "disk full, not saved"
-                )
-            ),
-            StoreError::StaleReview => write!(
-                f,
-                "{}",
-                t!(
-                    "La note, la preuve ou la relecture a changé. Actualisez avant de valider.",
-                    "The note, the source or the review has changed. Refresh before accepting."
-                )
-            ),
+            StoreError::OlderSchema(version) => {
+                write!(f, "{}", tr!("database-too-old", version = version))
+            }
+            StoreError::Full => write!(f, "{}", tr!("database-disk-full")),
+            StoreError::StaleReview => write!(f, "{}", tr!("database-review-changed")),
             StoreError::StalePassage => {
-                write!(
-                    f,
-                    "{}",
-                    t!(
-                        "Passage modifié ou indisponible. Rechargez le verbatim.",
-                        "Passage changed or unavailable. Reload the transcript."
-                    )
-                )
+                write!(f, "{}", tr!("database-passage-changed"))
             }
-            StoreError::Erased => write!(
-                f,
-                "{}",
-                t!(
-                    "séance supprimée, résultat ignoré",
-                    "session deleted, result ignored"
-                )
-            ),
-            StoreError::Corrupt(reason) => write!(
-                f,
-                "{}",
-                tf!(
-                    "base incohérente : {reason}",
-                    "inconsistent database: {reason}"
-                )
-            ),
+            StoreError::Erased => write!(f, "{}", tr!("database-session-deleted")),
+            StoreError::Corrupt(reason) => {
+                write!(f, "{}", tr!("database-inconsistent", reason = reason))
+            }
             StoreError::Io(err) => write!(f, "{err}"),
             StoreError::Sql(err) => write!(f, "{err}"),
         }

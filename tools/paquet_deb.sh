@@ -43,7 +43,7 @@ GNU Affero, version 3 (AGPL-3.0-only). Il est fourni SANS AUCUNE GARANTIE, sans 
 garantie implicite de qualité marchande ou d'adéquation à un usage particulier.
 Texte complet : LICENSE.gz.
 
-Composants : whisper.cpp et llama.cpp (MIT), dépendances Rust (voir Cargo.lock).
+Composants : whisper.cpp, llama.cpp et modèle DTLN-aec (MIT), dépendances Rust (voir Cargo.lock).
 Textes complets : composants.gz. Les modèles (Whisper, Qwen) ne sont pas livrés.
 TXT
 python3 "$root/tools/licences.py" "$stage/usr/share/doc/zveno/composants" >&2
@@ -81,3 +81,5 @@ CTL
 mkdir -p "$(dirname "$out")"
 fakeroot dpkg-deb --root-owner-group --build "$stage" "$out" >/dev/null
 echo "$out"
+# Cargo garde toutes les compilations passées.
+python3 "$root/tools/menage.py"

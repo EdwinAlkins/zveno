@@ -1,0 +1,11 @@
+[package]
+name = "zveno-dtln"
+version = "0.1.0"
+authors = ["William Nauroy"]
+license = "AGPL-3.0-only AND MIT"
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+# Transformée de Fourier déjà apportée par l'annuleur Sonora.
+sonora-fft = "=0.3.0"

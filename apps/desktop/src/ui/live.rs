@@ -4,7 +4,7 @@ use crate::storage::{LiveStage, LiveState};
 use eframe::egui;
 use std::time::{Duration, Instant};
 use zveno_core::SessionId;
-use zveno_core::{t, tf};
+use zveno_i18n::tr;
 
 pub(super) const KEY: &str = "propositions_direct";
 const EVERY: Duration = Duration::from_secs(15);
@@ -113,13 +113,10 @@ impl Zveno {
         if self.live.session.as_ref() != Some(session) || self.live.waiting == 0 {
             return;
         }
-        let label = match self.live.waiting {
-            1 => t!("1 proposition à relire", "1 suggestion to review").to_owned(),
-            n => tf!("{n} propositions à relire", "{n} suggestions to review"),
-        };
+        let label = tr!("live-suggestions", count = self.live.waiting);
         if ui
             .add(theme::secondary(ui, &label))
-            .on_hover_text(t!("Décisions, actions et questions relevées. Rien n'est ajouté à la note sans votre accord.", "Decisions, actions and questions found. Nothing is added to the note without your approval."))
+            .on_hover_text(tr!("live-suggestions-help"))
             .clicked()
         {
             self.show_review();
@@ -127,26 +124,9 @@ impl Zveno {
     }
 
     pub(super) fn live_settings(&mut self, ui: &mut egui::Ui) {
-        theme::section(
-            ui,
-            t!("Pendant la réunion", "During the meeting"),
-            t!(
-                "Zveno relève décisions, actions et questions au fil de la réunion, sur cet ordinateur. Vous les validez dans la relecture. Le processeur travaille davantage pendant l'enregistrement.",
-                "Zveno picks up decisions, actions and questions during the meeting, on this computer. You approve them in the review. The processor works harder while recording."
-            ),
-        );
+        theme::section(ui, tr!("live-title"), tr!("live-help"));
         let mut on = self.live.on;
-        if theme::checkbox(
-            ui,
-            self.local.is_some(),
-            &mut on,
-            t!(
-                "Proposer décisions et actions en direct",
-                "Suggest decisions and actions live"
-            ),
-        )
-        .changed()
-        {
+        if theme::checkbox(ui, self.local.is_some(), &mut on, tr!("live-enable")).changed() {
             self.live.on = on;
             self.save_preference(KEY, if on { "oui" } else { "non" });
         }

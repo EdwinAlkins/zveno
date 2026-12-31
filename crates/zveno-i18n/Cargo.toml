@@ -1,0 +1,11 @@
+[package]
+name = "zveno-i18n"
+version = "0.1.0"
+authors = ["William Nauroy"]
+license = "AGPL-3.0-only"
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+i18n-embed = { version = "0.16", default-features = false, features = ["fluent-system", "rust-embed"] }
+i18n-embed-fl = "0.10"

@@ -3,7 +3,8 @@
 use jiff::{Timestamp, civil::Date, tz::Offset, tz::TimeZone};
 use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::{Value, json};
-use zveno_core::{Track, t, tf};
+use zveno_core::Track;
+use zveno_i18n::tr;
 
 use crate::storage::{Filter, HitKind, Meeting, Reader, StoreError};
 
@@ -79,28 +80,28 @@ pub fn list() -> Value {
     json!([
         tool(
             NAMES[0],
-            t!("Lister les réunions", "List meetings"),
+            tr!("mcp-list-meetings"),
             "List the user's meetings and notes, most recent first, with date, title and id. Use it for questions such as \"my last meeting\".",
             json!({"from": day("First"), "to": day("Last"), "project": {"type": "string", "description": "Exact project name"}, "limit": limit, "skip": skip("Meetings")}),
             json!([]),
         ),
         tool(
             NAMES[1],
-            t!("Chercher dans les réunions", "Search meetings"),
+            tr!("mcp-search"),
             "Search all notes, summaries and transcripts by keywords. Returns short excerpts with the meeting id and, for a transcript passage, its time.",
             json!({"query": {"type": "string", "description": "A few keywords, in the language of the meeting"}, "from": day("First"), "to": day("Last"), "limit": limit}),
             json!(["query"]),
         ),
         tool(
             NAMES[2],
-            t!("Lire une note", "Read a note"),
+            tr!("mcp-read-note"),
             "Read a meeting note: what the user wrote and the meeting summary. Read this before the transcript.",
             json!({"id": id, "skip": skip("Characters")}),
             json!(["id"]),
         ),
         tool(
             NAMES[3],
-            t!("Lire le verbatim", "Read the transcript"),
+            tr!("mcp-read-transcript"),
             "Read the transcript of a meeting, with times and who spoke (the user, or the other participants together). Use it when the note lacks a detail, and prefer a time range.",
             json!({
                 "id": id,
@@ -125,7 +126,7 @@ pub fn call(reader: &Reader, name: &str, arguments: Value) -> Result<String, Str
 
 fn parse<T: DeserializeOwned>(arguments: Value) -> Result<T, String> {
     serde_json::from_value(arguments)
-        .map_err(|e| tf!("Paramètres incorrects : {e}", "Invalid arguments: {e}"))
+        .map_err(|e| tr!("mcp-invalid-arguments", error = e.to_string()))
 }
 
 fn storage(err: StoreError) -> String {
@@ -143,7 +144,7 @@ fn meetings(reader: &Reader, args: List) -> Result<String, String> {
         .meetings(&filter, limit + 1, args.skip)
         .map_err(storage)?;
     if found.is_empty() {
-        return Ok(t!("Aucune réunion.", "No meetings.").into());
+        return Ok(tr!("mcp-no-meetings").into());
     }
     let more = found.len() > limit;
     found.truncate(limit);
@@ -164,7 +165,7 @@ fn search(reader: &Reader, args: Search) -> Result<String, String> {
         .search(&query, &filter, limit(args.limit))
         .map_err(storage)?;
     if found.is_empty() {
-        return Ok(t!("Aucun résultat.", "No results.").into());
+        return Ok(tr!("mcp-no-results").into());
     }
     Ok(found
         .iter()
@@ -172,9 +173,9 @@ fn search(reader: &Reader, args: Search) -> Result<String, String> {
             let place = match (f.hit.kind, f.start_ms) {
                 (HitKind::Segment, Some(ms)) => {
                     let who = speaker(f.hit.track.as_deref() == Some("micro"));
-                    format!("{} {} · {who}", t!("Verbatim", "Transcript"), clock(ms))
+                    format!("{} {} · {who}", tr!("transcript"), clock(ms))
                 }
-                _ => t!("Note", "Note").to_owned(),
+                _ => tr!("note").to_owned(),
             };
             // Un passage est court : le donner entier évite un second appel.
             let text = f.hit.segment_text.as_ref().unwrap_or(&f.hit.snippet);
@@ -210,10 +211,7 @@ fn transcript(reader: &Reader, args: Transcript) -> Result<String, String> {
     let passages = reader.transcript(&meeting).map_err(storage)?;
     let mut out = format!("{}\n\n", heading(&meeting));
     if passages.is_empty() {
-        out.push_str(t!(
-            "Pas de verbatim pour cette note.",
-            "This note has no transcript."
-        ));
+        out.push_str(tr!("mcp-no-transcript"));
         return Ok(out);
     }
     let mut chosen = passages
@@ -223,11 +221,7 @@ fn transcript(reader: &Reader, args: Transcript) -> Result<String, String> {
         .peekable();
     if chosen.peek().is_none() {
         let last = passages.last().map_or(0, |p| p.segment.start_ms);
-        out.push_str(&tf!(
-            "Aucun passage ici. Le verbatim va jusqu'à {}.",
-            "No passages here. The transcript runs until {}.",
-            clock(last)
-        ));
+        out.push_str(&tr!("mcp-no-passages", time = clock(last)));
         return Ok(out);
     }
     let mut size = 0;
@@ -249,13 +243,10 @@ fn transcript(reader: &Reader, args: Transcript) -> Result<String, String> {
 }
 
 fn find(reader: &Reader, id: &str) -> Result<Meeting, String> {
-    reader.meeting(id).map_err(storage)?.ok_or_else(|| {
-        t!(
-            "Réunion introuvable. Prenez l'identifiant donné par list_meetings ou search.",
-            "Meeting not found. Use the id given by list_meetings or search."
-        )
-        .into()
-    })
+    reader
+        .meeting(id)
+        .map_err(storage)?
+        .ok_or_else(|| tr!("mcp-meeting-not-found").into())
 }
 
 fn limit(asked: Option<usize>) -> usize {
@@ -263,10 +254,7 @@ fn limit(asked: Option<usize>) -> usize {
 }
 
 fn next(skip: usize) -> String {
-    tf!(
-        "\n(Suite : même demande avec skip={skip})\n",
-        "\n(More: same request with skip={skip})\n"
-    )
+    format!("\n({})\n", tr!("mcp-more", skip = skip))
 }
 
 fn heading(m: &Meeting) -> String {
@@ -281,12 +269,12 @@ fn heading(m: &Meeting) -> String {
         })
         .unwrap_or_default();
     let project = match &m.project {
-        Some(p) => format!(" · {}", tf!("projet {}", "project {}", one_line(p))),
+        Some(p) => format!(" · {}", tr!("document-project", project = one_line(p))),
         None => String::new(),
     };
     let transcript = match m.passages {
-        0 => t!("sans verbatim", "no transcript"),
-        _ => t!("avec verbatim", "has transcript"),
+        0 => tr!("mcp-without-transcript"),
+        _ => tr!("mcp-with-transcript"),
     };
     format!(
         "{date} · {}{project} · {transcript} · id={}",
@@ -301,7 +289,7 @@ fn one_line(text: &str) -> String {
 }
 
 fn speaker(me: bool) -> &'static str {
-    if me { t!("Moi", "Me") } else { "Participants" }
+    if me { tr!("me") } else { tr!("participants") }
 }
 
 fn clock(ms: u64) -> String {
@@ -320,12 +308,7 @@ fn time(text: &str) -> Result<u64, String> {
     seconds
         .filter(|s| *s < 1_000_000 && text.matches(':').count() < 3)
         .map(|s| s * 1000)
-        .ok_or_else(|| {
-            tf!(
-                "Heure incorrecte : {text}. Format attendu : HH:MM:SS.",
-                "Invalid time: {text}. Expected HH:MM:SS."
-            )
-        })
+        .ok_or_else(|| tr!("mcp-invalid-time", text = text))
 }
 
 /// Jours entiers, dans le fuseau du poste.
@@ -335,12 +318,7 @@ fn days(from: Option<&str>, to: Option<&str>) -> Result<Filter, String> {
         day.and_then(|d| if next { d.tomorrow().ok() } else { Some(d) })
             .and_then(|d| d.to_zoned(TimeZone::system()).ok())
             .map(|z| z.timestamp().as_millisecond())
-            .ok_or_else(|| {
-                tf!(
-                    "Date incorrecte : {text}. Format attendu : AAAA-MM-JJ.",
-                    "Invalid date: {text}. Expected YYYY-MM-DD."
-                )
-            })
+            .ok_or_else(|| tr!("mcp-invalid-date", text = text))
     };
     Ok(Filter {
         project: None,

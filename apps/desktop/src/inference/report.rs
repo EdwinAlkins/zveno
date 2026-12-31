@@ -5,12 +5,12 @@
 //! condense les résumés des tranches en un seul. Les points sont regroupés par type, sans
 //! doublon, dans l'ordre de la réunion.
 use super::{Assistant, TransportError};
+use zveno_i18n::tr;
 
 use zveno_application::{Provider, draft};
 use zveno_core::{
     Segment,
     report::{Document, compose},
-    t,
 };
 
 /// Préférence « oui » : heures des passages cités écrites dans la note. Absente : non.
@@ -42,10 +42,11 @@ fn signal_missing(text: &mut String, missing: &[(u64, u64)]) {
     if missing.is_empty() {
         return;
     }
-    let mut section = String::from(t!(
-        "### Passages non résumés\n\nLe modèle n'a pas su les traiter. Relisez-les dans le verbatim.\n\n",
-        "### Passages not summarized\n\nThe model could not process them. Read them in the transcript.\n\n"
-    ));
+    let mut section = format!(
+        "### {}\n\n{}\n\n",
+        tr!("report-missing"),
+        tr!("report-missing-help")
+    );
     for &(start, end) in missing {
         section.push_str(&format!("- {} – {}\n", timestamp(start), timestamp(end)));
     }
@@ -157,12 +158,17 @@ mod tests {
         for (i, link) in report.links.iter().enumerate() {
             assert_eq!(link.evidence[0].start_ms, (i % 3) as u64 * 80_000);
         }
-        assert!(report.text.trim_end().ends_with(zveno_core::report::FOOTER));
+        assert!(
+            report
+                .text
+                .trim_end()
+                .ends_with(zveno_core::report::footer())
+        );
     }
 
     #[test]
     fn passages_refuses_signales_avant_la_mention_finale() {
-        let footer = zveno_core::report::FOOTER;
+        let footer = zveno_core::report::footer();
         let mut text = format!("## Compte rendu\n\nRésumé.\n\n{footer}");
         let same = text.clone();
         signal_missing(&mut text, &[]);

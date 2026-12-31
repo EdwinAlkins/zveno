@@ -1,26 +1,27 @@
 //! Identité du bloc de compte rendu et protection des corrections manuelles.
-/// Mention visible, sans rôle dans l’autorisation du remplacement.
-pub const FOOTER: &str = "_Rédigé sur cet ordinateur à partir du verbatim. À relire._";
-const FOOTER_EN: &str = "_Written on this computer from the transcript. Please review._";
-const HEADING: &str = "## Compte rendu";
-const HEADING_EN: &str = "## Meeting summary";
+use zveno_i18n::lang::{Lang, with};
+use zveno_i18n::tr;
 
-/// Mention écrite dans un nouveau compte rendu, selon la langue choisie.
+/// Mention écrite dans un nouveau compte rendu, selon la langue choisie. Visible, sans rôle
+/// dans l’autorisation du remplacement.
 pub fn footer() -> &'static str {
-    crate::t!(FOOTER, FOOTER_EN)
+    tr!("report-footer")
 }
 
 fn heading() -> &'static str {
-    crate::t!(HEADING, HEADING_EN)
+    tr!("report-heading")
 }
 
 /// Un compte rendu reste reconnu après un changement de langue.
 fn is_heading(line: &str) -> bool {
-    matches!(line.trim(), HEADING | HEADING_EN)
+    let title = line.trim().strip_prefix("## ");
+    title.is_some_and(|t| Lang::ALL.into_iter().any(|l| with(l, || t == heading())))
 }
 
 fn has_footer(text: &str) -> bool {
-    text.contains(FOOTER) || text.contains(FOOTER_EN)
+    Lang::ALL
+        .into_iter()
+        .any(|l| with(l, || text.contains(footer())))
 }
 
 use crate::{
@@ -43,7 +44,11 @@ pub fn generated(revision: &Revision) -> bool {
 pub fn ambiguous(revision: &Revision) -> bool {
     !generated(revision)
         && revision.content().blocks.iter().any(|b| {
-            b.text.contains(HEADING) || b.text.lines().any(is_heading) || has_footer(&b.text)
+            // Aussi un titre complété à la main, dans toute langue de l'application.
+            Lang::ALL
+                .into_iter()
+                .any(|l| with(l, || b.text.contains(&format!("## {}", heading()))))
+                || has_footer(&b.text)
         })
 }
 
@@ -127,7 +132,8 @@ mod tests {
         let note = NoteId::new("note").unwrap();
         let session = SessionId::new("s").unwrap();
         let mut book = Notebook::default();
-        let human = format!("## Compte rendu\n\nCorrection manuelle  \n{FOOTER}\n");
+        // Titre complété et mention effacée : seul le début du titre protège encore.
+        let human = "## Compte rendu du lundi\n\nCorrection manuelle  \n".to_owned();
         book.apply(Command::Create {
             session: session.clone(),
             note: note.clone(),
@@ -155,7 +161,10 @@ mod tests {
                 append,
             )
         };
-        assert!(make(book.current(&note).unwrap(), 1, false).is_none());
+        for lang in Lang::ALL {
+            let refused = with(lang, || make(book.current(&note).unwrap(), 1, false));
+            assert!(refused.is_none(), "{lang:?}");
+        }
         for i in 1..=3 {
             book.apply(make(book.current(&note).unwrap(), i, i == 1).unwrap())
                 .unwrap();

@@ -1,10 +1,11 @@
 //! E04 · Dicter dans la note : un bouton micro et Ctrl+D. Chaque phrase arrive au curseur, et
 //! Ctrl+Z la retire. Indisponible pendant l'enregistrement d'une réunion.
 use std::time::{Duration, Instant};
+use zveno_i18n::tr;
 
 use eframe::egui;
+use zveno_core::NoteId;
 use zveno_core::capture::Phase;
-use zveno_core::{NoteId, t};
 
 use super::{Zveno, editor_id, icons, settings::SettingsTab, theme};
 use crate::capture::dictation::Dictation;
@@ -167,21 +168,18 @@ impl Zveno {
         let p = theme::palette(ui.ctx());
         let (label, hearing) = match &self.dictation.active {
             None => ("", false),
-            Some(a) if a.dictation.stopping() => (t!("Dernière phrase…", "Last sentence…"), false),
+            Some(a) if a.dictation.stopping() => (tr!("dictation-last-sentence"), false),
             Some(a) if a.dictation.listening() => {
-                (t!("Je vous écoute", "Listening"), a.dictation.hearing())
+                (tr!("dictation-listening"), a.dictation.hearing())
             }
-            Some(_) => (t!("Ouverture…", "Opening…"), false),
+            Some(_) => (tr!("dictation-opening"), false),
         };
         let active = self.dictating();
         let enabled = active || self.dictation_allowed();
         let hint = if active {
-            t!("Terminer la dictée · Ctrl+D", "Stop dictating · Ctrl+D")
+            tr!("dictation-stop")
         } else {
-            t!(
-                "Dicter dans la note · Ctrl+D",
-                "Dictate into the note · Ctrl+D"
-            )
+            tr!("dictation-start")
         };
         let clicked = ui
             .add_enabled_ui(enabled, |ui| {
@@ -206,10 +204,7 @@ impl Zveno {
                 });
                 response
                     .on_hover_text(hint)
-                    .on_disabled_hover_text(t!(
-                        "La dictée est indisponible pendant un enregistrement.",
-                        "Dictation is not available during a recording."
-                    ))
+                    .on_disabled_hover_text(tr!("dictation-recording"))
                     .on_hover_cursor(egui::CursorIcon::PointingHand)
                     .clicked()
             })
