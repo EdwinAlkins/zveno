@@ -3,7 +3,7 @@
 
 use crate::note::{NoteDate, Revision, Visibility};
 use crate::proposal::{Kind, Proposal, Review, SourceRef};
-use crate::{t, tf};
+use zveno_i18n::tr;
 
 /// Ce que l'utilisateur a choisi d'exporter. Par défaut, rien de privé.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -25,9 +25,9 @@ pub fn document(
     let content = revision.content();
     let mut meta = vec![date_label(date)];
     if let Some(project) = &content.project {
-        meta.push(tf!("projet {}", "project {}", project.as_str()));
+        meta.push(tr!("document-project", project = project.as_str()));
     }
-    meta.push(tf!("révision {}", "revision {}", revision.number().get()));
+    meta.push(tr!("document-revision", number = revision.number().get()));
     let body = body(revision, proposals, choice);
     let rest = body
         .split_once("\n\n")
@@ -72,26 +72,21 @@ pub fn follow_up(revision: &Revision, date: &NoteDate, proposals: &[Proposal]) -
         .into_iter()
         .filter(|a| !a.pending())
         .collect();
-    let mut out = tf!(
-        "Objet : Suivi · {title} ({day})\n\nBonjour,\n\n",
-        "Subject: Follow-up · {title} ({day})\n\nHello,\n\n"
+    let mut out = format!(
+        "{}\n\n{}\n\n",
+        tr!("email-subject", title = title, day = day),
+        tr!("email-hello")
     );
     if accepted.is_empty() && confirmed.is_empty() {
-        out.push_str(t!(
-            "Merci pour la réunion. Aucune décision ni action n'a été retenue.\n",
-            "Thank you for the meeting. No decisions or actions were recorded.\n"
-        ));
+        out.push_str(tr!("email-nothing"));
+        out.push('\n');
     } else {
-        out.push_str(t!(
-            "Merci pour la réunion. Voici ce que nous avons retenu.\n",
-            "Thank you for the meeting. Here is what we agreed on.\n"
-        ));
+        out.push_str(tr!("email-intro"));
+        out.push('\n');
         let sections: [(&str, KindFilter); 3] = [
-            (t!("Décisions", "Decisions"), |k| {
-                matches!(k, Kind::Decision)
-            }),
-            ("Actions", |k| matches!(k, Kind::Action { .. })),
-            (t!("Questions ouvertes", "Open questions"), |k| {
+            (tr!("report-decisions"), |k| matches!(k, Kind::Decision)),
+            (tr!("report-actions"), |k| matches!(k, Kind::Action { .. })),
+            (tr!("report-open-questions"), |k| {
                 matches!(k, Kind::OpenQuestion)
             }),
         ];
@@ -112,7 +107,7 @@ pub fn follow_up(revision: &Revision, date: &NoteDate, proposals: &[Proposal]) -
                     _ => format!("- {}", p.text()),
                 })
                 .collect();
-            if heading == "Actions" {
+            if heading == tr!("report-actions") {
                 for action in &confirmed {
                     let line = action_line(action);
                     // La même action a pu être acceptée aussi dans la relecture.
@@ -126,7 +121,7 @@ pub fn follow_up(revision: &Revision, date: &NoteDate, proposals: &[Proposal]) -
             }
         }
     }
-    out.push_str(t!("\nBonne journée,\n", "\nBest regards,\n"));
+    out.push_str(&format!("\n{}\n", tr!("email-closing")));
     out
 }
 
@@ -177,11 +172,11 @@ fn body(revision: &Revision, proposals: &[Proposal], choice: Choice) -> String {
         .filter(|p| p.review() == Review::Accepted)
         .collect();
     if !accepted.is_empty() {
-        out.push_str(t!("## Propositions relues\n\n", "## Reviewed items\n\n"));
+        out.push_str(&format!("## {}\n\n", tr!("export-reviewed")));
         for proposal in accepted {
             let kind = match proposal.kind() {
-                Kind::Decision => t!("Décision", "Decision").to_owned(),
-                Kind::OpenQuestion => t!("Question ouverte", "Open question").to_owned(),
+                Kind::Decision => tr!("decision").to_owned(),
+                Kind::OpenQuestion => tr!("open-question").to_owned(),
                 Kind::Action { owner, due } => {
                     let mut label = "Action".to_owned();
                     if let Some(owner) = owner {

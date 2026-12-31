@@ -4,7 +4,7 @@
 //! réunion (L02) et la question sur toutes les réunions (L06). Rien n'est envoyé sans Entrée.
 use eframe::egui;
 use zveno_core::NoteId;
-use zveno_core::{t, tf};
+use zveno_i18n::tr;
 
 use super::search::Search;
 use super::{Zveno, theme};
@@ -101,25 +101,15 @@ impl Zveno {
             if self.current_session().is_some() && self.assistant_available() {
                 out.push((
                     Entry::AskMeeting,
-                    tf!(
-                        "Demander à cette réunion : {query}",
-                        "Ask this meeting: {query}"
-                    ),
-                    title.unwrap_or_else(|| t!("Note ouverte", "Open note").into()),
+                    tr!("palette-ask-meeting", query = query),
+                    title.unwrap_or_else(|| tr!("palette-current-note").into()),
                 ));
             }
             if self.local.is_some() {
                 out.push((
                     Entry::AskAll,
-                    tf!(
-                        "Demander à toutes les réunions : {query}",
-                        "Ask all meetings: {query}"
-                    ),
-                    t!(
-                        "Verbatim de toutes les séances, jamais vos notes · sur cet ordinateur",
-                        "Transcripts of every session, never your notes · on this computer"
-                    )
-                    .into(),
+                    tr!("palette-ask-all", query = query),
+                    tr!("palette-ask-all-help").into(),
                 ));
             }
         }
@@ -127,31 +117,31 @@ impl Zveno {
             let snippet = hit.snippet.replace(['[', ']'], "");
             if hit.segment_text.is_some() {
                 let who = match hit.track.as_deref() {
-                    Some("micro") => t!("Moi", "Me"),
-                    _ => "Participants",
+                    Some("micro") => tr!("me"),
+                    _ => tr!("participants"),
                 };
                 let title = self
                     .entries
                     .iter()
                     .find(|e| e.session.as_str() == hit.session)
-                    .map_or(t!("Séance", "Session"), |e| e.title.as_str());
+                    .map_or(tr!("palette-session"), |e| e.title.as_str());
                 found.push((
                     Entry::Passage {
                         session: hit.session.clone(),
                         segment: hit.reference.clone(),
                     },
                     snippet,
-                    tf!("Verbatim · {who} · {title}", "Transcript · {who} · {title}"),
+                    tr!("palette-passage", who = who, title = title),
                 ));
             } else {
-                let mut detail = String::from("Note");
+                let mut detail = String::from(tr!("note"));
                 if !hit.project.is_empty() {
                     detail.push_str(&format!(" · {}", hit.project));
                 }
                 found.push((
                     Entry::Note(hit.reference.clone()),
                     if hit.title.is_empty() {
-                        t!("Sans titre", "Untitled").into()
+                        tr!("untitled").into()
                     } else {
                         hit.title.clone()
                     },
@@ -222,7 +212,7 @@ impl Zveno {
                 let field = ui.add(
                     egui::TextEdit::singleline(&mut bar.query)
                         .id(egui::Id::unique("zveno-barre-centrale-champ"))
-                        .hint_text(t!("Rechercher dans les notes ou poser une question…", "Search notes or ask a question…"))
+                        .hint_text(tr!("palette-hint"))
                         .font(egui::FontId::proportional(20.))
                         .frame(egui::Frame::NONE)
                         .desired_width(f32::INFINITY),
@@ -236,7 +226,7 @@ impl Zveno {
                 }
                 if bar.query.trim().is_empty() {
                     ui.add_space(6.);
-                    theme::muted(ui, t!("Tapez quelques mots. Entrée ouvre le résultat choisi ou pose la question.", "Type a few words. Enter opens the selected result or asks the question."), theme::SECONDARY);
+                    theme::muted(ui, tr!("palette-help"), theme::SECONDARY);
                     return;
                 }
                 ui.add_space(6.);
@@ -245,11 +235,15 @@ impl Zveno {
                     ui.colored_label(p.signal, e);
                 }
                 if entries.is_empty() {
-                    theme::muted(ui, if searching {
-                            t!("Recherche…", "Searching…")
+                    theme::muted(
+                        ui,
+                        if searching {
+                            tr!("searching")
                         } else {
-                            t!("Aucun résultat", "No results")
-                        }, theme::SECONDARY);
+                            tr!("no-results")
+                        },
+                        theme::SECONDARY,
+                    );
                 }
                 // Hauteur fixée d'après le nombre de lignes : une zone qui se rétrécit garde
                 // sinon la taille de l'image précédente et coupe les résultats arrivés depuis.
@@ -279,7 +273,9 @@ impl Zveno {
                                     ui.add(egui::Label::new(text).truncate());
                                     ui.add(
                                         egui::Label::new(
-                                            egui::RichText::new(detail).size(super::theme::SMALL).color(p.muted),
+                                            egui::RichText::new(detail)
+                                                .size(super::theme::SMALL)
+                                                .color(p.muted),
                                         )
                                         .truncate(),
                                     );

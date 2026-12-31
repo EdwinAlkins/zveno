@@ -1,7 +1,7 @@
 //! Export Markdown et mail de suivi (L05) : feuille modale, aperçu relu par le thread de
 //! sauvegarde, écriture du fichier sur demande seulement.
 use super::*;
-use zveno_core::{t, tf};
+use zveno_i18n::tr;
 
 /// Panneau d'export : aperçu exact de la révision sauvegardée, puis écriture sur demande.
 pub struct ExportPanel {
@@ -61,9 +61,9 @@ impl Zveno {
         }
         panel.message = Some(
             if write {
-                t!("Écriture…", "Writing…")
+                tr!("export-writing")
             } else {
-                t!("Préparation de l'aperçu…", "Preparing the preview…")
+                tr!("review-preview-loading")
             }
             .into(),
         );
@@ -100,9 +100,9 @@ impl Zveno {
             .show(ctx, |ui| {
                 ui.set_width(ui.ctx().content_rect().width().clamp(320., 560.) - 40.);
                 ui.horizontal(|ui| {
-                    ui.label(egui::RichText::new(t!("Exporter", "Export")).font(theme::title(ui, 22.)));
+                    ui.label(egui::RichText::new(tr!("export")).font(theme::title(ui, 22.)));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui.small_button(t!("Fermer", "Close")).clicked() {
+                        if ui.small_button(tr!("close")).clicked() {
                             open = false;
                         }
                     });
@@ -110,23 +110,28 @@ impl Zveno {
                 ui.add_space(8.);
                 ui.horizontal(|ui| {
                     refresh |= ui
-                        .selectable_value(&mut panel.follow_up, false, t!("Compte rendu", "Summary"))
+                        .selectable_value(&mut panel.follow_up, false, tr!("summary"))
                         .changed();
                     refresh |= ui
-                        .selectable_value(&mut panel.follow_up, true, t!("Mail de suivi", "Follow-up email"))
+                        .selectable_value(&mut panel.follow_up, true, tr!("export-email"))
                         .changed();
                 });
                 if panel.follow_up {
-                    ui.label(t!("Décisions, actions et questions acceptées seulement. Zveno n'envoie rien : copiez le texte dans votre messagerie.", "Accepted decisions, actions and questions only. Zveno sends nothing: copy the text into your email client."));
+                    ui.label(tr!("export-content-help"));
                 } else {
-                    refresh |= super::theme::checkbox(ui, true, &mut panel.include_private, t!("Inclure les blocs privés", "Include private blocks"))
-                        .changed();
-                    ui.label(t!("Exclus : verbatim brut et propositions non acceptées.", "Not included: raw transcript and suggestions you have not accepted."));
+                    refresh |= super::theme::checkbox(
+                        ui,
+                        true,
+                        &mut panel.include_private,
+                        tr!("export-private"),
+                    )
+                    .changed();
+                    ui.label(tr!("export-excluded"));
                 }
                 if !panel.follow_up {
                     ui.add_space(4.);
                     ui.horizontal(|ui| {
-                        ui.label(t!("Dossier", "Folder"));
+                        ui.label(tr!("export-folder"));
                         ui.add(
                             egui::TextEdit::singleline(&mut panel.dir)
                                 .desired_width(ui.available_width()),
@@ -140,39 +145,47 @@ impl Zveno {
                     .corner_radius(8)
                     .inner_margin(egui::Margin::same(10))
                     .show(ui, |ui| {
-                egui::ScrollArea::vertical()
-                    .id_salt("export-apercu")
-                    .max_height(260.0)
-                    .auto_shrink([false, true])
-                    .show(ui, |ui| match &panel.preview {
-                        Some(Ok(text)) => {
-                            ui.label(egui::RichText::new(text).size(super::theme::SECONDARY));
-                        }
-                        Some(Err(err)) => {
-                            ui.colored_label(ui.visuals().error_fg_color, err);
-                        }
-                        None => {
-                            ui.label("…");
-                        }
-                    });
+                        egui::ScrollArea::vertical()
+                            .id_salt("export-apercu")
+                            .max_height(260.0)
+                            .auto_shrink([false, true])
+                            .show(ui, |ui| match &panel.preview {
+                                Some(Ok(text)) => {
+                                    ui.label(
+                                        egui::RichText::new(text).size(super::theme::SECONDARY),
+                                    );
+                                }
+                                Some(Err(err)) => {
+                                    ui.colored_label(ui.visuals().error_fg_color, err);
+                                }
+                                None => {
+                                    ui.label("…");
+                                }
+                            });
                     });
                 let ready = matches!(panel.preview, Some(Ok(_)));
                 ui.add_space(10.);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if panel.follow_up {
                         if let Some(Ok(text)) = &panel.preview
-                            && ui.add(theme::primary(ui, t!("Copier le mail", "Copy email"))).clicked()
+                            && ui
+                                .add(theme::primary(ui, tr!("export-copy-email")))
+                                .clicked()
                         {
                             ui.ctx().copy_text(text.clone());
-                            panel.message = Some(t!("Mail copié.", "Email copied.").into());
+                            panel.message = Some(tr!("export-email-copied").into());
                         }
                     } else {
                         write = ui
-                            .add_enabled(ready, theme::primary(ui, t!("Exporter en Markdown", "Export as Markdown")))
+                            .add_enabled(ready, theme::primary(ui, tr!("export-markdown")))
                             .clicked();
                     }
                     if let Some(rev) = panel.revision {
-                        super::theme::muted(ui, tf!("Version {} de la note", "Note version {}", rev.get()), super::theme::SMALL);
+                        super::theme::muted(
+                            ui,
+                            tr!("export-version", number = rev.get()),
+                            super::theme::SMALL,
+                        );
                     }
                 });
                 if let Some(message) = &panel.message {

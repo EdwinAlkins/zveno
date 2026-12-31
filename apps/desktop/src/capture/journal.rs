@@ -3,7 +3,7 @@
 //! Dans un enregistrement, tout instant sans passage ni incident est un silence. Un incident
 //! ne contient jamais de parole : une nature, une piste, un intervalle et une cause.
 use zveno_core::{SessionId, Track};
-use zveno_core::{t, tf};
+use zveno_i18n::tr;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -77,25 +77,28 @@ impl Incident {
 
     pub fn describe(&self) -> String {
         let who = match self.track {
-            Some(Track::Microphone) => t!(" (Moi)", " (Me)"),
-            Some(Track::Output) => " (Participants)",
+            Some(Track::Microphone) => tr!("me"),
+            Some(Track::Output) => tr!("participants"),
             None => "",
         };
-        let what = match self.kind {
-            Kind::Pause => "Pause",
-            Kind::Stop => t!("Enregistrement arrêté", "Recording stopped"),
-            Kind::Interruption => t!("Enregistrement interrompu", "Recording interrupted"),
-            Kind::Unexpected => t!("Interruption inattendue", "Unexpected interruption"),
-            Kind::Track => t!("Piste indisponible", "Track unavailable"),
-            Kind::NoData => t!("Aucun son reçu", "No audio received"),
-            Kind::Lost => t!("Son perdu", "Audio lost"),
-            Kind::Untranscribed => t!("Parole non transcrite", "Speech not transcribed"),
+        let who = if who.is_empty() {
+            String::new()
+        } else {
+            format!(" ({who})")
         };
-        let length = self
-            .end_ms
-            .map_or(t!("jusqu'à la fin", "until the end").into(), |end| {
-                length(end - self.start_ms)
-            });
+        let what = match self.kind {
+            Kind::Pause => tr!("pause"),
+            Kind::Stop => tr!("gap-stopped"),
+            Kind::Interruption => tr!("gap-interrupted"),
+            Kind::Unexpected => tr!("gap-unexpected"),
+            Kind::Track => tr!("gap-track"),
+            Kind::NoData => tr!("gap-no-audio"),
+            Kind::Lost => tr!("gap-lost"),
+            Kind::Untranscribed => tr!("gap-not-transcribed"),
+        };
+        let length = self.end_ms.map_or(tr!("gap-until-end").into(), |end| {
+            length(end - self.start_ms)
+        });
         format!("{what}{who} · {length}")
     }
 }
@@ -107,7 +110,11 @@ fn length(ms: u64) -> String {
         60..3600 if s.is_multiple_of(60) => format!("{} min", s / 60),
         60..3600 => format!("{} min {:02} s", s / 60, s % 60),
         3600..86_400 => format!("{} h {:02}", s / 3600, s / 60 % 60),
-        _ => tf!("{} j {} h", "{} d {} h", s / 86_400, s / 3600 % 24),
+        _ => tr!(
+            "gap-days",
+            days = (s / 86_400).to_string(),
+            hours = (s / 3600 % 24).to_string()
+        ),
     }
 }
 
@@ -118,10 +125,11 @@ pub(crate) fn annotate(report: &mut String, incidents: &[Incident]) {
     if notable.is_empty() {
         return;
     }
-    let mut section = String::from(t!(
-        "### Interruptions de l'enregistrement\n\nL'absence de texte à ces moments n'est pas un silence.\n\n",
-        "### Recording interruptions\n\nMissing text at these times does not mean silence.\n\n"
-    ));
+    let mut section = format!(
+        "### {}\n\n{}\n\n",
+        tr!("report-interruptions"),
+        tr!("report-interruptions-help")
+    );
     for incident in notable.iter().take(SHOWN) {
         section.push_str(&format!(
             "- {} · {}\n",
@@ -130,10 +138,9 @@ pub(crate) fn annotate(report: &mut String, incidents: &[Incident]) {
         ));
     }
     if notable.len() > SHOWN {
-        section.push_str(&tf!(
-            "- et {} autres\n",
-            "- and {} more\n",
-            notable.len() - SHOWN
+        section.push_str(&format!(
+            "- {}\n",
+            tr!("report-more", count = (notable.len() - SHOWN).to_string())
         ));
     }
     section.push('\n');
@@ -159,7 +166,7 @@ mod tests {
 
     #[test]
     fn compte_rendu_annote_avant_sa_mention_finale() {
-        let footer = zveno_core::report::FOOTER;
+        let footer = zveno_core::report::footer();
         let base = format!("## Compte rendu\n\nRésumé.\n\n{footer}");
         let mut same = base.clone();
         // Fin normale et à-coup de 20 ms : rien à signaler.

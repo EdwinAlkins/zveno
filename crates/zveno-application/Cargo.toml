@@ -8,3 +8,4 @@ publish.workspace = true
 
 [dependencies]
 zveno-core = { path = "../zveno-core" }
+zveno-i18n = { path = "../zveno-i18n" }

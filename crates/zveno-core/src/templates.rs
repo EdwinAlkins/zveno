@@ -1,7 +1,7 @@
 //! Plans de relecture locaux. Un plan ne possède ni le texte des sources ni les décisions.
 //! Les positions renvoient à la liste inspectée au même instant.
-use crate::t;
 use crate::{Block, Inspection, Kind, Review, SourceRef, Visibility, synthesis};
+use zveno_i18n::tr;
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Template {
@@ -56,17 +56,17 @@ impl Template {
     /// Nom affiché à l'utilisateur, sans numéro de version.
     pub fn name(self) -> &'static str {
         match self {
-            Self::Technical => t!("Technique", "Technical"),
-            Self::Individual => t!("Individuel", "One-on-one"),
-            Self::Free => t!("Libre", "Free-form"),
+            Self::Technical => tr!("template-technical"),
+            Self::Individual => tr!("template-individual"),
+            Self::Free => tr!("template-free"),
         }
     }
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Technical => t!("Technique v1", "Technical v1"),
-            Self::Individual => t!("Individuel v1", "One-on-one v1"),
-            Self::Free => t!("Libre v1", "Free-form v1"),
+            Self::Technical => tr!("template-technical-version"),
+            Self::Individual => tr!("template-individual-version"),
+            Self::Free => tr!("template-free-version"),
         }
     }
 
@@ -84,17 +84,14 @@ impl Template {
         };
         let titles: &[&str] = match self {
             Self::Technical => &[
-                "Options",
-                t!("Motivations", "Reasons"),
-                t!("Décisions", "Decisions"),
-                t!("Risques", "Risks"),
-                "Actions",
-                "Questions",
+                tr!("report-options"),
+                tr!("report-reasons"),
+                tr!("report-decisions"),
+                tr!("report-risks"),
+                tr!("report-actions"),
+                tr!("report-questions"),
             ],
-            Self::Individual => &[
-                t!("Engagements", "Commitments"),
-                t!("Prochain point", "Next check-in"),
-            ],
+            Self::Individual => &[tr!("report-commitments"), tr!("report-next-point")],
             Self::Free => &[],
         };
         for title in titles {
@@ -115,9 +112,9 @@ impl Template {
             }
             if plan.sections.is_empty() {
                 for name in [
-                    t!("Choix", "Choices"),
-                    t!("À faire", "To do"),
-                    t!("À éclaircir", "To clarify"),
+                    tr!("report-choices"),
+                    tr!("report-to-do"),
+                    tr!("report-to-clarify"),
                 ] {
                     plan.section(name);
                 }
@@ -125,7 +122,7 @@ impl Template {
         }
         for (index, item) in items.iter().enumerate() {
             let Inspection::Visible { proposal, .. } = item else {
-                plan.section(t!("Preuves indisponibles", "Sources unavailable"))
+                plan.section(tr!("report-sources-unavailable"))
                     .items
                     .push(index);
                 continue;
@@ -154,25 +151,25 @@ impl Template {
             let section = if item.current().is_none()
                 || flags.contains(&synthesis::Flag::NegatedSource)
             {
-                t!("À revoir", "To review")
+                tr!("report-to-review")
             } else if flags.contains(&synthesis::Flag::TentativeSource) {
                 if self == Self::Technical {
-                    "Options"
+                    tr!("report-options")
                 } else {
-                    t!("À confirmer", "To confirm")
+                    tr!("report-to-confirm")
                 }
             } else {
                 match (self, proposal.kind()) {
-                    (Self::Technical, _) if explicit(&["risque", "risk"]) => t!("Risques", "Risks"),
+                    (Self::Technical, _) if explicit(&["risque", "risk"]) => tr!("report-risks"),
                     (Self::Technical, _) if explicit(&["motivation", "reason"]) => {
-                        t!("Motivations", "Reasons")
+                        tr!("report-reasons")
                     }
-                    (Self::Technical, _) if explicit(&["option"]) => "Options",
-                    (Self::Technical, Kind::Decision) => t!("Décisions", "Decisions"),
-                    (Self::Technical, Kind::Action { .. }) => "Actions",
-                    (Self::Technical, Kind::OpenQuestion) => "Questions",
-                    (Self::Individual, Kind::OpenQuestion) => t!("Prochain point", "Next check-in"),
-                    (Self::Individual, _) => t!("Engagements", "Commitments"),
+                    (Self::Technical, _) if explicit(&["option"]) => tr!("report-options"),
+                    (Self::Technical, Kind::Decision) => tr!("report-decisions"),
+                    (Self::Technical, Kind::Action { .. }) => tr!("report-actions"),
+                    (Self::Technical, Kind::OpenQuestion) => tr!("report-questions"),
+                    (Self::Individual, Kind::OpenQuestion) => tr!("report-next-point"),
+                    (Self::Individual, _) => tr!("report-commitments"),
                     (Self::Free, kind) => {
                         let text = proposal.text().to_lowercase();
                         if let Some(s) = plan
@@ -184,9 +181,9 @@ impl Template {
                             continue;
                         }
                         match kind {
-                            Kind::Decision => t!("Choix", "Choices"),
-                            Kind::Action { .. } => t!("À faire", "To do"),
-                            Kind::OpenQuestion => t!("À éclaircir", "To clarify"),
+                            Kind::Decision => tr!("report-choices"),
+                            Kind::Action { .. } => tr!("report-to-do"),
+                            Kind::OpenQuestion => tr!("report-to-clarify"),
                         }
                     }
                 }

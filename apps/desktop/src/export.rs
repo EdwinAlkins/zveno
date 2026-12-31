@@ -9,7 +9,7 @@ use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
-use zveno_core::{t, tf};
+use zveno_i18n::tr;
 
 /// Longueur maximale du nom sans l'extension, en caractères.
 pub const MAX_NAME_CHARS: usize = 80;
@@ -32,24 +32,12 @@ impl std::fmt::Display for ExportError {
             Self::NotADirectory(p) => write!(
                 f,
                 "{}",
-                tf!("{} n'est pas un dossier", "{} is not a folder", p.display())
+                tr!("export-not-a-folder", folder = p.display().to_string())
             ),
-            Self::Write(err) => write!(
-                f,
-                "{}",
-                tf!(
-                    "écriture impossible, aucun fichier créé : {err}",
-                    "could not write, no file created: {err}"
-                )
-            ),
-            Self::NoFreeName => write!(
-                f,
-                "{}",
-                t!(
-                    "aucun nom libre pour l'export",
-                    "no free name for the export"
-                )
-            ),
+            Self::Write(err) => {
+                write!(f, "{}", tr!("export-write-failed", error = err.to_string()))
+            }
+            Self::NoFreeName => write!(f, "{}", tr!("export-no-free-name")),
         }
     }
 }

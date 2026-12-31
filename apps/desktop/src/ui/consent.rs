@@ -2,17 +2,14 @@
 //! copier dans le chat de la visio. Zveno n'envoie rien.
 use super::{Zveno, theme};
 use eframe::egui::{self, RichText};
-use zveno_core::t;
+use zveno_i18n::tr;
 
 /// Préférences : message personnalisé et rappel désactivé.
 pub const MESSAGE_KEY: &str = "message_participants";
 pub const OFF_KEY: &str = "rappel_participants";
 
 pub fn default_message() -> &'static str {
-    t!(
-        "Pour info : je prends des notes de cette réunion avec un outil qui transcrit sur mon ordinateur. Dites-le-moi si vous préférez que je l'arrête.",
-        "FYI: I am taking notes of this meeting with a tool that transcribes on my computer. Let me know if you would rather I stop it."
-    )
+    tr!("consent-message")
 }
 
 #[derive(Default)]
@@ -47,25 +44,21 @@ impl Zveno {
         let mut close = false;
         let mut never = false;
         ui.horizontal_wrapped(|ui| {
-            ui.label(
-                RichText::new(t!("Prévenez les participants", "Tell the participants")).strong(),
-            );
+            ui.label(RichText::new(tr!("consent-now")).strong());
             theme::muted(ui, self.consent.text(), theme::SECONDARY);
             if ui
                 .button(if self.consent.copied {
-                    t!("Copié", "Copied")
+                    tr!("copied")
                 } else {
-                    t!("Copier le message", "Copy message")
+                    tr!("consent-copy")
                 })
                 .clicked()
             {
                 ui.ctx().copy_text(self.consent.text().to_owned());
                 self.consent.copied = true;
             }
-            close = ui.small_button(t!("Fermer", "Close")).clicked();
-            never = ui
-                .small_button(t!("Ne plus rappeler", "Don't remind me again"))
-                .clicked();
+            close = ui.small_button(tr!("close")).clicked();
+            never = ui.small_button(tr!("consent-stop-reminding")).clicked();
         });
         if close || never {
             self.consent.showing = false;
@@ -78,26 +71,9 @@ impl Zveno {
 
     /// Réglages du message et du rappel.
     pub(super) fn consent_settings(&mut self, ui: &mut egui::Ui) {
-        theme::section(
-            ui,
-            t!("Prévenir les participants", "Tell the participants"),
-            t!(
-                "Au démarrage d'une capture, Zveno rappelle d'informer les participants et propose ce message à copier dans le chat de la visio. Il n'envoie rien lui-même.",
-                "When a recording starts, Zveno reminds you to tell the participants and offers this message to copy into the meeting chat. It never sends anything itself."
-            ),
-        );
+        theme::section(ui, tr!("consent-title"), tr!("consent-help"));
         let mut on = !self.consent.off;
-        if super::theme::checkbox(
-            ui,
-            true,
-            &mut on,
-            t!(
-                "Rappeler au démarrage d'une capture",
-                "Remind me when a recording starts"
-            ),
-        )
-        .changed()
-        {
+        if super::theme::checkbox(ui, true, &mut on, tr!("consent-remind")).changed() {
             self.consent.off = !on;
             self.save_preference(OFF_KEY, if on { "oui" } else { "non" });
         }

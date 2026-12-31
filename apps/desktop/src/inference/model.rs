@@ -12,7 +12,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, channel};
 use std::time::Duration;
-use zveno_core::{t, tf};
+use zveno_i18n::tr;
 
 /// Modèle téléchargeable, figé par révision, taille et empreinte.
 #[derive(Clone, Copy, Debug)]
@@ -75,15 +75,10 @@ pub enum Origin {
 impl Origin {
     pub fn label(&self) -> String {
         match self {
-            Origin::Environment => {
-                t!("imposé par ZVENO_LLAMA_MODELE", "set by ZVENO_LLAMA_MODELE").into()
-            }
-            Origin::Chosen => t!("choisi dans les réglages", "chosen in the settings").into(),
-            Origin::Downloaded => t!("téléchargé par Zveno", "downloaded by Zveno").into(),
-            Origin::Found(app) => tf!(
-                "trouvé dans le dossier de {app}",
-                "found in the {app} folder"
-            ),
+            Origin::Environment => tr!("download-origin-variable").into(),
+            Origin::Chosen => tr!("download-origin-settings").into(),
+            Origin::Downloaded => tr!("download-origin-zveno").into(),
+            Origin::Found(app) => tr!("download-origin-app", app = app.to_string()),
         }
     }
 }
@@ -253,11 +248,7 @@ impl Download {
         match self.result.try_recv() {
             Ok(r) => Some(r),
             Err(std::sync::mpsc::TryRecvError::Empty) => None,
-            Err(_) => Some(Err(t!(
-                "Téléchargement interrompu.",
-                "Download interrupted."
-            )
-            .into())),
+            Err(_) => Some(Err(tr!("download-interrupted").into())),
         }
     }
 }
@@ -280,11 +271,7 @@ fn partial(part: &Path) -> Result<u64, String> {
     match std::fs::symlink_metadata(part) {
         Ok(meta) if meta.is_file() => Ok(meta.len()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(0),
-        _ => Err(t!(
-            "Fichier partiel inattendu dans le dossier des modèles.",
-            "Unexpected partial file in the models folder."
-        )
-        .into()),
+        _ => Err(tr!("download-partial-file").into()),
     }
 }
 
@@ -300,13 +287,9 @@ fn request(url: &str, from: u64) -> Result<Reply, String> {
     if from > 0 {
         request = request.header("Range", &format!("bytes={from}-"));
     }
-    let response = request.call().map_err(|_| {
-        t!(
-            "Hugging Face injoignable. Vérifiez la connexion puis réessayez.",
-            "Hugging Face is unreachable. Check your connection and try again."
-        )
-        .to_owned()
-    })?;
+    let response = request
+        .call()
+        .map_err(|_| tr!("download-unreachable").to_owned())?;
     let header = |name: &str| {
         let value = response.headers().get(name)?.to_str().ok()?;
         Some(value.to_owned())
@@ -333,13 +316,7 @@ fn fetch(
         .recursive(true)
         .mode(0o700)
         .create(dir)
-        .map_err(|_| {
-            t!(
-                "Dossier des modèles impossible à créer.",
-                "Could not create the models folder."
-            )
-            .to_owned()
-        })?;
+        .map_err(|_| tr!("download-folder-failed").to_owned())?;
     let target = dir.join(spec.file);
     let part = dir.join(format!(".{}.part", spec.file));
     let mut have = partial(&part)?;
@@ -349,10 +326,9 @@ fn fetch(
     }
     let missing = spec.size - have;
     if free_space(dir).is_some_and(|free| free < missing + 256 * 1024 * 1024) {
-        return Err(tf!(
-            "Place insuffisante : il faut {} de libre.",
-            "Not enough space: {} must be free.",
-            human(missing + 256 * 1024 * 1024)
+        return Err(tr!(
+            "download-no-space",
+            size = human(missing + 256 * 1024 * 1024)
         ));
     }
     done.store(have, Ordering::Relaxed);
@@ -370,35 +346,18 @@ fn fetch(
             206 if have > 0 => (true, spec.size - have),
             200 => (false, spec.size),
             206 => {
-                return Err(t!(
-                    "Réponse incohérente du serveur. Réessayez plus tard.",
-                    "Inconsistent response from the server. Try again later."
-                )
-                .into());
+                return Err(tr!("download-inconsistent").into());
             }
             status => {
-                return Err(tf!(
-                    "Téléchargement refusé (HTTP {status}).",
-                    "Download refused (HTTP {status})."
-                ));
+                return Err(tr!("download-refused", status = status));
             }
         };
         // Avant d'ouvrir le fichier : une page d'erreur ne doit pas effacer ce qui est reçu.
         if reply.length.is_some_and(|n| n != expected) {
-            return Err(t!(
-                "Taille inattendue : le fichier du serveur n'est pas celui attendu.",
-                "Unexpected size: this is not the expected file."
-            )
-            .into());
+            return Err(tr!("download-size").into());
         }
         done.store(if append { have } else { 0 }, Ordering::Relaxed);
-        let unwritable = |_| {
-            t!(
-                "Écriture du modèle impossible.",
-                "Could not write the model."
-            )
-            .to_owned()
-        };
+        let unwritable = |_| tr!("download-write-failed").to_owned();
         let mut file = std::fs::OpenOptions::new()
             .create(true)
             .write(true)
@@ -413,37 +372,20 @@ fn fetch(
         let mut last_notice = std::time::Instant::now();
         loop {
             if cancel.load(Ordering::SeqCst) {
-                return Err(t!(
-                    "Téléchargement mis en pause. Il reprendra où il s'est arrêté.",
-                    "Download paused. It will resume where it stopped."
-                )
-                .into());
+                return Err(tr!("download-paused").into());
             }
-            let n = body.read(&mut buffer).map_err(|_| {
-                t!(
-                    "Connexion coupée. Réessayez : le téléchargement reprendra.",
-                    "Connection lost. Try again: the download will resume."
-                )
-                .to_owned()
-            })?;
+            let n = body
+                .read(&mut buffer)
+                .map_err(|_| tr!("download-connection-lost").to_owned())?;
             if n == 0 {
                 break;
             }
-            file.write_all(&buffer[..n]).map_err(|_| {
-                t!(
-                    "Écriture du modèle impossible (disque plein ?).",
-                    "Could not write the model (disk full?)."
-                )
-                .to_owned()
-            })?;
+            file.write_all(&buffer[..n])
+                .map_err(|_| tr!("download-disk-full").to_owned())?;
             let total = done.fetch_add(n as u64, Ordering::Relaxed) + n as u64;
             if total > spec.size {
                 let _ = std::fs::remove_file(&part);
-                return Err(t!(
-                    "Fichier plus grand qu'attendu : téléchargement abandonné.",
-                    "File larger than expected: download abandoned."
-                )
-                .into());
+                return Err(tr!("download-too-big").into());
             }
             if last_notice.elapsed() > Duration::from_millis(250) {
                 last_notice = std::time::Instant::now();
@@ -455,27 +397,13 @@ fn fetch(
     phase.store(1, Ordering::Relaxed);
     notify();
     if std::fs::metadata(&part).map_or(0, |m| m.len()) != spec.size {
-        return Err(t!(
-            "Téléchargement incomplet. Réessayez : il reprendra où il s'est arrêté.",
-            "Download incomplete. Try again: it will resume where it stopped."
-        )
-        .into());
+        return Err(tr!("download-incomplete").into());
     }
     if sha256_hex(&part).as_deref() != Some(spec.sha256) {
         let _ = std::fs::remove_file(&part);
-        return Err(t!(
-            "Empreinte du fichier inattendue : fichier supprimé, téléchargement à refaire.",
-            "Unexpected file checksum: file deleted, please download it again."
-        )
-        .into());
+        return Err(tr!("download-checksum").into());
     }
-    std::fs::rename(&part, &target).map_err(|_| {
-        t!(
-            "Installation du modèle impossible.",
-            "Could not install the model."
-        )
-        .to_owned()
-    })?;
+    std::fs::rename(&part, &target).map_err(|_| tr!("download-install-failed").to_owned())?;
     Ok(target)
 }
 
@@ -504,9 +432,13 @@ fn sha256_hex(path: &Path) -> Option<String> {
 pub fn human(bytes: u64) -> String {
     let gb = bytes as f64 / 1e9;
     if gb >= 1. {
-        tf!("{gb:.1} Go", "{gb:.1} GB").replace('.', ",")
+        let gb = format!("{gb:.1}").replace('.', tr!("decimal-separator"));
+        tr!("size-gigabytes", size = gb)
     } else {
-        tf!("{} Mo", "{} MB", (bytes as f64 / 1e6).round() as u64)
+        tr!(
+            "size-megabytes",
+            size = format!("{}", (bytes as f64 / 1e6).round() as u64)
+        )
     }
 }
 
@@ -690,5 +622,13 @@ mod tests {
         assert!(result.is_err() && part.is_symlink());
         assert_eq!(std::fs::read(&victim).unwrap(), DATA);
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn taille_ecrite_dans_chaque_langue() {
+        use zveno_i18n::lang::{Lang, with};
+        let size = |lang| with(lang, || human(2_700_000_000));
+        assert_eq!(size(Lang::Fr), "2,7 Go");
+        assert_eq!(size(Lang::En), "2.7 GB");
     }
 }

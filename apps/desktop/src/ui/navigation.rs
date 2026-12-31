@@ -4,7 +4,7 @@ use super::{
     now_ms, theme,
 };
 use eframe::egui::{self, Align2, Color32, FontId, RichText, Stroke, vec2};
-use zveno_core::t;
+use zveno_i18n::tr;
 
 fn time(entry: &Entry) -> String {
     clock::local_time(entry.utc_ms, entry.offset_minutes)
@@ -145,7 +145,7 @@ impl Zveno {
             if row(
                 ui,
                 Icon::Settings,
-                t!("Réglages", "Settings"),
+                tr!("settings"),
                 self.devices.visible,
                 None,
             ) {
@@ -163,14 +163,13 @@ impl Zveno {
                 if row(
                     ui,
                     Icon::Home,
-                    t!("Accueil", "Home"),
+                    tr!("home"),
                     home && self.project_filter.is_none(),
                     None,
                 ) {
                     self.browse(None);
                 }
-                if self.agenda.is_some()
-                    && row(ui, Icon::Calendar, t!("Agenda", "Calendar"), calendar, None)
+                if self.agenda.is_some() && row(ui, Icon::Calendar, tr!("calendar"), calendar, None)
                 {
                     self.show_calendar();
                 }
@@ -185,7 +184,7 @@ impl Zveno {
                             }
                         }
                         if !projects.is_empty() {
-                            caption(ui, t!("Projets", "Projects"));
+                            caption(ui, tr!("projects"));
                         }
                         let mut choice = None;
                         for (project, count) in projects {
@@ -203,7 +202,7 @@ impl Zveno {
                             self.browse(Some(project));
                         }
                         if !self.entries.is_empty() {
-                            caption(ui, t!("Notes récentes", "Recent notes"));
+                            caption(ui, tr!("recent-notes"));
                         }
                         let mut chosen = None;
                         let recent: Vec<Entry> = self.entries.iter().take(12).cloned().collect();
@@ -254,39 +253,42 @@ impl Zveno {
 
     pub(super) fn library_page(&mut self, ui: &mut egui::Ui) {
         let p = theme::palette(ui.ctx());
-        let title = self
-            .project_filter
-            .as_deref()
-            .unwrap_or(t!("Mes notes", "My notes"));
+        let title = self.project_filter.as_deref().unwrap_or(tr!("my-notes"));
         ui.label(RichText::new(title).font(theme::title(ui, 32.)));
         ui.add_space(12.);
         if self.entries.is_empty() {
-            egui::Frame::new().fill(p.surface).stroke(Stroke::new(1.,p.rule)).corner_radius(18.).inner_margin(26.).show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                ui.vertical_centered(|ui| {
-                    ui.add_space(12.);
-                    icons::inline(ui,Icon::Book,46.,p.ink);
-                    ui.add_space(10.);
-                    ui.label(RichText::new(t!("Votre première note", "Your first note")).font(theme::title(ui,23.)));
-                    theme::muted(ui, t!("Écrivez librement. Vos notes sont sauvegardées sur cet ordinateur.", "Write freely. Your notes are saved on this computer."), theme::UI);
-                    ui.add_space(12.);
-                    if ui.add(egui::Button::new(RichText::new(t!("+  Créer une note", "+  Create a note")).color(p.paper)).fill(p.accent).corner_radius(20.).min_size(vec2(150.,38.))).clicked() {
-                        self.new_note();
-                    }
-                    ui.add_space(10.);
+            egui::Frame::new()
+                .fill(p.surface)
+                .stroke(Stroke::new(1., p.rule))
+                .corner_radius(18.)
+                .inner_margin(26.)
+                .show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.vertical_centered(|ui| {
+                        ui.add_space(12.);
+                        icons::inline(ui, Icon::Book, 46., p.ink);
+                        ui.add_space(10.);
+                        ui.label(RichText::new(tr!("first-note")).font(theme::title(ui, 23.)));
+                        theme::muted(ui, tr!("first-note-help"), theme::UI);
+                        ui.add_space(12.);
+                        if ui
+                            .add(
+                                egui::Button::new(
+                                    RichText::new(tr!("create-note-button")).color(p.paper),
+                                )
+                                .fill(p.accent)
+                                .corner_radius(20.)
+                                .min_size(vec2(150., 38.)),
+                            )
+                            .clicked()
+                        {
+                            self.new_note();
+                        }
+                        ui.add_space(10.);
+                    });
                 });
-            });
             ui.add_space(10.);
-            if row(
-                ui,
-                Icon::Wave,
-                t!(
-                    "Tester un micro ou un haut-parleur",
-                    "Test a microphone or speaker"
-                ),
-                false,
-                None,
-            ) {
+            if row(ui, Icon::Wave, tr!("test-device"), false, None) {
                 self.settings();
             }
             return;
@@ -308,10 +310,7 @@ impl Zveno {
             })
             .peekable();
         let Some(_) = entries.peek() else {
-            ui.label(t!(
-                "Aucune note dans ce projet.",
-                "No notes in this project."
-            ));
+            ui.label(tr!("project-empty"));
             return;
         };
         let mut day = String::new();
@@ -484,7 +483,7 @@ fn note_text(ui: &egui::Ui, entry: &Entry, r: egui::Rect, x: f32, pad: f32) {
     let y = r.center().y;
     let right = r.right() - pad - 8.;
     let project = if entry.project.is_empty() {
-        t!("Sans projet", "No project")
+        tr!("no-project")
     } else {
         &entry.project
     };

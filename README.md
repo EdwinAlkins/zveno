@@ -155,7 +155,7 @@ cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo test --locked --workspace
 ```
 
-User-facing text is written in both languages side by side, with `t!("Rechercher", "Search")`, or `tf!` when it contains values. Please use fictional data only: never attach a real meeting to an issue.
+Every text Zveno shows, writes or sends to the AI lives in [Fluent](https://projectfluent.org) files, one per language: `crates/zveno-i18n/i18n/en/zveno.ftl` and `crates/zveno-i18n/i18n/fr/zveno.ftl`. Use it in the code with `tr!("settings")`. English is the reference: a text missing there does not compile, and the tests check that no language is missing one. Changing an `ai-…` text changes the summaries, so check the result with a model. Please use fictional data only: never attach a real meeting to an issue.
 
 ## Publish a release
 

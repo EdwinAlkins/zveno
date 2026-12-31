@@ -2,7 +2,7 @@
 
 use eframe::egui;
 use zveno_core::NoteId;
-use zveno_core::{t, tf};
+use zveno_i18n::tr;
 
 use super::clock::local_day;
 use crate::storage::{Filter, Hit, Request, Saver, SendError};
@@ -24,11 +24,7 @@ impl Criteria {
         let from = midnight(&self.from)?;
         let to = midnight(&self.to)?.map(|t| t + DAY - 1);
         if matches!((from, to), (Some(a), Some(b)) if a > b) {
-            return Err(t!(
-                "La date de début dépasse la date de fin.",
-                "The start date is after the end date."
-            )
-            .into());
+            return Err(tr!("search-dates-reversed").into());
         }
         Ok(Filter {
             project: (!project.is_empty()).then(|| project.to_owned()),
@@ -44,10 +40,7 @@ fn midnight(input: &str) -> Result<Option<i64>, String> {
     if input.is_empty() {
         return Ok(None);
     }
-    let invalid = t!(
-        "Date attendue au format AAAA-MM-JJ.",
-        "Expected date format: YYYY-MM-DD."
-    );
+    let invalid = tr!("search-date-format");
     let mut parts = input.split('-');
     let mut next = || {
         parts
@@ -142,9 +135,7 @@ impl Search {
         match saver.send(request) {
             Ok(()) => self.pending = Some(self.generation),
             Err(SendError::Full(_)) => {} // Réessayer au prochain accusé.
-            Err(SendError::Stopped(_)) => {
-                self.response = Some(Err(t!("Recherche arrêtée", "Search stopped").into()))
-            }
+            Err(SendError::Stopped(_)) => self.response = Some(Err(tr!("search-stopped").into())),
         }
     }
 
@@ -170,7 +161,7 @@ impl Search {
                     ui.add(
                         egui::TextEdit::singleline(&mut self.criteria.input)
                             .id(egui::Id::unique("recherche-texte"))
-                            .hint_text(t!("Rechercher · Ctrl+F", "Search · Ctrl+F"))
+                            .hint_text(tr!("search-title"))
                             .font(egui::TextStyle::Button)
                             .align(egui::Align2::LEFT_CENTER)
                             .frame(egui::Frame::NONE)
@@ -190,15 +181,15 @@ impl Search {
                 .iter()
                 .any(|s| !s.trim().is_empty())
             {
-                t!("Filtres actifs", "Filters on")
+                tr!("search-filters-on")
             } else {
-                t!("Filtres", "Filters")
+                tr!("search-filters")
             };
             ui.toggle_value(
                 &mut self.show_filters,
                 egui::RichText::new(label).small().color(p.muted),
             );
-            if self.active() && ui.button(t!("Effacer", "Clear")).clicked() {
+            if self.active() && ui.button(tr!("search-clear")).clicked() {
                 self.criteria = Criteria::default();
                 changed = true;
             }
@@ -206,20 +197,17 @@ impl Search {
         if self.show_filters {
             let c = &mut self.criteria;
             changed |= ui
-                .add(
-                    egui::TextEdit::singleline(&mut c.project)
-                        .hint_text(t!("Projet exact", "Exact project")),
-                )
+                .add(egui::TextEdit::singleline(&mut c.project).hint_text(tr!("search-project")))
                 .changed();
-            ui.small(t!("Dates incluses · UTC", "Dates included · UTC"));
-            for (label, text) in [(t!("Du", "From"), &mut c.from), (t!("Au", "To"), &mut c.to)] {
+            ui.small(tr!("search-dates"));
+            for (label, text) in [
+                (tr!("search-from"), &mut c.from),
+                (tr!("search-to"), &mut c.to),
+            ] {
                 ui.horizontal(|ui| {
                     ui.label(label);
                     changed |= ui
-                        .add(
-                            egui::TextEdit::singleline(text)
-                                .hint_text(t!("AAAA-MM-JJ", "YYYY-MM-DD")),
-                        )
+                        .add(egui::TextEdit::singleline(text).hint_text(tr!("search-date-hint")))
                         .changed();
                 });
             }
@@ -234,7 +222,7 @@ impl Search {
     pub fn results(&mut self, ui: &mut egui::Ui, open: Option<&NoteId>) -> Option<NoteId> {
         let hits = match &self.response {
             None => {
-                ui.label(t!("Recherche…", "Searching…"));
+                ui.label(tr!("searching"));
                 return None;
             }
             Some(Err(message)) => {
@@ -242,15 +230,14 @@ impl Search {
                 return None;
             }
             Some(Ok(hits)) if hits.is_empty() => {
-                ui.label(t!("Aucun résultat", "No results"));
+                ui.label(tr!("no-results"));
                 return None;
             }
             Some(Ok(hits)) => hits,
         };
         ui.small(match hits.len() {
-            1 => t!("1 résultat", "1 result").to_owned(),
-            LIMIT => tf!("{LIMIT} premiers résultats", "First {LIMIT} results"),
-            n => tf!("{n} résultats", "{n} results"),
+            LIMIT => tr!("search-first-results", limit = LIMIT),
+            n => tr!("search-count", count = n),
         });
         let mut chosen = None;
         let mut area = egui::ScrollArea::vertical().id_salt("recherche");
@@ -261,27 +248,23 @@ impl Search {
             for hit in hits {
                 ui.separator();
                 let day = local_day(hit.utc_ms, 0);
-                ui.small(tf!(
-                    "{day} UTC · révision {}",
-                    "{day} UTC · revision {}",
-                    hit.revision
-                ));
+                ui.small(tr!("search-revision", day = day, revision = hit.revision));
                 if let Some(text) = &hit.segment_text {
                     let who = match hit.track.as_deref() {
-                        Some("micro") => t!("Moi · ", "Me · "),
-                        Some(_) => "Participants · ",
+                        Some("micro") => tr!("search-me"),
+                        Some(_) => tr!("search-participants"),
                         None => "",
                     };
-                    egui::CollapsingHeader::new(tf!(
-                        "Verbatim · {who}{} · {}",
-                        "Transcript · {who}{} · {}",
-                        hit.session,
-                        hit.reference
+                    egui::CollapsingHeader::new(tr!(
+                        "search-passage",
+                        who = who,
+                        session = hit.session.as_str(),
+                        reference = hit.reference.as_str()
                     ))
                     .id_salt((&hit.session, &hit.reference))
                     .show(ui, |ui| {
                         ui.label(text);
-                        if ui.button(t!("Voir le passage", "View passage")).clicked() {
+                        if ui.button(tr!("search-view")).clicked() {
                             self.jump = Some((hit.session.clone(), hit.reference.clone()));
                         }
                     });

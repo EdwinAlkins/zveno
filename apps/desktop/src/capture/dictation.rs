@@ -13,7 +13,8 @@ use std::sync::mpsc::{self, Receiver, SyncSender};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
-use zveno_core::{SessionId, Track, t};
+use zveno_core::{SessionId, Track};
+use zveno_i18n::tr;
 
 /// Un micro oublié ne reste pas ouvert.
 const SILENCE: Duration = Duration::from_secs(60);
@@ -85,10 +86,9 @@ impl Dictation {
 
     /// Fin du travail, `None` tant qu'il continue. À lire avant les dernières phrases.
     pub fn finished(&mut self) -> Option<Result<(), &'static str>> {
-        self.worker.take_if(|w| w.is_finished()).map(|w| {
-            w.join()
-                .unwrap_or(Err(t!("Dictée interrompue.", "Dictation interrupted.")))
-        })
+        self.worker
+            .take_if(|w| w.is_finished())
+            .map(|w| w.join().unwrap_or(Err(tr!("dictation-interrupted"))))
     }
 
     /// Sans micro ni moteur : les phrases viennent du canal rendu, sa fermeture finit la dictée.
@@ -127,28 +127,21 @@ fn run<D: Decoder + Send>(
     send: &SyncSender<Phrase>,
 ) -> Result<(), &'static str> {
     let session = Session::watch()?;
-    let inventory = sources::probe()
-        .map_err(|_| t!("Serveur audio indisponible.", "Audio server unavailable."))?;
+    let inventory = sources::probe().map_err(|_| tr!("meter-server-unavailable"))?;
     let source = inventory
         .sources
         .iter()
         .find(|s| s.kind == Kind::Microphone && inventory.is_default(s))
-        .ok_or(t!(
-            "Aucun micro par défaut. Choisissez-en un dans les réglages du système.",
-            "No default microphone. Choose one in the system settings."
-        ))?;
+        .ok_or(tr!("dictation-no-microphone"))?;
     session.check()?;
     if shared.stop.load(Ordering::SeqCst) {
         return Ok(());
     }
     let channels = source.channels();
-    let (stream, raw, log) = parec::Stream::open(&source.name, channels)
-        .map_err(|_| t!("Impossible de lancer parec.", "Could not start parec."))?;
+    let (stream, raw, log) =
+        parec::Stream::open(&source.name, channels).map_err(|_| tr!("parec-failed"))?;
     let (mut input, converter) = pcm::queue(parec::SAMPLE_RATE as usize, channels, pcm::CAPACITY)
-        .ok_or(t!(
-        "Format du micro non pris en charge.",
-        "Microphone format not supported."
-    ))?;
+        .ok_or(tr!("dictation-format"))?;
     let (blocks, inbox) = backlog::backlog();
     thread::scope(|scope| {
         let (events, received) = mpsc::sync_channel(4);
@@ -176,7 +169,7 @@ fn run<D: Decoder + Send>(
                 }
                 true
             });
-            let _ = audio.send(Err(t!("Micro interrompu.", "Microphone interrupted.")));
+            let _ = audio.send(Err(tr!("dictation-microphone-interrupted")));
         });
         scope.spawn(move || {
             for line in BufReader::new(log).lines().map_while(Result::ok) {
@@ -210,16 +203,13 @@ fn run<D: Decoder + Send>(
                         shared.open.store(true, Ordering::SeqCst);
                     }
                     Err(mpsc::RecvTimeoutError::Disconnected) => {
-                        return Err(t!("Micro interrompu.", "Microphone interrupted."));
+                        return Err(tr!("dictation-microphone-interrupted"));
                     }
                     Err(mpsc::RecvTimeoutError::Timeout) => {}
                 }
                 let open = shared.open.load(Ordering::SeqCst);
                 if !open && started.elapsed() > Duration::from_secs(5) {
-                    return Err(t!(
-                        "Le micro n’a pas répondu.",
-                        "The microphone did not respond."
-                    ));
+                    return Err(tr!("dictation-no-response"));
                 }
                 let heard = crate::sync::lock(&shared.last_voice).unwrap_or(started);
                 if heard.elapsed() > SILENCE {

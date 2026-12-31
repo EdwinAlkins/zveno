@@ -2,7 +2,7 @@
 use super::{Request, Zveno, clock, theme};
 use crate::agenda::{AgendaError, Meeting, Watcher};
 use eframe::egui::{self, RichText};
-use zveno_core::{t, tf};
+use zveno_i18n::tr;
 
 /// Heure locale `HH:MM` et jour lisible d'un instant.
 fn when(utc_ms: i64) -> String {
@@ -14,7 +14,7 @@ fn when(utc_ms: i64) -> String {
     let label = if day == today {
         String::new()
     } else if day == tomorrow {
-        t!("demain ", "tomorrow ").into()
+        tr!("calendar-tomorrow").into()
     } else {
         format!("{day} ")
     };
@@ -23,27 +23,15 @@ fn when(utc_ms: i64) -> String {
 
 pub(super) fn error_text(error: AgendaError) -> &'static str {
     match error {
-        AgendaError::Link => t!("Lien absent ou non HTTPS.", "Missing or non-HTTPS link."),
-        AgendaError::Fetch => t!(
-            "Agenda injoignable pour l’instant. Nouvel essai dans 10 min.",
-            "Calendar unreachable for now. Trying again in 10 min."
-        ),
+        AgendaError::Link => tr!("calendar-error-link"),
+        AgendaError::Fetch => tr!("calendar-error-fetch"),
         AgendaError::Refused => {
-            t!(
-                "Google refuse ce lien. Collez l’adresse secrète (…/private-…/basic.ics), pas l’adresse publique.",
-                "Google rejected this link. Paste the secret address (…/private-…/basic.ics), not the public one."
-            )
+            tr!("calendar-error-refused")
         }
         AgendaError::TooLarge => {
-            t!(
-                "Agenda trop volumineux (8 Mio au plus). Importez plutôt un export.",
-                "Calendar too large (8 MiB at most). Import an export instead."
-            )
+            tr!("calendar-error-too-large")
         }
-        AgendaError::Format => t!(
-            "Le lien ne renvoie pas un agenda iCal.",
-            "The link does not return an iCal calendar."
-        ),
+        AgendaError::Format => tr!("calendar-error-format"),
     }
 }
 
@@ -72,9 +60,16 @@ fn details(m: &Meeting) -> String {
         .collect();
     if !names.is_empty() {
         let shown = names.len().min(NAMES);
-        text.push_str(&format!("Participants · {}", names[..shown].join(", ")));
+        text.push_str(&format!(
+            "{} · {}",
+            tr!("participants"),
+            names[..shown].join(", ")
+        ));
         if names.len() > shown {
-            text.push_str(&tf!(" et {} autres", " and {} more", names.len() - shown));
+            text.push_str(&tr!(
+                "note-more-attendees",
+                count = (names.len() - shown).to_string()
+            ));
         }
         text.push('\n');
     }
@@ -153,11 +148,7 @@ impl Zveno {
         if next.is_empty() {
             return;
         }
-        theme::muted(
-            ui,
-            t!("Prochaines réunions", "Upcoming meetings"),
-            theme::SMALL,
-        );
+        theme::muted(ui, tr!("calendar-upcoming"), theme::SMALL);
         let mut chosen = None;
         for meeting in next {
             let text = format!("{}  {}", when(meeting.start_utc_ms), meeting.title);
@@ -166,10 +157,7 @@ impl Zveno {
                     egui::Button::new(RichText::new(text).size(super::theme::SECONDARY))
                         .frame(false),
                 )
-                .on_hover_text(t!(
-                    "Préparer la note de cette réunion",
-                    "Prepare the note for this meeting"
-                ))
+                .on_hover_text(tr!("calendar-prepare"))
                 .clicked()
             {
                 chosen = Some(meeting);
@@ -183,29 +171,19 @@ impl Zveno {
 
     /// Réglage du lien iCal secret dans la page Réglages.
     pub(super) fn agenda_settings(&mut self, ui: &mut egui::Ui) {
-        theme::section(
-            ui,
-            t!("Agenda", "Calendar"),
-            t!(
-                "Collez l’« adresse secrète au format iCal » de Google Agenda (Paramètres de l’agenda → Intégrer l’agenda). Zveno la lit en lecture seule et vous prévient 2 minutes avant chaque réunion.",
-                "Paste the “Secret address in iCal format” from Google Calendar (Calendar settings → Integrate calendar). Zveno only reads it, and notifies you 2 minutes before each meeting."
-            ),
-        );
+        theme::section(ui, tr!("calendar-title"), tr!("calendar-help"));
         self.agenda_link_row(ui);
         ui.add_space(14.);
         theme::section(
             ui,
-            t!("Ou importer un export", "Or import an export"),
-            t!(
-                "Si votre organisation désactive l’adresse secrète : Google Agenda → Paramètres → Importer et exporter → Exporter, puis choisissez l’archive .zip téléchargée. Zveno en garde une copie privée. Réimportez de temps en temps pour voir les nouvelles réunions : celles d’avant le début du nouvel export sont conservées, jusqu’à ce que vous retiriez l’export.",
-                "If your organization disables the secret address: Google Calendar → Settings → Import & export → Export, then choose the downloaded .zip archive. Zveno keeps a private copy. Import again from time to time to see new meetings: those from before the start of the new export are kept until you remove the export."
-            ),
+            tr!("calendar-import-title"),
+            tr!("calendar-import-help"),
         );
         self.agenda_import_row(ui);
         if let Some(agenda) = &self.agenda {
             let view = agenda.view();
             let line = match (view.linked, view.error, view.imported_utc_ms) {
-                (false, _, _) => t!("Aucun agenda branché.", "No calendar connected.").to_owned(),
+                (false, _, _) => tr!("calendar-none").to_owned(),
                 (true, Some(e), _) => error_text(e).to_owned(),
                 (true, None, imported) => {
                     let now = super::now_ms();
@@ -217,24 +195,16 @@ impl Zveno {
                                 && m.start_utc_ms <= now + crate::agenda::HORIZON_MS
                         })
                         .count();
-                    let count = tf!(
-                        "{soon} réunion(s) dans les prochaines 36 h",
-                        "{soon} meeting(s) in the next 36 h"
-                    );
+                    let count = tr!("calendar-soon", soon = soon);
                     match imported.map(|t| (super::now_ms() - t) / 86_400_000) {
-                        None => tf!("Lien iCal · {count}.", "iCal link · {count}."),
-                        Some(0) => tf!(
-                            "Export importé aujourd’hui · {count}.",
-                            "Export imported today · {count}."
-                        ),
-                        Some(days @ 1..7) => tf!(
-                            "Export importé il y a {days} j · {count}.",
-                            "Export imported {days} d ago · {count}."
-                        ),
-                        Some(days) => tf!(
-                            "Export importé il y a {days} j · {count}. Réimportez pour voir les nouvelles réunions.",
-                            "Export imported {days} d ago · {count}. Import again to see new meetings."
-                        ),
+                        None => tr!("calendar-status-link", count = count),
+                        Some(0) => tr!("calendar-status-imported-today", count = count),
+                        Some(days @ 1..7) => {
+                            tr!("calendar-status-imported", days = days, count = count)
+                        }
+                        Some(days) => {
+                            tr!("calendar-status-imported-old", days = days, count = count)
+                        }
                     }
                 }
             };
@@ -244,22 +214,12 @@ impl Zveno {
             ui.label(RichText::new(status).size(super::theme::SECONDARY));
         }
         ui.add_space(14.);
-        theme::section(
-            ui,
-            t!("Notes de réunion", "Meeting notes"),
-            t!(
-                "La date, l’heure et les participants sont copiés en haut de la note préparée depuis l’agenda. Ils restent sur ce poste : ni la synthèse ni les questions ne lisent ce texte.",
-                "The date, time and participants are copied to the top of notes prepared from the calendar. They stay on this computer: neither summaries nor questions read this text."
-            ),
-        );
+        theme::section(ui, tr!("calendar-note-title"), tr!("calendar-note-help"));
         if super::theme::checkbox(
             ui,
             true,
             &mut self.meeting_details,
-            t!(
-                "Ajouter les participants à la note",
-                "Add participants to the note"
-            ),
+            tr!("calendar-add-participants"),
         )
         .changed()
         {
@@ -273,18 +233,9 @@ impl Zveno {
         if view.link {
             let p = theme::palette(ui.ctx());
             ui.horizontal_wrapped(|ui| {
-                ui.label(
-                    RichText::new(t!(
-                        "Un lien est rangé dans le trousseau.",
-                        "A link is stored in the keyring."
-                    ))
-                    .size(theme::UI),
-                );
+                ui.label(RichText::new(tr!("calendar-link-stored")).size(theme::UI));
                 if ui
-                    .add(super::theme::secondary(
-                        ui,
-                        t!("Supprimer le lien", "Remove link"),
-                    ))
+                    .add(super::theme::secondary(ui, tr!("calendar-link-remove")))
                     .clicked()
                     && let Err(e) = self.send(Request::DeleteAgendaLink)
                 {
@@ -293,10 +244,7 @@ impl Zveno {
             });
             if let Some(e) = view.link_error {
                 let relay = if view.error.is_none() {
-                    t!(
-                        " L’export importé est utilisé à la place.",
-                        " The imported export is used instead."
-                    )
+                    tr!("calendar-import-used")
                 } else {
                     ""
                 };
@@ -313,10 +261,7 @@ impl Zveno {
             );
             let valid = self.agenda_link.trim().starts_with("https://");
             if ui
-                .add_enabled(
-                    valid,
-                    super::theme::primary(ui, t!("Ranger le lien", "Store link")),
-                )
+                .add_enabled(valid, super::theme::primary(ui, tr!("calendar-link-store")))
                 .clicked()
             {
                 let link = std::mem::take(&mut self.agenda_link);
@@ -350,17 +295,9 @@ impl Zveno {
             self.agenda_status = match done {
                 Ok(None) => None,
                 Ok(Some(done)) => {
-                    let mut line = tf!(
-                        "Export importé · {} réunion(s) dans les 36 h",
-                        "Export imported · {} meeting(s) in the next 36 h",
-                        done.soon
-                    );
+                    let mut line = tr!("calendar-imported", count = done.soon);
                     if done.kept > 0 {
-                        line.push_str(&tf!(
-                            " · {} réunion(s) passée(s) conservée(s)",
-                            " · {} past meeting(s) kept",
-                            done.kept
-                        ));
+                        line.push_str(&tr!("calendar-imported-kept", count = done.kept));
                     }
                     Some(line + ".")
                 }
@@ -374,9 +311,9 @@ impl Zveno {
         let imported = crate::agenda_file::path(&dir).exists();
         ui.horizontal(|ui| {
             let label = if busy {
-                t!("Choix du fichier…", "Choosing a file…")
+                tr!("calendar-import-choosing")
             } else {
-                t!("Importer un export…", "Import an export…")
+                tr!("calendar-import")
             };
             if ui
                 .add_enabled(!busy, super::theme::primary(ui, label))
@@ -384,14 +321,10 @@ impl Zveno {
             {
                 self.start_agenda_import(ui.ctx(), dir.clone());
             }
-            if imported && !busy && ui.button(t!("Retirer l’export", "Remove export")).clicked() {
-                self.agenda_status = crate::agenda_file::remove(&dir).err().map(|_| {
-                    t!(
-                        "Copie de l’agenda impossible à retirer.",
-                        "Could not remove the calendar copy."
-                    )
-                    .into()
-                });
+            if imported && !busy && ui.button(tr!("calendar-import-remove")).clicked() {
+                self.agenda_status = crate::agenda_file::remove(&dir)
+                    .err()
+                    .map(|_| tr!("calendar-import-remove-failed").into());
                 if let Some(agenda) = &self.agenda {
                     agenda.reload();
                 }

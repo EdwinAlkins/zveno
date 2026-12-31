@@ -7,7 +7,7 @@
 use eframe::egui::{
     self, Color32, CursorIcon, Pos2, Rect, ResizeDirection, Sense, Stroke, Vec2, ViewportCommand,
 };
-use zveno_core::t;
+use zveno_i18n::tr;
 
 /// Réaffiche la fenêtre au premier plan : depuis l'icône, une notification ou une relance.
 pub fn show(ctx: &egui::Context) {
@@ -121,9 +121,9 @@ pub fn traffic_lights(ui: &mut egui::Ui) -> Option<Light> {
         let response = ui
             .interact(hit, ui.scope_id().with(("feu", i)), Sense::click())
             .on_hover_text(match light {
-                Light::Close => t!("Fermer", "Close"),
-                Light::Minimize => t!("Réduire", "Minimize"),
-                Light::Zoom => t!("Agrandir", "Maximize"),
+                Light::Close => tr!("close"),
+                Light::Minimize => tr!("window-minimize"),
+                Light::Zoom => tr!("window-maximize"),
             });
         let (fill, rim) = color(light, active || group_hovered);
         let fill = if response.is_pointer_button_down_on() {

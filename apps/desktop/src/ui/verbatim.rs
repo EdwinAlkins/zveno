@@ -5,7 +5,7 @@ use crate::capture::journal::Incident;
 use crate::storage::{ChangePassage, Passage};
 use eframe::egui;
 use zveno_core::{SegmentId, SessionId, Stability, Track};
-use zveno_core::{t, tf};
+use zveno_i18n::tr;
 
 #[derive(Default)]
 pub(super) struct Verbatim {
@@ -88,7 +88,7 @@ impl Timeline {
         let changed = ui
             .add(
                 egui::TextEdit::singleline(&mut self.query)
-                    .hint_text(t!("Chercher dans la séance", "Search this session"))
+                    .hint_text(tr!("transcript-search"))
                     .desired_width(f32::INFINITY),
             )
             .changed();
@@ -109,11 +109,11 @@ impl Timeline {
         }
         if lines.is_empty() {
             ui.small(if !self.loaded {
-                t!("Chargement…", "Loading…")
+                tr!("loading")
             } else if self.rows.is_empty() {
-                t!("Aucun passage enregistré.", "No passages recorded.")
+                tr!("transcript-empty")
             } else {
-                t!("Aucun passage trouvé.", "No passages found.")
+                tr!("transcript-not-found")
             });
             return;
         }
@@ -189,23 +189,23 @@ impl Timeline {
     fn detail(&mut self, ui: &mut egui::Ui, session: SessionId) -> bool {
         let Some(passage) = self.selected() else {
             if self.loaded && self.selected.is_some() {
-                ui.label(t!("Passage introuvable.", "Passage not found."));
+                ui.label(tr!("transcript-passage-missing"));
             }
             return false;
         };
         let s = &passage.segment;
         let end = passage
             .end_ms
-            .map_or(String::new(), |ms| tf!(" · fin {}", " · end {}", time(ms)));
+            .map_or(String::new(), |ms| tr!("transcript-end", time = time(ms)));
         ui.small(format!("{}{end} · v{}", caption(passage), s.revision.get()));
         if self.change.is_none() {
             ui.label(&s.text);
             let mut action = None;
             ui.horizontal_wrapped(|ui| {
-                if ui.button(t!("Corriger", "Correct")).clicked() {
+                if ui.button(tr!("transcript-correct")).clicked() {
                     action = Some(Some(s.text.clone()));
                 }
-                if ui.button(t!("Supprimer…", "Delete…")).clicked() {
+                if ui.button(tr!("transcript-delete")).clicked() {
                     action = Some(None);
                 }
             });
@@ -222,16 +222,22 @@ impl Timeline {
         let change = self.change.as_mut().unwrap();
         let (mut apply, mut cancel) = (false, false);
         ui.add_enabled_ui(!self.saving, |ui| {
-            let (label,enabled)=if let Some(text)=&mut change.text {
-                ui.add(egui::TextEdit::multiline(text).desired_width(f32::INFINITY).desired_rows(3));
-                (t!("Valider la correction", "Save correction"), !text.trim().is_empty())
+            let (label, enabled) = if let Some(text) = &mut change.text {
+                ui.add(
+                    egui::TextEdit::multiline(text)
+                        .desired_width(f32::INFINITY)
+                        .desired_rows(3),
+                );
+                (tr!("transcript-save"), !text.trim().is_empty())
             } else {
-                ui.label(t!("Supprimer toutes les versions de ce passage et les propositions qui le citent ? Les copies et exports existants restent inchangés.", "Delete every version of this passage and the suggestions that cite it? Existing copies and exports are not affected."));
-                (t!("Supprimer le passage", "Delete passage"),true)
+                ui.label(tr!("transcript-delete-help"));
+                (tr!("transcript-delete-confirm"), true)
             };
-            ui.horizontal_wrapped(|ui|{
-                apply=ui.add_enabled(enabled,super::theme::primary(ui, label)).clicked();
-                cancel=ui.button(t!("Annuler", "Cancel")).clicked();
+            ui.horizontal_wrapped(|ui| {
+                apply = ui
+                    .add_enabled(enabled, super::theme::primary(ui, label))
+                    .clicked();
+                cancel = ui.button(tr!("cancel")).clicked();
             });
         });
         if cancel {
@@ -255,8 +261,8 @@ pub(super) fn time(ms: u64) -> String {
 /// L07 · Qui parle : le micro est la personne qui prend les notes, le son système les autres.
 pub(super) fn speaker(track: Track) -> &'static str {
     match track {
-        Track::Microphone => t!("Moi", "Me"),
-        Track::Output => "Participants",
+        Track::Microphone => tr!("me"),
+        Track::Output => tr!("participants"),
     }
 }
 
@@ -264,11 +270,11 @@ pub(super) fn speaker(track: Track) -> &'static str {
 fn caption(p: &Passage) -> String {
     let source = speaker(p.segment.track);
     let state = if p.corrected {
-        t!(" · Corrigé", " · Corrected")
+        tr!("transcript-corrected")
     } else if p.segment.stability == Stability::Final {
         ""
     } else {
-        t!(" · Provisoire", " · Provisional")
+        tr!("transcript-provisional")
     };
     format!("{} · {source}{state}", time(p.segment.start_ms))
 }
@@ -371,8 +377,8 @@ impl Zveno {
         };
         let p = theme::palette(ui.ctx());
         ui.horizontal(|ui| {
-            ui.heading(t!("Verbatim", "Transcript"));
-            if ui.small_button(t!("Replier", "Collapse")).clicked() {
+            ui.heading(tr!("transcript"));
+            if ui.small_button(tr!("collapse")).clicked() {
                 self.show_verbatim = false;
             }
         });
@@ -380,20 +386,13 @@ impl Zveno {
         self.catch_up_panel(ui, &session);
         // Le message ne sert que si le verbatim reste vide faute de transcription.
         if self.transcription.model().is_none() && self.verbatim.view.rows.is_empty() {
-            theme::muted(
-                ui,
-                t!(
-                    "Transcription non installée sur ce poste : le verbatim restera vide. Vos notes fonctionnent normalement.",
-                    "Transcription is not installed on this computer: the transcript will stay empty. Your notes work normally."
-                ),
-                theme::SECONDARY,
-            );
+            theme::muted(ui, tr!("transcript-not-installed"), theme::SECONDARY);
             self.speech_setup(ui);
         }
         let view = &mut self.verbatim.view;
         if let Some(err) = &view.error {
             ui.colored_label(p.signal, err);
-            if view.change.is_none() && ui.small_button(t!("Recharger", "Reload")).clicked() {
+            if view.change.is_none() && ui.small_button(tr!("transcript-reload")).clicked() {
                 view.error = None;
                 view.loaded = false;
             }
@@ -698,7 +697,7 @@ mod tests {
         let out = frame(&mut zveno);
         let shown = out.shapes.iter().any(|s| {
             matches!(&s.shape, egui::Shape::Text(t)
-                if t.galley.text().contains("refusé(s) par la base"))
+                if t.galley.text().contains("1 passage du verbatim refusé par la base"))
         });
         out.drop_without_applying_deltas();
         assert!(shown);

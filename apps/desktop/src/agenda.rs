@@ -16,7 +16,7 @@ use crate::system::now_ms;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Read;
 use std::time::Duration;
-use zveno_core::t;
+use zveno_i18n::tr;
 
 use jiff::civil::{Date, DateTime, Weekday};
 use jiff::tz::TimeZone;
@@ -418,7 +418,7 @@ fn events(text: &str, local: &TimeZone) -> Result<Vec<Event>, AgendaError> {
                         .get("FILENAME")
                         .map(|t| unescape(t).trim().to_owned())
                         .filter(|t| !t.is_empty())
-                        .unwrap_or_else(|| t!("Pièce jointe", "Attachment").into());
+                        .unwrap_or_else(|| tr!("notify-attachment").into());
                     e.attachments.push(Attachment { title, url });
                 }
             }
@@ -804,7 +804,7 @@ pub fn upcoming_in(
             out.push(Meeting {
                 uid: e.uid.clone(),
                 title: if e.title.trim().is_empty() {
-                    t!("Réunion sans titre", "Untitled meeting").into()
+                    tr!("notify-untitled-meeting").into()
                 } else {
                     e.title.trim().to_owned()
                 },
@@ -1225,26 +1225,23 @@ fn watch(
 fn announce(bus: &dbus::blocking::LocalConnection, meeting: &Meeting, now_ms: i64) -> Option<u32> {
     let minutes = ((meeting.start_utc_ms - now_ms) / 60_000).max(0);
     let summary = if minutes == 0 {
-        zveno_core::tf!("{} commence", "{} is starting", meeting.title)
+        tr!("notify-starting", title = meeting.title.as_str())
     } else {
-        zveno_core::tf!(
-            "{} dans {minutes} min",
-            "{} in {minutes} min",
-            meeting.title
+        tr!(
+            "notify-starts-in",
+            title = meeting.title.as_str(),
+            minutes = minutes
         )
     };
-    let body = t!(
-        "Préparer la note et choisir les sources. Rien n'est enregistré sans votre accord.",
-        "Prepare the note and choose the sources. Nothing is recorded without your consent."
-    );
+    let body = tr!("notify-prepare");
     crate::notify::send(
         bus,
         &summary,
         body,
         "x-office-calendar-symbolic",
         &[
-            ("default", t!("Préparer la note", "Prepare note")),
-            ("preparer", t!("Préparer la note", "Prepare note")),
+            ("default", tr!("prepare-note")),
+            ("preparer", tr!("prepare-note")),
         ],
     )
 }

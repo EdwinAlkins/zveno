@@ -1,8 +1,8 @@
 //! S01 · un aperçu approuve au plus une tentative, sur le double local ou le client gardé (S02).
 
 use zveno_core::SourceRef;
-use zveno_core::lang::{Lang, lang};
 use zveno_core::synthesis::{RawItem, Selection};
+use zveno_i18n::lang::{Lang, lang};
 
 use super::transport::{GenerationError, SynthesisRequest, Transport, generate};
 use crate::storage::Store;

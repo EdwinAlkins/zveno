@@ -1,6 +1,6 @@
 //! Barre du haut : navigation, état de sauvegarde, commandes de capture et menu.
 use super::*;
-use zveno_core::{t, tf};
+use zveno_i18n::tr;
 
 impl Zveno {
     pub(super) fn top_bar(&mut self, ui: &mut egui::Ui) {
@@ -21,10 +21,10 @@ impl Zveno {
             }
             let note = !self.devices.visible && !self.browsing();
             if self.devices.visible {
-                if ui.button(t!("‹  Retour", "‹  Back")).clicked() {
+                if ui.button(tr!("toolbar-back")).clicked() {
                     self.devices.close();
                 }
-            } else if !self.show_home && ui.button(t!("Accueil", "Home")).clicked() {
+            } else if !self.show_home && ui.button(tr!("home")).clicked() {
                 self.browse(None);
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -32,8 +32,7 @@ impl Zveno {
                     if ui
                         .add(
                             egui::Button::new(
-                                egui::RichText::new(t!("Arrêter le test", "Stop test"))
-                                    .color(p.accent),
+                                egui::RichText::new(tr!("toolbar-stop-test")).color(p.accent),
                             )
                             .fill(p.accent_soft)
                             .corner_radius(16.),
@@ -47,7 +46,7 @@ impl Zveno {
                 if !note && capture.phase == zveno_core::capture::Phase::Idle && !capture.closing {
                     if ui
                         .add(
-                            egui::Button::new(t!("+  Nouvelle note", "+  New note"))
+                            egui::Button::new(tr!("toolbar-new-note-button"))
                                 .corner_radius(18.)
                                 .stroke(egui::Stroke::new(1., p.rule))
                                 .fill(p.surface)
@@ -60,7 +59,7 @@ impl Zveno {
                     }
                     if !self.show_home
                         && !self.devices.visible
-                        && ui.button(t!("Réglages", "Settings")).clicked()
+                        && ui.button(tr!("settings")).clicked()
                     {
                         self.settings();
                     }
@@ -68,18 +67,18 @@ impl Zveno {
                 }
                 if note {
                     ui.menu_button("•••", |ui| {
-                        if ui.button(t!("Réglages audio", "Audio settings")).clicked() {
+                        if ui.button(tr!("toolbar-audio-settings")).clicked() {
                             self.settings();
                             ui.close();
                         }
-                        if ui.button(t!("Nouvelle note", "New note")).clicked() {
+                        if ui.button(tr!("toolbar-new-note")).clicked() {
                             self.new_note();
                             ui.close();
                         }
                         if ui
                             .add_enabled(
                                 self.open.is_some(),
-                                egui::Button::new(t!("Relire les ajouts", "Review items")),
+                                egui::Button::new(tr!("review-items")),
                             )
                             .clicked()
                         {
@@ -87,14 +86,14 @@ impl Zveno {
                             ui.close();
                         }
                         if ui
-                            .toggle_value(&mut self.show_preview, t!("Aperçu", "Preview"))
+                            .toggle_value(&mut self.show_preview, tr!("preview"))
                             .changed()
                         {
                             self.reading.visible = false;
                             self.show_verbatim = false;
                         }
                         if ui
-                            .toggle_value(&mut self.show_verbatim, t!("Verbatim", "Transcript"))
+                            .toggle_value(&mut self.show_verbatim, tr!("transcript"))
                             .changed()
                         {
                             self.show_preview = false;
@@ -103,7 +102,7 @@ impl Zveno {
                         if ui
                             .add_enabled(
                                 self.open.is_some(),
-                                egui::Button::new(t!("Exporter…", "Export…")),
+                                egui::Button::new(tr!("toolbar-export")),
                             )
                             .clicked()
                         {
@@ -112,7 +111,7 @@ impl Zveno {
                         }
                     })
                     .response
-                    .on_hover_text(t!("Plus d'actions", "More actions"));
+                    .on_hover_text(tr!("toolbar-more"));
                 }
                 if !self.devices.busy() {
                     self.capture_controls(ui, &capture);
@@ -124,20 +123,16 @@ impl Zveno {
                 }
                 let status = match self.status() {
                     None => String::new(),
-                    Some(SaveStatus::Saved(_)) => t!("Sauvegardé", "Saved").to_owned(),
-                    Some(SaveStatus::Modified) => t!("Sauvegarde…", "Saving…").to_owned(),
+                    Some(SaveStatus::Saved(_)) => tr!("toolbar-saved").to_owned(),
+                    Some(SaveStatus::Modified) => tr!("toolbar-saving").to_owned(),
                     Some(SaveStatus::Failed(err)) => {
-                        tf!("Échec de sauvegarde : {err}", "Could not save: {err}")
+                        tr!("toolbar-not-saved", error = err)
                     }
                 };
                 let failed = matches!(self.status(), Some(SaveStatus::Failed(_)));
                 let detail = match self.status() {
-                    Some(SaveStatus::Saved(rev)) => tf!("Révision {}", "Revision {}", rev.get()),
-                    _ => t!(
-                        "Sauvegarde locale automatique",
-                        "Saved locally and automatically"
-                    )
-                    .to_owned(),
+                    Some(SaveStatus::Saved(rev)) => tr!("toolbar-revision", revision = rev.get()),
+                    _ => tr!("toolbar-saved-help").to_owned(),
                 };
                 ui.label(egui::RichText::new(status).small().color(if failed {
                     p.signal
@@ -149,28 +144,15 @@ impl Zveno {
         });
         recording::indicators(ui, &capture, &self.recorder);
         if let Some(error) = &self.verbatim.error {
-            ui.colored_label(
-                p.signal,
-                tf!(
-                    "Verbatim non sauvegardé · {error}",
-                    "Transcript not saved · {error}"
-                ),
-            );
-            if ui
-                .button(t!("Réessayer la sauvegarde", "Try saving again"))
-                .clicked()
-            {
+            ui.colored_label(p.signal, tr!("toolbar-transcript-not-saved", error = error));
+            if ui.button(tr!("toolbar-save-again")).clicked() {
                 self.retry_voice();
             }
         }
         if self.verbatim.rejected > 0 {
             ui.colored_label(
                 p.signal,
-                tf!(
-                    "{} passage(s) du verbatim refusé(s) par la base · les autres sont sauvegardés",
-                    "{} transcript passage(s) rejected by the database · the others are saved",
-                    self.verbatim.rejected
-                ),
+                tr!("toolbar-rejected", count = self.verbatim.rejected),
             );
         }
         if let Some(err) = self.errors.last() {

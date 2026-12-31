@@ -3,7 +3,7 @@
 //! Rien ne part sans consentement enregistré ni confirmation de l'aperçu (ADR 005).
 use super::{Request, Zveno};
 use eframe::egui;
-use zveno_core::{t, tf};
+use zveno_i18n::tr;
 
 /// Réglages de la voie distante en cours de saisie. La clé n'est gardée que jusqu'au clic.
 #[derive(Default)]
@@ -149,11 +149,7 @@ impl Zveno {
 
     pub(super) fn key_saved(&mut self, result: Result<(), String>) {
         self.reading.remote.status = Some(match result {
-            Ok(()) => t!(
-                "Clé rangée dans le trousseau du système.",
-                "Key stored in the system keyring."
-            )
-            .into(),
+            Ok(()) => tr!("provider-key-stored").into(),
             Err(e) => e,
         });
     }
@@ -164,19 +160,9 @@ impl Zveno {
     /// E01 · Rubrique « Assistant IA » des Réglages : le formulaire du fournisseur externe.
     pub(super) fn remote_settings(&mut self, ui: &mut egui::Ui) {
         self.load_remote();
-        super::theme::section(
-            ui,
-            t!("Fournisseur externe", "External provider"),
-            t!(
-                "Facultatif. Adresse, modèle et clé d'une API compatible OpenAI. Rien ne part sans la case de consentement ni sans confirmation de l'aperçu.",
-                "Optional. Address, model and key of an OpenAI-compatible API. Nothing is sent without the consent box and your confirmation of the preview."
-            ),
-        );
+        super::theme::section(ui, tr!("provider-title"), tr!("provider-help"));
         ui.add_space(6.);
-        if ui
-            .small_button(t!("Actualiser la consommation", "Refresh usage"))
-            .clicked()
-        {
+        if ui.small_button(tr!("provider-refresh")).clicked() {
             self.refresh_usage();
         }
         if let Some(request) = self.remote_form(ui)
@@ -196,28 +182,28 @@ impl Zveno {
             egui::Grid::new("fournisseur")
                 .num_columns(2)
                 .show(ui, |ui| {
-                    ui.label(t!("Adresse", "Address"));
+                    ui.label(tr!("provider-address"));
                     ui.add(
                         egui::TextEdit::singleline(&mut form.base_url)
                             .hint_text("https://api.exemple.com/v1")
                             .desired_width(260.0),
                     );
                     ui.end_row();
-                    ui.label(t!("Modèle", "Model"));
+                    ui.label(tr!("provider-model"));
                     ui.add(egui::TextEdit::singleline(&mut form.model).desired_width(260.0));
                     ui.end_row();
-                    ui.label(t!("Clé", "Key"));
+                    ui.label(tr!("provider-key"));
                     ui.horizontal(|ui| {
                         ui.add(
                             egui::TextEdit::singleline(&mut form.key)
                                 .password(true)
-                                .hint_text(t!("rangée dans le trousseau", "stored in the keyring"))
+                                .hint_text(tr!("provider-key-in-keyring"))
                                 .desired_width(180.0),
                         );
                         if ui
                             .add_enabled(
                                 !form.key.is_empty(),
-                                super::theme::secondary(ui, t!("Ranger la clé", "Store key")),
+                                super::theme::secondary(ui, tr!("provider-store-key")),
                             )
                             .clicked()
                         {
@@ -228,7 +214,7 @@ impl Zveno {
                         }
                     });
                     ui.end_row();
-                    ui.label(t!("Limite par mois", "Monthly limit"));
+                    ui.label(tr!("provider-limit"));
                     ui.horizontal(|ui| {
                         field(
                             ui,
@@ -237,17 +223,11 @@ impl Zveno {
                                 .custom_formatter(|n, _| thousands(n as u64))
                                 .custom_parser(parse_tokens),
                         );
-                        ui.label("tokens");
+                        ui.label(tr!("provider-tokens"));
                         for n in LIMITS {
                             ui.selectable_value(&mut form.monthly_tokens, n, short(n));
                         }
-                        super::theme::help(
-                            ui,
-                            t!(
-                                "Repère : la synthèse d’une heure de réunion réserve 30 000 à 40 000 tokens.",
-                                "For reference: summarizing a one-hour meeting reserves 30,000 to 40,000 tokens."
-                            ),
-                        );
+                        super::theme::help(ui, tr!("provider-limit-help"));
                     });
                     ui.end_row();
                 });
@@ -255,26 +235,23 @@ impl Zveno {
             if (form.base_url.clone(), form.model.clone()) != before {
                 form.consent = false;
             }
-            super::theme::checkbox(ui, true, &mut form.consent,
-                t!("Je suis conscient que mes données seront partagées avec le fournisseur choisi.", "I understand that my data will be shared with the provider I chose."),
-            );
+            super::theme::checkbox(ui, true, &mut form.consent, tr!("provider-consent"));
             let limit = form.monthly_tokens;
             if limit == 0 {
-                ui.colored_label(p.signal, t!("Choisissez une limite. À zéro, rien n’est envoyé.", "Choose a limit. At zero, nothing is sent."));
+                ui.colored_label(p.signal, tr!("provider-limit-missing"));
             } else {
                 ui.horizontal(|ui| {
-                ui.label(tf!(
-                    "Ce mois-ci · {} sur {} tokens", "This month · {} of {} tokens",
-                    thousands(form.used),
-                    thousands(limit)
-                ));
+                    ui.label(tr!(
+                        "provider-usage",
+                        used = thousands(form.used),
+                        limit = thousands(limit)
+                    ));
                     super::theme::help(
                         ui,
-                        &tf!(
-                            "Dont {} réservés et {} incertains. Remis à zéro le 1er du mois (UTC). Estimation : la facture du fournisseur fait foi.",
-                            "Including {} reserved and {} uncertain. Resets on the 1st of the month (UTC). Estimate: the provider's invoice prevails.",
-                            thousands(form.balance.reserved),
-                            thousands(form.balance.uncertain)
+                        &tr!(
+                            "provider-usage-help",
+                            reserved = thousands(form.balance.reserved),
+                            uncertain = thousands(form.balance.uncertain)
                         ),
                     );
                 });
@@ -290,13 +267,10 @@ impl Zveno {
             };
             let valid = config.endpoint().is_some();
             if !valid && !form.base_url.is_empty() {
-                ui.colored_label(
-                    ui.visuals().error_fg_color,
-                    t!("Adresse HTTPS et modèle requis.", "HTTPS address and model required."),
-                );
+                ui.colored_label(ui.visuals().error_fg_color, tr!("provider-incomplete"));
             }
             if ui
-                .add_enabled(valid, super::theme::primary(ui, t!("Enregistrer les réglages", "Save settings")))
+                .add_enabled(valid, super::theme::primary(ui, tr!("provider-save")))
                 .clicked()
             {
                 out = Some(Request::SaveRemoteSettings(

@@ -7,7 +7,7 @@ use eframe::egui::{self, Align2, FontId, Rect, RichText, Sense, Stroke, pos2, ve
 use jiff::civil::Date;
 use jiff::tz::TimeZone;
 use jiff::{Span, Timestamp, Zoned};
-use zveno_core::{t, tf};
+use zveno_i18n::tr;
 
 /// Hauteur d'une heure dans la grille.
 const HOUR: f32 = 46.;
@@ -187,30 +187,27 @@ impl Zveno {
         let mut action = None;
 
         ui.horizontal(|ui| {
-            ui.label(RichText::new(t!("Agenda", "Calendar")).font(theme::title(ui, 32.)));
+            ui.label(RichText::new(tr!("calendar")).font(theme::title(ui, 32.)));
             ui.add_space(14.);
             theme::muted(ui, week_label(start), theme::UI);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = 4.;
                 if ui
                     .button("›")
-                    .on_hover_text(t!("Semaine suivante", "Next week"))
+                    .on_hover_text(tr!("agenda-next-week"))
                     .clicked()
                 {
                     action = Some(Action::Week(self.calendar.week + 1));
                 }
                 if ui
-                    .add_enabled(
-                        self.calendar.week != 0,
-                        egui::Button::new(t!("Aujourd’hui", "Today")),
-                    )
+                    .add_enabled(self.calendar.week != 0, egui::Button::new(tr!("today")))
                     .clicked()
                 {
                     action = Some(Action::Week(0));
                 }
                 if ui
                     .button("‹")
-                    .on_hover_text(t!("Semaine précédente", "Previous week"))
+                    .on_hover_text(tr!("agenda-previous-week"))
                     .clicked()
                 {
                     action = Some(Action::Week(self.calendar.week - 1));
@@ -229,10 +226,10 @@ impl Zveno {
                     ui.set_width(ui.available_width().min(560.));
                     super::icons::inline(ui, Icon::Calendar, 40., p.ink);
                     ui.add_space(8.);
-                    ui.label(RichText::new(t!("Aucun agenda branché", "No calendar connected")).font(theme::title(ui, 22.)));
-                    theme::muted(ui, t!("Importez l’export de Google Agenda, ou collez son adresse secrète iCal, pour voir vos réunions ici.", "Import a Google Calendar export, or paste its secret iCal address, to see your meetings here."), theme::UI);
+                    ui.label(RichText::new(tr!("agenda-none")).font(theme::title(ui, 22.)));
+                    theme::muted(ui, tr!("agenda-none-help"), theme::UI);
                     ui.add_space(10.);
-                    if ui.add(theme::primary(ui, t!("Brancher l’agenda", "Connect calendar"))).clicked() {
+                    if ui.add(theme::primary(ui, tr!("agenda-connect"))).clicked() {
                         action = Some(Action::Connect);
                     }
                 });
@@ -244,10 +241,7 @@ impl Zveno {
         if let Some(error) = view.error {
             ui.horizontal_wrapped(|ui| {
                 ui.colored_label(p.signal, super::agenda::error_text(error));
-                if ui
-                    .small_button(t!("Réglages de l’agenda", "Calendar settings"))
-                    .clicked()
-                {
+                if ui.small_button(tr!("agenda-settings")).clicked() {
                     action = Some(Action::Connect);
                 }
             });
@@ -272,32 +266,18 @@ impl Zveno {
         if let Some(t) = view.imported_utc_ms {
             let days_old = (now - t) / 86_400_000;
             if days_old >= 7 || to > t + crate::agenda::CALENDAR_SPAN_MS {
-                theme::muted(
-                    ui,
-                    tf!(
-                        "Export importé il y a {days_old} j : les réunions ajoutées depuis n’apparaissent pas.",
-                        "Export imported {days_old} d ago: meetings added since then are not shown."
-                    ),
-                    theme::SMALL,
-                );
+                theme::muted(ui, tr!("agenda-export-old", days = days_old), theme::SMALL);
             }
         }
         if outside {
-            theme::muted(
-                ui,
-                t!(
-                    "L’agenda affiche deux ans en arrière et six semaines à venir.",
-                    "The calendar shows two years back and six weeks ahead."
-                ),
-                theme::SMALL,
-            );
+            theme::muted(ui, tr!("agenda-range"), theme::SMALL);
         }
 
         let width = ui.available_width();
         let wide = width >= 640. + CARD;
         if let Some(meeting) = selected.as_ref().filter(|_| !wide) {
             // Fiche seule, avec retour à la semaine.
-            if ui.button(t!("‹  Semaine", "‹  Week")).clicked() {
+            if ui.button(tr!("agenda-previous-week-button")).clicked() {
                 action = Some(Action::Select(None));
             }
             ui.add_space(6.);
@@ -654,13 +634,7 @@ fn week_list(
         }
     }
     if !any {
-        ui.label(
-            RichText::new(t!(
-                "Aucune réunion cette semaine.",
-                "No meetings this week."
-            ))
-            .color(p.muted),
-        );
+        ui.label(RichText::new(tr!("agenda-empty-week")).color(p.muted));
     }
     action
 }
@@ -687,7 +661,7 @@ fn meeting_card(
                     egui::Label::new(RichText::new(&m.title).font(theme::title(ui, 22.))).wrap(),
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
-                    if super::icons::icon_button(ui, Icon::Close, t!("Fermer", "Close")).clicked() {
+                    if super::icons::icon_button(ui, Icon::Close, tr!("close")).clicked() {
                         action = Some(Action::Select(None));
                     }
                 });
@@ -700,9 +674,9 @@ fn meeting_card(
             ui.horizontal_wrapped(|ui| {
                 if let Some(url) = &m.conference {
                     let label = if url.contains("meet.google.com") {
-                        t!("Rejoindre Google Meet", "Join Google Meet")
+                        tr!("agenda-join-meet")
                     } else {
-                        t!("Rejoindre la visio", "Join the meeting")
+                        tr!("agenda-join")
                     };
                     if ui
                         .add(theme::primary(ui, label))
@@ -715,7 +689,7 @@ fn meeting_card(
                 }
                 if let Some(note) = linked {
                     if ui
-                        .add(theme::secondary(ui, t!("Ouvrir la note", "Open note")))
+                        .add(theme::secondary(ui, tr!("open-note")))
                         .on_hover_cursor(egui::CursorIcon::PointingHand)
                         .clicked()
                     {
@@ -723,9 +697,9 @@ fn meeting_card(
                     }
                 } else {
                     let label = if m.end_utc_ms < now {
-                        t!("Créer une note", "Create a note")
+                        tr!("agenda-create-note")
                     } else {
-                        t!("Préparer la note", "Prepare note")
+                        tr!("prepare-note")
                     };
                     if ui
                         .add(theme::secondary(ui, label))
@@ -760,12 +734,15 @@ fn meeting_card(
             }
 
             if !m.attendees.is_empty() {
-                section(ui, &format!("Participants · {}", m.attendees.len()));
+                section(
+                    ui,
+                    &format!("{} · {}", tr!("participants"), m.attendees.len()),
+                );
                 let names: Vec<&str> = m.attendees.iter().take(12).map(String::as_str).collect();
                 let more = m.attendees.len().saturating_sub(names.len());
                 let mut text = names.join(", ");
                 if more > 0 {
-                    text.push_str(&tf!(" et {more} autres", " and {more} more"));
+                    text.push_str(&tr!("agenda-more-people", more = more));
                 }
                 theme::muted(ui, text, theme::SECONDARY);
             }
@@ -783,7 +760,7 @@ fn meeting_card(
                     .filter(|l| !m.attachments.iter().any(|d| &d.url == l))
                     .collect();
                 if !links.is_empty() {
-                    section(ui, t!("Liens", "Links"));
+                    section(ui, tr!("agenda-links"));
                     for link in links {
                         let short: String = link
                             .trim_start_matches("https://")

@@ -1,7 +1,7 @@
 //! E01 · Page Réglages, rangée en rubriques : l'utile d'abord (gabarits, assistant, agenda),
 //! le technique (appareils audio) en dernier. Chaque rubrique délègue à son module.
-use zveno_core::lang::{self, Lang};
-use zveno_core::t;
+use zveno_i18n::lang::{self, Lang};
+use zveno_i18n::tr;
 
 use eframe::egui;
 
@@ -50,11 +50,11 @@ impl SettingsTab {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::General => t!("Général", "General"),
-            Self::Assistant => t!("Assistant IA", "AI assistant"),
-            Self::Agenda => t!("Agenda", "Calendar"),
-            Self::Privacy => t!("Confidentialité", "Privacy"),
-            Self::Audio => "Audio",
+            Self::General => tr!("settings-tab-general"),
+            Self::Assistant => tr!("settings-tab-assistant"),
+            Self::Agenda => tr!("settings-tab-calendar"),
+            Self::Privacy => tr!("settings-tab-privacy"),
+            Self::Audio => tr!("settings-audio"),
         }
     }
 }
@@ -83,17 +83,10 @@ impl Zveno {
 
     /// Interface et réponses de l'IA. Effet immédiat, sans toucher aux notes existantes.
     fn language_settings(&mut self, ui: &mut egui::Ui) {
-        theme::section(
-            ui,
-            t!("Langue de l’application", "Application language"),
-            t!(
-                "Pour l’interface et les réponses de l’IA. Vos notes existantes ne sont pas traduites. La langue parlée en réunion se choisit dans Audio.",
-                "For the interface and AI answers. Your existing notes are not translated. Choose the language spoken in meetings under Audio."
-            ),
-        );
+        theme::section(ui, tr!("settings-language"), tr!("settings-language-help"));
         let mut chosen = self.language;
         ui.horizontal_wrapped(|ui| {
-            ui.selectable_value(&mut chosen, None, t!("Système", "System"));
+            ui.selectable_value(&mut chosen, None, tr!("system-default"));
             for lang in Lang::ALL {
                 ui.selectable_value(&mut chosen, Some(lang), lang.name());
             }
@@ -120,7 +113,7 @@ impl Zveno {
     pub(super) fn settings_page(&mut self, ui: &mut egui::Ui, audio_available: bool) {
         let small = ui.available_width() < 370.;
         ui.label(
-            egui::RichText::new(t!("Réglages", "Settings"))
+            egui::RichText::new(tr!("settings"))
                 .font(theme::title(ui, if small { 24. } else { 31. })),
         );
         ui.add_space(10.);

@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/zveno-core", "crates/zveno-application", "crates/zveno-dtln", "apps/desktop"]
+members = ["crates/zveno-i18n", "crates/zveno-core", "crates/zveno-application", "crates/zveno-dtln", "apps/desktop"]
 resolver = "3"
 
 [workspace.package]

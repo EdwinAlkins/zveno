@@ -10,7 +10,7 @@ use crate::capture::{
 use eframe::egui::{self, Color32, RichText, Stroke, vec2};
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::time::{Duration, Instant};
-use zveno_core::{t, tf};
+use zveno_i18n::tr;
 
 #[derive(Default)]
 pub(super) struct Devices {
@@ -73,10 +73,7 @@ impl Devices {
                 }
                 Err(TryRecvError::Empty) => ctx.request_repaint_after(Duration::from_millis(60)),
                 _ => {
-                    self.error = Some(t!(
-                        "Périphériques indisponibles. Vérifiez le service audio et pactl, puis actualisez.",
-                        "Devices unavailable. Check the audio service and pactl, then refresh."
-                    ));
+                    self.error = Some(tr!("devices-unavailable"));
                     self.pending = None;
                 }
             }
@@ -97,7 +94,7 @@ impl Devices {
     pub fn show(&mut self, ui: &mut egui::Ui, available: bool) {
         let p = theme::palette(ui.ctx());
         let small = ui.available_width() < 370.;
-        let title = RichText::new(t!("Appareils audio", "Audio devices"))
+        let title = RichText::new(tr!("devices-title"))
             .font(theme::title(ui, if small { 20. } else { 24. }));
         if small {
             ui.label(title.clone());
@@ -106,18 +103,12 @@ impl Devices {
             if !small {
                 ui.label(title);
             }
-            theme::help(
-                ui,
-                t!(
-                    "Testez un appareil à la fois. Seul le niveau sonore est affiché, sans enregistrement ni transcription.",
-                    "Test one device at a time. Only the sound level is shown, with no recording or transcription."
-                ),
-            );
+            theme::help(ui, tr!("devices-help"));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui
                     .add_enabled(
                         self.pending.is_none(),
-                        egui::Button::new(t!("Actualiser", "Refresh"))
+                        egui::Button::new(tr!("refresh"))
                             .fill(p.surface)
                             .stroke(Stroke::new(1., p.rule))
                             .corner_radius(17.),
@@ -131,13 +122,7 @@ impl Devices {
         });
         ui.add_space(5.);
         if !available {
-            ui.colored_label(
-                p.signal,
-                t!(
-                    "Terminez la capture en cours avant de tester un appareil.",
-                    "Finish the current recording before testing a device."
-                ),
-            );
+            ui.colored_label(p.signal, tr!("devices-recording"));
         }
         if let Some(error) = self.error {
             ui.colored_label(p.signal, error);
@@ -145,7 +130,7 @@ impl Devices {
         if self.pending.is_some() {
             ui.horizontal(|ui| {
                 ui.spinner();
-                ui.label(t!("Recherche des périphériques…", "Looking for devices…"));
+                ui.label(tr!("devices-looking"));
             });
         }
         let Some(inventory) = &self.inventory else {
@@ -155,20 +140,14 @@ impl Devices {
         for output in [false, true] {
             ui.add_space(17.);
             let label = if output {
-                t!("Haut-parleurs et casques", "Speakers and headphones")
+                tr!("devices-outputs")
             } else {
-                "Microphones"
+                tr!("devices-microphones")
             };
             ui.horizontal(|ui| {
                 ui.label(RichText::new(label).strong().size(17.));
                 if output {
-                    theme::help(
-                        ui,
-                        t!(
-                            "La jauge mesure le son de toutes les applications sur cette sortie. Pour l’écouter, baissez le volume puis choisissez « Jouer un son ».",
-                            "The meter measures the sound of all applications on this output. To hear it, lower the volume, then choose “Play a sound”."
-                        ),
-                    );
+                    theme::help(ui, tr!("devices-outputs-help"));
                 }
             });
             ui.add_space(3.);
@@ -177,12 +156,9 @@ impl Devices {
                 ui.colored_label(
                     p.muted,
                     if output {
-                        t!(
-                            "Aucune sortie avec moniteur disponible.",
-                            "No output with a monitor available."
-                        )
+                        tr!("devices-no-output")
                     } else {
-                        t!("Aucun microphone disponible.", "No microphone available.")
+                        tr!("devices-no-microphone")
                     },
                 );
             }
@@ -209,18 +185,9 @@ impl Devices {
         if hidden > 0 {
             ui.add_space(8.);
             let text = if self.all {
-                t!(
-                    "Masquer les appareils non branchés",
-                    "Hide unplugged devices"
-                )
-                .to_owned()
-            } else if hidden == 1 {
-                t!("Afficher 1 appareil non branché", "Show 1 unplugged device").to_owned()
+                tr!("devices-hide-unplugged").to_owned()
             } else {
-                tf!(
-                    "Afficher {hidden} appareils non branchés",
-                    "Show {hidden} unplugged devices"
-                )
+                tr!("devices-show-unplugged", count = hidden)
             };
             if ui.link(text).clicked() {
                 self.all = !self.all;
@@ -297,26 +264,23 @@ fn device(
                             egui::Label::new(RichText::new(title).size(15.).strong()).truncate(),
                         )
                         .on_hover_text(&source.description);
-                        let prefix = if default {
-                            t!("Par défaut  ·  ", "Default  ·  ")
-                        } else {
-                            ""
-                        };
+                        let prefix = if default { tr!("devices-default") } else { "" };
                         let route = source
                             .active_port
                             .as_deref()
                             .or(source.bus.as_deref())
                             .unwrap_or(if mic {
-                                t!("Entrée", "Input")
+                                tr!("devices-input")
                             } else {
-                                t!("Sortie", "Output")
+                                tr!("devices-output")
                             });
                         ui.add(
                             egui::Label::new(
-                                RichText::new(tf!(
-                                    "{prefix}{route}  ·  n° {}",
-                                    "{prefix}{route}  ·  no. {}",
-                                    source.index
+                                RichText::new(tr!(
+                                    "devices-route",
+                                    prefix = prefix,
+                                    route = route,
+                                    index = source.index
                                 ))
                                 .small()
                                 .color(p.muted),
@@ -328,10 +292,9 @@ fn device(
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let button = if active {
-                        egui::Button::new(RichText::new(t!("Arrêter", "Stop")).color(p.paper))
-                            .fill(p.accent)
+                        egui::Button::new(RichText::new(tr!("stop")).color(p.paper)).fill(p.accent)
                     } else {
-                        egui::Button::new(t!("Tester", "Test"))
+                        egui::Button::new(tr!("devices-test"))
                             .fill(p.paper)
                             .stroke(Stroke::new(1., p.rule))
                     };
@@ -353,16 +316,16 @@ fn device(
                 ui.horizontal_wrapped(|ui| {
                     if !level.connected {
                         ui.spinner();
-                        ui.small(t!("Connexion…", "Connecting…"));
+                        ui.small(tr!("devices-connecting"));
                     } else {
                         if !mic
                             && ui
                                 .add_enabled(
                                     !level.playing,
                                     egui::Button::new(if level.playing {
-                                        t!("Lecture…", "Playing…")
+                                        tr!("devices-playing")
                                     } else {
-                                        t!("Jouer un son", "Play a sound")
+                                        tr!("devices-play")
                                     })
                                     .fill(p.accent_soft)
                                     .corner_radius(14.),
@@ -372,14 +335,11 @@ fn device(
                             action = Some(Action::Play);
                         }
                         let hint = if db.is_none() {
-                            t!("En attente du signal…", "Waiting for a signal…")
+                            tr!("devices-waiting")
                         } else if mic {
-                            t!(
-                                "Parlez pour vérifier le niveau.",
-                                "Speak to check the level."
-                            )
+                            tr!("devices-speak")
                         } else {
-                            t!("Niveau de la sortie en direct", "Live output level")
+                            tr!("devices-live-output")
                         };
                         ui.label(RichText::new(hint).small().color(p.muted));
                     }
@@ -429,7 +389,7 @@ pub(super) fn gauge(ui: &mut egui::Ui, db: Option<f32>) {
         bars(ui, vec2(width, 16.), db);
         let label = match db {
             None => "— dBFS".into(),
-            Some(v) if !v.is_finite() => "Silence".into(),
+            Some(v) if !v.is_finite() => tr!("silence").into(),
             Some(v) => format!("{v:.0} dBFS"),
         };
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {

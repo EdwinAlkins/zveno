@@ -1,8 +1,7 @@
 //! Langue de l'application : interface, documents produits et réponses de l'IA.
 //!
-//! Les deux versions d'un texte sont écrites côte à côte avec [`t!`](crate::t) et
-//! [`tf!`](crate::tf) : en oublier une ne compile pas. Le français reste la langue par
-//! défaut des bibliothèques et des tests, l'exécutable choisit au démarrage.
+//! Le français reste la langue par défaut des bibliothèques et des tests, l'exécutable choisit
+//! au démarrage.
 use std::cell::Cell;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -16,7 +15,7 @@ pub enum Lang {
 impl Lang {
     pub const ALL: [Self; 2] = [Self::Fr, Self::En];
 
-    /// Clé stable des préférences, aussi comprise par les moteurs locaux.
+    /// Clé stable des préférences.
     pub fn key(self) -> &'static str {
         match self {
             Self::Fr => "fr",
@@ -92,28 +91,6 @@ pub fn with<T>(lang: Lang, run: impl FnOnce() -> T) -> T {
     run()
 }
 
-/// Texte fixe : `t!("Rechercher", "Search")`.
-#[macro_export]
-macro_rules! t {
-    ($fr:expr, $en:expr $(,)?) => {
-        match $crate::lang::lang() {
-            $crate::lang::Lang::Fr => $fr,
-            $crate::lang::Lang::En => $en,
-        }
-    };
-}
-
-/// Texte composé : `tf!("{} notes", "{} notes", n)`. Les deux formats sont vérifiés.
-#[macro_export]
-macro_rules! tf {
-    ($fr:literal, $en:literal $($args:tt)*) => {
-        match $crate::lang::lang() {
-            $crate::lang::Lang::Fr => ::std::format!($fr $($args)*),
-            $crate::lang::Lang::En => ::std::format!($en $($args)*),
-        }
-    };
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -135,10 +112,8 @@ mod tests {
 
     #[test]
     fn langue_fixee_pour_un_fil_puis_rendue() {
-        let n = 2;
-        assert_eq!(t!("Rechercher", "Search"), "Rechercher");
+        assert_eq!(lang(), Lang::Fr);
         with(Lang::En, || {
-            assert_eq!(tf!("{n} résultats", "{n} results"), "2 results");
             with(Lang::Fr, || assert_eq!(lang(), Lang::Fr));
             assert_eq!(lang(), Lang::En);
             let other = std::thread::spawn(lang).join().unwrap();

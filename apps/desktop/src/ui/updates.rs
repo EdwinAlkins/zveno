@@ -4,7 +4,7 @@ use std::sync::mpsc::{Receiver, TryRecvError, channel};
 use std::time::{Duration, SystemTime};
 
 use eframe::egui::{self, RichText};
-use zveno_core::{t, tf};
+use zveno_i18n::tr;
 
 use super::preview::{self, Line};
 use super::{Zveno, theme};
@@ -125,7 +125,7 @@ impl Zveno {
         theme::banner(ui, "mise-a-jour", fill, |ui| {
             ui.horizontal_wrapped(|ui| {
                 self.update_actions(ui);
-                if ui.small_button(t!("Plus tard", "Later")).clicked() {
+                if ui.small_button(tr!("update-later")).clicked() {
                     self.updates.later = self.updates.latest();
                     if let Some(version) = self.updates.later {
                         self.save_preference(LATER_KEY, &version.to_string());
@@ -139,17 +139,8 @@ impl Zveno {
         let Some(version) = self.updates.latest() else {
             return;
         };
-        ui.label(
-            RichText::new(tf!(
-                "Zveno {version} est disponible",
-                "Zveno {version} is available"
-            ))
-            .strong(),
-        );
-        if ui
-            .button(t!("Voir les nouveautés", "See what's new"))
-            .clicked()
-        {
+        ui.label(RichText::new(tr!("update-available", version = version.to_string())).strong());
+        if ui.button(tr!("update-see-notes")).clicked() {
             self.updates.notes = true;
         }
         self.copy_command(ui);
@@ -160,7 +151,7 @@ impl Zveno {
             return;
         }
         if ui
-            .button(t!("Copier la commande", "Copy command"))
+            .button(tr!("update-copy-command"))
             .on_hover_text(COMMAND)
             .clicked()
         {
@@ -168,14 +159,7 @@ impl Zveno {
             self.updates.copied = true;
         }
         if self.updates.copied {
-            theme::muted(
-                ui,
-                t!(
-                    "Copiée. Collez-la dans un terminal, puis quittez et rouvrez Zveno.",
-                    "Copied. Paste it in a terminal, then quit and reopen Zveno."
-                ),
-                theme::SECONDARY,
-            );
+            theme::muted(ui, tr!("update-copied"), theme::SECONDARY);
         }
     }
 
@@ -187,7 +171,7 @@ impl Zveno {
         let mut close = false;
         let modal = egui::Modal::new(egui::Id::unique("nouveautes")).show(ctx, |ui| {
             ui.set_width(520_f32.min(ctx.content_rect().width() - 60.));
-            ui.label(RichText::new(t!("Nouveautés", "What's new")).font(theme::title(ui, 24.)));
+            ui.label(RichText::new(tr!("update-notes")).font(theme::title(ui, 24.)));
             ui.add_space(8.);
             egui::ScrollArea::vertical()
                 .max_height((ctx.content_rect().height() - 220.).max(120.))
@@ -208,10 +192,10 @@ impl Zveno {
             ui.horizontal_wrapped(|ui| {
                 self.copy_command(ui);
                 ui.hyperlink_to(
-                    t!("Ouvrir la page", "Open the page"),
+                    tr!("update-open-page"),
                     format!("https://github.com/EdwinAlkins/zveno/releases/tag/v{latest}"),
                 );
-                close = ui.button(t!("Fermer", "Close")).clicked();
+                close = ui.button(tr!("close")).clicked();
             });
         });
         if close || modal.should_close() {
@@ -220,58 +204,34 @@ impl Zveno {
     }
 
     pub(super) fn update_settings(&mut self, ui: &mut egui::Ui) {
-        theme::section(
-            ui,
-            t!("Mises à jour", "Updates"),
-            t!(
-                "Zveno lit la liste des versions sur son site, hébergé par GitHub, au démarrage puis une fois par jour. Il n’envoie rien sur vous ni sur vos notes. Comme pour tout site, GitHub voit votre adresse IP. Rien n’est installé sans vous.",
-                "Zveno reads the list of versions on its website, hosted by GitHub, at startup and then once a day. It sends nothing about you or your notes. As with any website, GitHub sees your IP address. Nothing is installed without you."
-            ),
-        );
+        theme::section(ui, tr!("update-title"), tr!("update-help"));
         let mut on = !self.updates.off;
-        if theme::checkbox(
-            ui,
-            true,
-            &mut on,
-            t!(
-                "Prévenir quand une nouvelle version existe",
-                "Tell me when a new version is available"
-            ),
-        )
-        .changed()
-        {
+        if theme::checkbox(ui, true, &mut on, tr!("update-notify")).changed() {
             self.updates.off = !on;
             self.save_preference(KEY, if on { "oui" } else { "non" });
         }
         ui.horizontal_wrapped(|ui| {
             theme::muted(
                 ui,
-                tf!(
-                    "Version installée : {}",
-                    "Installed version: {}",
-                    Version::installed()
+                tr!(
+                    "update-installed",
+                    version = Version::installed().to_string()
                 ),
                 theme::SECONDARY,
             );
             let checking = self.updates.pending.is_some();
             let ready = self.updates.fetch.is_some() && !checking;
             if ui
-                .add_enabled(
-                    ready,
-                    egui::Button::new(t!("Vérifier maintenant", "Check now")),
-                )
+                .add_enabled(ready, egui::Button::new(tr!("update-check-now")))
                 .clicked()
             {
                 self.updates.start(Some(ui.ctx().clone()));
             }
             let state = match self.updates.last {
-                _ if checking => t!("Vérification…", "Checking…"),
-                Some(Err(_)) => t!(
-                    "Vérification impossible. Réessayez plus tard.",
-                    "Could not check. Try again later."
-                ),
+                _ if checking => tr!("recording-checking"),
+                Some(Err(_)) => tr!("update-check-failed"),
                 Some(Ok(())) if self.updates.found.is_empty() => {
-                    t!("Zveno est à jour.", "Zveno is up to date.")
+                    tr!("update-none")
                 }
                 _ => "",
             };

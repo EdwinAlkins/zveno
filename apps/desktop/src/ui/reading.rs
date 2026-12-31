@@ -7,7 +7,7 @@ use zveno_core::{
     Decision, Inspection, NoteId, ProposalId, Review, SaveStatus, SegmentId, SourceRef,
 };
 use zveno_core::{synthesis, templates::Template};
-use zveno_core::{t, tf};
+use zveno_i18n::tr;
 
 #[derive(Default)]
 pub(super) struct Reading {
@@ -50,22 +50,13 @@ pub(super) const MEETING_PREFIX: &str = "gabarit_reunion:";
 pub(super) const DEFAULT_KEY: &str = "gabarit_defaut";
 
 fn local_hint() -> &'static str {
-    t!(
-        "Prépare l'aperçu de toute la séance. Rien n'est lancé avant confirmation.",
-        "Prepares a preview of the whole session. Nothing starts before you confirm."
-    )
+    tr!("review-local-help")
 }
 fn remote_hint() -> &'static str {
-    t!(
-        "Prépare l'aperçu du texte exact qui partira chez le fournisseur.",
-        "Prepares a preview of the exact text that will be sent to the provider."
-    )
+    tr!("review-remote-help")
 }
 fn remote_preview() -> &'static str {
-    t!(
-        "Texte exact qui partira vers",
-        "Exact text that will be sent to"
-    )
+    tr!("review-exact-text")
 }
 
 impl Reading {
@@ -155,54 +146,24 @@ impl Zveno {
                 let mut configure = false;
                 if empty {
                     ui.add_space(6.);
-                    ui.label(
-                        egui::RichText::new(t!("Pas encore de synthèse", "No summary yet"))
-                            .strong()
-                            .size(16.),
-                    );
-                    super::theme::muted(
-                        ui,
-                        t!(
-                            "Zveno propose décisions, actions et questions à partir du verbatim, chacune avec sa source. Vous validez chaque ajout.",
-                            "Zveno suggests decisions, actions and questions from the transcript, each with its source. You approve every item."
-                        ),
-                        super::theme::SECONDARY,
-                    );
+                    ui.label(egui::RichText::new(tr!("review-empty")).strong().size(16.));
+                    super::theme::muted(ui, tr!("review-empty-help"), super::theme::SECONDARY);
                     ui.add_space(8.);
                 }
                 let capturing = self.capturing_into(&session);
                 if capturing {
-                    super::theme::muted(
-                        ui,
-                        t!(
-                            "La synthèse se lance quand l’enregistrement est arrêté et le verbatim transcrit.",
-                            "You can summarize once the recording has stopped and the audio is transcribed."
-                        ),
-                        super::theme::SECONDARY,
-                    );
+                    super::theme::muted(ui, tr!("review-not-ready"), super::theme::SECONDARY);
                 }
                 if local.is_none() && remote.is_none() {
-                    super::theme::muted(
-                        ui,
-                        t!(
-                            "Aucun moteur de synthèse n'est configuré.",
-                            "No summary engine is set up."
-                        ),
-                        super::theme::SECONDARY,
-                    );
-                    configure = ui
-                        .link(t!("Régler l'assistant…", "Set up the assistant…"))
-                        .clicked();
+                    super::theme::muted(ui, tr!("review-no-engine"), super::theme::SECONDARY);
+                    configure = ui.link(tr!("review-set-up-assistant")).clicked();
                 }
                 ui.horizontal_wrapped(|ui| {
                     if let Some(local) = &local
                         && ui
                             .add_enabled(
                                 !capturing,
-                                super::theme::secondary(
-                                    ui,
-                                    t!("Proposer des ajouts à valider", "Suggest items to approve"),
-                                ),
+                                super::theme::secondary(ui, tr!("review-suggest")),
                             )
                             .on_hover_text(local_hint())
                             .clicked()
@@ -215,7 +176,7 @@ impl Zveno {
                     }
                     if let Some((settings, endpoint)) = &remote {
                         let host = settings.config.host().unwrap_or_default();
-                        let label = tf!("Générer chez {host}", "Generate at {host}");
+                        let label = tr!("review-generate-at", host = host);
                         let button = if local.is_some() {
                             super::theme::secondary(ui, &label)
                         } else {
@@ -248,7 +209,7 @@ impl Zveno {
             }
             None => {}
             Some(None) => {
-                ui.small(t!("Préparation de l'aperçu…", "Preparing the preview…"));
+                ui.small(tr!("review-preview-loading"));
             }
             Some(Some(preview)) => {
                 let distant = preview.destination != crate::inference::LOCAL_DESTINATION;
@@ -257,21 +218,21 @@ impl Zveno {
                     let left = form.monthly_tokens.saturating_sub(form.used);
                     ui.colored_label(
                         p.accent,
-                        tf!(
-                            "{} {} · modèle {} · {} sources · environ {} tokens, {} restants",
-                            "{} {} · model {} · {} sources · about {} tokens, {} left",
-                            remote_preview(),
-                            preview.destination,
-                            preview.model,
-                            preview.sources,
-                            preview.estimated_tokens,
-                            left
+                        tr!(
+                            "review-preview-remote",
+                            lead = remote_preview(),
+                            destination = preview.destination.as_str(),
+                            model = preview.model.as_str(),
+                            sources = preview.sources,
+                            tokens = preview.estimated_tokens,
+                            left = left
                         ),
                     );
                 } else {
-                    ui.label(tf!(
-                        "Texte exact analysé sur cet ordinateur · {} sources · {} · rien ne quitte le poste", "Exact text analyzed on this computer · {} sources · {} · nothing leaves it",
-                        preview.sources, preview.model
+                    ui.label(tr!(
+                        "review-preview-local",
+                        sources = preview.sources,
+                        model = preview.model.as_str()
                     ));
                 }
                 egui::ScrollArea::vertical()
@@ -282,9 +243,9 @@ impl Zveno {
                     });
                 ui.horizontal(|ui| {
                     let launch = if distant {
-                        t!("Envoyer et lancer", "Send and start")
+                        tr!("review-send")
                     } else {
-                        t!("Lancer la synthèse", "Start summary")
+                        tr!("review-start")
                     };
                     if ui.add(super::theme::primary(ui, launch)).clicked() {
                         let engine = if distant {
@@ -299,7 +260,7 @@ impl Zveno {
                             engine,
                         });
                     }
-                    if ui.button(t!("Annuler", "Cancel")).clicked() {
+                    if ui.button(tr!("cancel")).clicked() {
                         request = Some(Request::RefuseSynthesis(session.clone()));
                     }
                 });
@@ -362,8 +323,8 @@ impl Zveno {
             .is_none_or(|p| p.items.is_empty());
         let state = &mut self.reading;
         ui.horizontal_wrapped(|ui| {
-            ui.heading(t!("Relecture", "Review"));
-            if ui.small_button(t!("Replier", "Collapse")).clicked() {
+            ui.heading(tr!("review-title"));
+            if ui.small_button(tr!("collapse")).clicked() {
                 state.visible = false;
             }
         });
@@ -375,7 +336,7 @@ impl Zveno {
         }
         let Some(page) = &state.page else {
             if state.loading {
-                ui.small(t!("Chargement…", "Loading…"));
+                ui.small(tr!("loading"));
             }
             return;
         };
@@ -389,10 +350,10 @@ impl Zveno {
                     ui.add(
                         egui::ProgressBar::new(done as f32 / total as f32)
                             .desired_width(240.0)
-                            .text(tf!(
-                                "Tranche {} sur {total}",
-                                "Part {} of {total}",
-                                (done + 1).min(total)
+                            .text(tr!(
+                                "review-part",
+                                part = (done + 1).min(total),
+                                total = total
                             )),
                     );
                 }
@@ -400,11 +361,7 @@ impl Zveno {
                 ui.ctx()
                     .request_repaint_after(std::time::Duration::from_millis(500));
             }
-            if page.running
-                && ui
-                    .button(t!("Annuler la synthèse", "Cancel summary"))
-                    .clicked()
-            {
+            if page.running && ui.button(tr!("review-cancel-summary")).clicked() {
                 if let Some(session) = self.current_session().cloned()
                     && let Err(e) = self.send(Request::CancelJob(session))
                 {
@@ -415,11 +372,7 @@ impl Zveno {
         }
         let ready = matches!(status,Some(SaveStatus::Saved(rev)) if rev==page.base);
         if ready
-            && let Some(segment) = super::report::proofs(
-                ui,
-                t!("Sources du compte rendu", "Summary sources"),
-                &page.report,
-            )
+            && let Some(segment) = super::report::proofs(ui, tr!("review-sources"), &page.report)
         {
             self.jump_to_proof(segment);
             return;
@@ -428,11 +381,8 @@ impl Zveno {
             let idle = !state.loading && !state.saving;
             let refresh = ui
                 .horizontal_wrapped(|ui| {
-                    ui.label(t!(
-                        "La note a changé depuis la synthèse.",
-                        "The note has changed since the summary."
-                    ));
-                    ui.add_enabled(idle, egui::Button::new(t!("Actualiser", "Refresh")))
+                    ui.label(tr!("review-note-changed"));
+                    ui.add_enabled(idle, egui::Button::new(tr!("refresh")))
                         .clicked()
                 })
                 .inner;
@@ -476,11 +426,8 @@ impl Zveno {
                 if plan.sections.iter().all(|s| s.items.is_empty()) {
                     ui.add_space(6.);
                     ui.label(
-                        egui::RichText::new(t!(
-                            "Aucun ajout pour ce gabarit.",
-                            "No items for this template."
-                        ))
-                        .color(super::theme::palette(ui.ctx()).muted),
+                        egui::RichText::new(tr!("review-nothing"))
+                            .color(super::theme::palette(ui.ctx()).muted),
                     );
                 }
                 for section in plan.sections.iter().filter(|s| !s.items.is_empty()) {
@@ -492,19 +439,11 @@ impl Zveno {
                 }
                 if plan.template == Template::Individual {
                     ui.separator();
-                    ui.strong(t!("Annotations privées", "Private annotations"));
-                    ui.small(tf!(
-                        "{} bloc(s) dans l’original, conservés localement",
-                        "{} block(s) in the original, kept locally",
-                        plan.private_count
-                    ));
+                    ui.strong(tr!("review-private"));
+                    ui.small(tr!("review-private-count", count = plan.private_count));
                 }
                 if plan.withdrawn > 0 {
-                    ui.small(tf!(
-                        "{} ajout(s) ignoré(s)",
-                        "{} item(s) dismissed",
-                        plan.withdrawn
-                    ));
+                    ui.small(tr!("review-dismissed-count", count = plan.withdrawn));
                 }
             });
         let Panel {
@@ -536,17 +475,17 @@ impl Zveno {
 }
 
 fn history(ui: &mut egui::Ui, page: &ReviewPage, version: &mut Option<usize>) -> bool {
-    ui.collapsing(t!("Note d'origine", "Original note"), |ui| {
+    ui.collapsing(tr!("review-original-note"), |ui| {
         ui.label(&page.original);
     });
     if !page.history.is_empty() {
         ui.horizontal_wrapped(|ui| {
-            ui.selectable_value(&mut *version, None, t!("Propositions", "Suggestions"));
+            ui.selectable_value(&mut *version, None, tr!("review-suggestions"));
             for (i, v) in page.history.iter().enumerate() {
                 ui.selectable_value(
                     &mut *version,
                     Some(i),
-                    tf!("Lecture {}", "Reading {}", v.number.get()),
+                    tr!("review-reading", number = v.number.get()),
                 );
             }
         });
@@ -559,20 +498,15 @@ fn history(ui: &mut egui::Ui, page: &ReviewPage, version: &mut Option<usize>) ->
         ui.small(format!(
             "Note v{} · {}",
             v.base.get(),
-            v.parent
-                .map_or(t!("première lecture", "first reading").into(), |n| tf!(
-                    "après lecture {}",
-                    "after reading {}",
-                    n.get()
-                ))
+            v.parent.map_or(tr!("review-first-reading").into(), |n| tr!(
+                "review-after-reading",
+                number = n.get()
+            ))
         ));
         ui.label(&page.originals[&v.base]);
         for r in &page.history[..=index] {
             let Some(id) = &r.proposal else {
-                ui.small(t!(
-                    "Preuve introuvable · ajout retiré",
-                    "Source not found · item removed"
-                ));
+                ui.small(tr!("review-source-gone"));
                 continue;
             };
             let Some(Inspection::Visible { proposal, proofs }) = page
@@ -586,10 +520,7 @@ fn history(ui: &mut egui::Ui, page: &ReviewPage, version: &mut Option<usize>) ->
                 continue;
             }
             if proofs.iter().any(|p| p.changed.is_some()) {
-                ui.small(t!(
-                    "Preuve modifiée · à revoir",
-                    "Source changed · to review"
-                ));
+                ui.small(tr!("review-source-changed"));
             } else {
                 ui.label(r.replacement.as_deref().unwrap_or(proposal.text()));
             }
@@ -612,27 +543,21 @@ struct Panel<'a> {
 impl Panel<'_> {
     fn item(&mut self, ui: &mut egui::Ui, page: &ReviewPage, item: &Inspection) {
         let Inspection::Visible { proposal, proofs } = item else {
-            ui.label(t!(
-                "Preuve introuvable ou privée · ajout masqué",
-                "Source missing or private · item hidden"
-            ));
+            ui.label(tr!("review-source-hidden"));
             return;
         };
         if proposal.review() == Review::Rejected {
-            ui.small(t!("Ajout ignoré", "Item dismissed"));
+            ui.small(tr!("review-item-dismissed"));
             return;
         }
         let id = proposal.id();
         ui.push_id(id.as_str(), |ui| {
             let changed = item.current().is_none();
             if changed {
-                ui.colored_label(
-                    ui.visuals().warn_fg_color,
-                    t!("À revoir · source modifiée", "To review · source changed"),
-                );
+                ui.colored_label(ui.visuals().warn_fg_color, tr!("review-to-review"));
             }
             if proposal.review() == Review::Accepted {
-                ui.small(t!("Accepté", "Accepted"));
+                ui.small(tr!("review-accepted"));
                 if let Some(text) = page
                     .history
                     .iter()
@@ -640,24 +565,18 @@ impl Panel<'_> {
                     .and_then(|r| r.replacement.as_deref())
                 {
                     ui.strong(text);
-                    ui.small(t!("Proposition initiale", "Original suggestion"));
+                    ui.small(tr!("review-original-suggestion"));
                 }
             }
             if !synthesis::warnings(proposal).is_empty() {
-                ui.colored_label(
-                    ui.visuals().warn_fg_color,
-                    t!(
-                        "Vérifiez le sens de la citation avant de valider.",
-                        "Check what the quote means before approving."
-                    ),
-                );
+                ui.colored_label(ui.visuals().warn_fg_color, tr!("review-check-quote"));
             }
             ui.label(proposal.text());
             for (e, proof) in proposal.evidence().iter().zip(proofs) {
                 match &e.source {
                     SourceRef::Segment { segment, revision } => {
                         let at = zveno_core::report::timestamp(proof.start_ms.unwrap_or_default());
-                        let label = tf!("Voir {at} · v{}", "View {at} · v{}", revision.get());
+                        let label = tr!("review-view-passage", at = at, revision = revision.get());
                         if ui.link(label).clicked() {
                             self.jump = Some(segment.clone());
                         }
@@ -675,13 +594,9 @@ impl Panel<'_> {
                         ));
                     }
                 }
-                ui.label(tf!("« {} »", "“{}”", e.quote));
+                ui.label(tr!("quotation", text = e.quote.as_str()));
                 if let Some((rev, text)) = &proof.changed {
-                    ui.small(tf!(
-                        "Version actuelle · v{}",
-                        "Current version · v{}",
-                        rev.get()
-                    ));
+                    ui.small(tr!("review-current-version", revision = rev.get()));
                     ui.label(text);
                 }
             }
@@ -714,13 +629,13 @@ impl Panel<'_> {
                         if ui
                             .add_enabled(
                                 can_decide && !text.trim().is_empty(),
-                                super::theme::primary(ui, t!("Valider l’ajout", "Approve item")),
+                                super::theme::primary(ui, tr!("review-approve")),
                             )
                             .clicked()
                         {
                             choose(Decision::Accept, Some(text.clone()));
                         }
-                        cancel = ui.button(t!("Annuler", "Cancel")).clicked();
+                        cancel = ui.button(tr!("cancel")).clicked();
                     });
                 });
                 if cancel {
@@ -730,15 +645,15 @@ impl Panel<'_> {
                 ui.add_enabled_ui(can_decide && self.editing.is_none(), |ui| {
                     ui.horizontal_wrapped(|ui| {
                         if ui
-                            .add(super::theme::primary(ui, t!("Accepter", "Accept")))
+                            .add(super::theme::primary(ui, tr!("review-accept")))
                             .clicked()
                         {
                             choose(Decision::Accept, None);
                         }
-                        if ui.button(t!("Modifier", "Edit")).clicked() {
+                        if ui.button(tr!("review-edit")).clicked() {
                             *self.editing = Some((id.clone(), proposal.text().to_owned()));
                         }
-                        if ui.button(t!("Ignorer", "Dismiss")).clicked() {
+                        if ui.button(tr!("dismiss")).clicked() {
                             choose(Decision::Reject, None);
                         }
                     });
@@ -756,14 +671,7 @@ impl Zveno {
 
     /// L04 · Gabarit proposé à l'ouverture de la relecture, sauf réunion récurrente déjà réglée.
     pub(super) fn template_settings(&mut self, ui: &mut egui::Ui) {
-        super::theme::section(
-            ui,
-            t!("Gabarit de compte rendu", "Summary template"),
-            t!(
-                "Gabarit proposé pour chaque nouvelle note. Pour une réunion récurrente de l'agenda, Zveno reprend le dernier gabarit choisi pour elle.",
-                "Template offered for each new note. For a recurring calendar meeting, Zveno reuses the last template chosen for it."
-            ),
-        );
+        super::theme::section(ui, tr!("template-title"), tr!("template-help"));
         let before = self.templates.default;
         ui.horizontal_wrapped(|ui| {
             for template in Template::ALL {
@@ -778,20 +686,9 @@ impl Zveno {
             self.save_preference(DEFAULT_KEY, chosen.key());
         }
         ui.add_space(6.);
-        if super::theme::checkbox(
-            ui,
-            true,
-            &mut self.templates.stamps,
-            t!(
-                "Écrire l’heure des passages cités dans le compte rendu",
-                "Write the time of cited passages in the summary"
-            ),
-        )
-        .on_hover_text(t!(
-            "Pour les prochains comptes rendus. Les sources restent accessibles dans la relecture.",
-            "Applies to future summaries. Sources stay available in the review panel."
-        ))
-        .changed()
+        if super::theme::checkbox(ui, true, &mut self.templates.stamps, tr!("template-times"))
+            .on_hover_text(tr!("template-times-help"))
+            .changed()
         {
             let value = if self.templates.stamps { "oui" } else { "non" };
             self.save_preference(crate::inference::report::STAMPS_KEY, value);

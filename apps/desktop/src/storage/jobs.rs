@@ -12,25 +12,16 @@ use zveno_core::{
     NoteId, Notebook, Resolver, SessionId, SourceRef, Stability, Visibility,
     synthesis::{RawItem, Selection, validate},
 };
-use zveno_core::{t, tf};
+use zveno_i18n::tr;
 
 fn uncertain() -> &'static str {
-    t!(
-        "Envoi possiblement effectué · coût incertain. Vérifiez la facturation. Une nouvelle tentative exige un nouvel aperçu et une confirmation.",
-        "This may have been sent · uncertain cost. Check your billing. Trying again requires a new preview and a confirmation."
-    )
+    tr!("job-maybe-sent")
 }
 fn local_interrupted() -> &'static str {
-    t!(
-        "Synthèse locale interrompue · rien n’a quitté le poste. Relancez un aperçu pour réessayer.",
-        "Local summary interrupted · nothing left this computer. Prepare a new preview to try again."
-    )
+    tr!("job-local-interrupted")
 }
 fn cancelled() -> &'static str {
-    t!(
-        "Tentative annulée · réponse écartée. Si l’envoi avait commencé, son coût reste incertain.",
-        "Attempt cancelled · response discarded. If sending had started, its cost remains uncertain."
-    )
+    tr!("job-cancelled")
 }
 
 /// Aperçu en attente de décision, gardé par l'écrivain : il ne quitte jamais ce thread.
@@ -91,96 +82,35 @@ pub(super) struct Job {
 fn failure(error: GenerationError) -> String {
     use GenerationError::Transport;
     match error {
-        Transport(TransportError::Status(401)) => t!(
-            "Clé refusée (401). Remplacez-la dans le trousseau puis confirmez un nouvel aperçu.",
-            "Key rejected (401). Replace it in the keyring, then confirm a new preview."
-        )
-        .into(),
+        Transport(TransportError::Status(401)) => tr!("job-key-rejected").into(),
         Transport(TransportError::RateLimited {
             retry_after_s: Some(seconds),
-        }) => tf!(
-            "Quota atteint (429). Délai demandé à la réception · {seconds} s. Aucune relance automatique.",
-            "Rate limit reached (429). Requested wait when received · {seconds} s. No automatic retry."
-        ),
+        }) => tr!("job-quota", seconds = seconds),
         Transport(TransportError::RateLimited {
             retry_after_s: None,
-        }) => t!(
-            "Quota atteint (429). Délai inconnu, aucune relance automatique.",
-            "Rate limit reached (429). Unknown wait, no automatic retry."
-        )
-        .into(),
-        Transport(TransportError::Offline) => t!(
-            "Connexion indisponible · rien envoyé.",
-            "No connection · nothing was sent."
-        )
-        .into(),
+        }) => tr!("job-quota-unknown").into(),
+        Transport(TransportError::Offline) => tr!("job-offline").into(),
         Transport(TransportError::Interrupted) => uncertain().into(),
-        Transport(TransportError::SecretUnavailable(_)) => t!(
-            "Clé indisponible · rien envoyé.",
-            "Key unavailable · nothing was sent."
-        )
-        .into(),
-        Transport(TransportError::BudgetExceeded { .. }) => t!(
-            "Plafond atteint · rien envoyé.",
-            "Cap reached · nothing was sent."
-        )
-        .into(),
-        Transport(TransportError::DestinationNotAllowed) => t!(
-            "Destination refusée · rien envoyé.",
-            "Destination refused · nothing was sent."
-        )
-        .into(),
-        Transport(TransportError::Redirected) => t!(
-            "Redirection refusée · aucun changement de destinataire.",
-            "Redirect refused · the recipient was not changed."
-        )
-        .into(),
-        Transport(TransportError::Status(code)) => tf!(
-            "Échec HTTP {code} · aucun renvoi.",
-            "HTTP failure {code} · not sent again."
-        ),
+        Transport(TransportError::SecretUnavailable(_)) => tr!("job-key-unavailable").into(),
+        Transport(TransportError::BudgetExceeded { .. }) => tr!("job-cap-reached").into(),
+        Transport(TransportError::DestinationNotAllowed) => tr!("job-destination-refused").into(),
+        Transport(TransportError::Redirected) => tr!("job-redirect-refused").into(),
+        Transport(TransportError::Status(code)) => tr!("job-http-failure", code = code),
         Transport(TransportError::TokenLimit {
             requested,
             available,
-        }) => tf!(
-            "Limite du mois insuffisante · environ {requested} tokens nécessaires, {available} restants. Aucun envoi supplémentaire. La limite se règle dans Réglages → Assistant IA.",
-            "Monthly limit too low · about {requested} tokens needed, {available} left. Nothing more was sent. Change the limit in Settings → AI assistant."
+        }) => tr!(
+            "job-month-limit",
+            requested = requested,
+            available = available
         ),
-        Transport(TransportError::Context) => t!(
-            "Sélection trop grande pour le contexte du moteur.",
-            "Selection too large for the engine's context."
-        )
-        .into(),
-        Transport(TransportError::InvalidResponse) => t!(
-            "Synthèse refusée. Réponse ou références invalides.",
-            "Summary rejected. Invalid response or references."
-        )
-        .into(),
-        Transport(TransportError::Engine) => t!(
-            "Moteur local indisponible · rien n’a quitté le poste.",
-            "Local engine unavailable · nothing left this computer."
-        )
-        .into(),
-        GenerationError::SelectionUnavailable => t!(
-            "Rien à synthétiser : aucun passage définitif ni note partageable.",
-            "Nothing to summarize: no final passage or shareable note."
-        )
-        .into(),
-        GenerationError::AlreadyRunning => t!(
-            "Une synthèse est déjà en cours pour cette séance.",
-            "A summary is already running for this session."
-        )
-        .into(),
-        GenerationError::Storage => t!(
-            "Base locale indisponible · rien envoyé.",
-            "Local database unavailable · nothing was sent."
-        )
-        .into(),
-        _ => t!(
-            "Réponse non exploitable. Aucune proposition ajoutée.",
-            "Unusable response. No suggestion was added."
-        )
-        .into(),
+        Transport(TransportError::Context) => tr!("job-selection-too-large").into(),
+        Transport(TransportError::InvalidResponse) => tr!("job-rejected").into(),
+        Transport(TransportError::Engine) => tr!("job-engine-unavailable").into(),
+        GenerationError::SelectionUnavailable => tr!("job-nothing").into(),
+        GenerationError::AlreadyRunning => tr!("job-already-running").into(),
+        GenerationError::Storage => tr!("job-database-unavailable").into(),
+        _ => tr!("job-unusable").into(),
     }
 }
 
@@ -271,21 +201,13 @@ impl Store {
             Some(p) if p.selection.session() == session => p,
             other => {
                 self.pending = other;
-                return Err(t!(
-                    "Aucun aperçu à confirmer pour cette séance.",
-                    "No preview to confirm for this session."
-                )
-                .into());
+                return Err(tr!("job-no-preview").into());
             }
         };
         match engine {
             Engine::Local(transport) => {
                 if pending.profile.destination != LOCAL_DESTINATION {
-                    return Err(t!(
-                        "Aperçu préparé pour une autre destination.",
-                        "This preview was prepared for another destination."
-                    )
-                    .into());
+                    return Err(tr!("job-other-destination").into());
                 }
                 self.start_job(
                     pending.preview,
@@ -300,22 +222,15 @@ impl Store {
                     .remote_settings()
                     .map_err(|e| e.to_string())?
                     .filter(|s| s.consent)
-                    .ok_or(t!(
-                        "Voie distante fermée : cochez le consentement dans les réglages.",
-                        "Remote provider disabled: tick the consent box in the settings."
-                    ))?;
-                let endpoint = settings.config.endpoint().ok_or(t!(
-                    "Adresse du fournisseur invalide.",
-                    "Invalid provider address."
-                ))?;
+                    .ok_or(tr!("job-remote-off"))?;
+                let endpoint = settings
+                    .config
+                    .endpoint()
+                    .ok_or(tr!("job-address-invalid"))?;
                 if pending.profile.destination != endpoint
                     || pending.profile.model != settings.config.model
                 {
-                    return Err(t!(
-                        "Réglages modifiés depuis l’aperçu · préparez-en un nouveau.",
-                        "Settings changed since the preview · prepare a new one."
-                    )
-                    .into());
+                    return Err(tr!("job-settings-changed").into());
                 }
                 let used = self.tokens_this_month().map_err(|e| e.to_string())?;
                 let gauge = Arc::new(TokenGauge::metered(
@@ -448,7 +363,7 @@ impl Store {
 
     pub fn job_message(&self, session: &SessionId) -> Result<Option<String>, StoreError> {
         if self.jobs.contains_key(session) {
-            return Ok(Some(t!("Synthèse en cours…", "Summarizing…").into()));
+            return Ok(Some(tr!("job-running").into()));
         }
         Ok(self
             .conn
@@ -542,7 +457,7 @@ impl Store {
         );
         let worker = std::thread::Builder::new()
             .name("synthese".into())
-            .spawn(move || zveno_core::lang::with(lang, || generate(&*transport, &request)))
+            .spawn(move || zveno_i18n::lang::with(lang, || generate(&*transport, &request)))
             .map_err(|_| GenerationError::Storage)?;
         self.jobs.insert(
             session.clone(),
@@ -603,11 +518,7 @@ impl Store {
                 let transcript = self.load_transcript(session)?;
                 let resolver = Resolver::new(book, [&transcript]);
                 match validate(&job.selection, &resolver, &job.token, items) {
-                    Err(_) => t!(
-                        "Réponse trop longue · aucun ajout.",
-                        "Response too long · nothing was added."
-                    )
-                    .into(),
+                    Err(_) => tr!("job-too-long").into(),
                     Ok(report) => {
                         let known = self.standing(book, session)?;
                         let mut repeated = 0;
@@ -629,15 +540,9 @@ impl Store {
                             Self::insert_proposal(&tx, &v.proposal)?;
                             saved += 1;
                         }
-                        let mut message = tf!(
-                            "Synthèse terminée · {saved} à relire · {refused} refusées",
-                            "Summary done · {saved} to review · {refused} rejected"
-                        );
+                        let mut message = tr!("job-done", saved = saved, refused = refused);
                         if repeated > 0 {
-                            message.push_str(&tf!(
-                                " · {repeated} déjà proposées",
-                                " · {repeated} already suggested"
-                            ));
+                            message.push_str(&tr!("job-already-suggested", repeated = repeated));
                         }
                         message
                     }
